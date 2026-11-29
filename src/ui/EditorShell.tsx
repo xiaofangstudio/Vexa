@@ -2664,26 +2664,26 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
   return (
     <div className={"ed-dock" + (collapsed ? " is-collapsed" : "")}>
       <div className="dock-tabs">
-        <button className={"dock-tab" + (tab === "props" ? " is-on" : "")} onClick={() => onTab("props")}>
-          <Icon name="sliders" size={14} /> {zh.dock.properties}
+        <button className={"dock-tab" + (tab === "props" ? " is-on" : "")} onClick={() => onTab("props")} title={zh.dock.properties} aria-label={zh.dock.properties}>
+          <Icon name="sliders" size={15} />
         </button>
-        <button className={"dock-tab" + (tab === "layers" ? " is-on" : "")} onClick={() => onTab("layers")}>
-          <Icon name="layers" size={14} /> {zh.dock.layers}
+        <button className={"dock-tab" + (tab === "layers" ? " is-on" : "")} onClick={() => onTab("layers")} title={zh.dock.layers} aria-label={zh.dock.layers}>
+          <Icon name="layers" size={15} />
         </button>
-        <button className={"dock-tab" + (tab === "styles" ? " is-on" : "")} onClick={() => onTab("styles")}>
-          <Icon name="grid" size={14} /> {zh.dock.styles}
+        <button className={"dock-tab" + (tab === "styles" ? " is-on" : "")} onClick={() => onTab("styles")} title={zh.dock.styles} aria-label={zh.dock.styles}>
+          <Icon name="grid" size={15} />
         </button>
-        <button className={"dock-tab" + (tab === "symbols" ? " is-on" : "")} onClick={() => onTab("symbols")}>
-          <Icon name="star" size={14} /> {zh.dock.symbols}
+        <button className={"dock-tab" + (tab === "symbols" ? " is-on" : "")} onClick={() => onTab("symbols")} title={zh.dock.symbols} aria-label={zh.dock.symbols}>
+          <Icon name="star" size={15} />
         </button>
-        <button className={"dock-tab" + (tab === "patterns" ? " is-on" : "")} onClick={() => onTab("patterns")}>
-          <Icon name="grid" size={14} /> {zh.dock.patterns}
+        <button className={"dock-tab" + (tab === "patterns" ? " is-on" : "")} onClick={() => onTab("patterns")} title={zh.dock.patterns} aria-label={zh.dock.patterns}>
+          <Icon name="grid" size={15} />
         </button>
-        <button className={"dock-tab" + (tab === "brushes" ? " is-on" : "")} onClick={() => onTab("brushes")}>
-          <Icon name="pencil" size={14} /> {zh.dock.brushes}
+        <button className={"dock-tab" + (tab === "brushes" ? " is-on" : "")} onClick={() => onTab("brushes")} title={zh.dock.brushes} aria-label={zh.dock.brushes}>
+          <Icon name="pencil" size={15} />
         </button>
-        <button className={"dock-tab" + (tab === "appearance" ? " is-on" : "")} onClick={() => onTab("appearance")}>
-          <Icon name="layers" size={14} /> {zh.dock.appearancePanel}
+        <button className={"dock-tab" + (tab === "appearance" ? " is-on" : "")} onClick={() => onTab("appearance")} title={zh.dock.appearancePanel} aria-label={zh.dock.appearancePanel}>
+          <Icon name="layers" size={15} />
         </button>
         <button type="button" className="dock-collapse" title="收起右侧面板" onClick={onCollapse}>
           <Icon name="chevron" size={14} />

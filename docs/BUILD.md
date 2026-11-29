@@ -144,13 +144,14 @@ node mcp/smoke.mjs                 # MCP 端到端冒烟
 
 - 版本：`0.1.0`（第六十九批：描边对齐）
 - 文件：`release\Vexa.exe`
-- 大小：`7,839,232 B`
-- SHA256：`FC6A6CF2D6742BF196856B2311F2B7FC50DFA86B5884369CBF7BC988E36D04C0`
-- 构建时间：`2026-11-28 22:19:42`
+- 大小：`7,840,768 B`
+- SHA256：`C694AC758817FF2529F3DB67B9350B066118573364AB56127216BFAA8896CCFE`
+- 构建时间：`2026-11-29 10:09:06`
 - 命令：`npm run tauri:build`（内含 `tsc --noEmit && vite build`）→ 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
-- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_0.1.0_x64-setup.exe`，`2,398,273 B`，SHA256 `5CC2427DC067AFDDFFFCA8AF1C552E2DAC2BEA08F7D668179A8F0471F8B4DE76`
-- 前端产物：`dist/assets/pdf-Kcq9kGr-.js` 26.65 kB / gzip 9.73；`dist/assets/index-BHyN4UE6.js` 648.08 kB / gzip 202.53；`dist/assets/index-CxG1iaRQ.js` 389.40 kB / gzip 162.53；`dist/assets/index-hpDzrDkR.css` 75.09 kB / gzip 13.62
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_0.1.0_x64-setup.exe`，`2,401,038 B`，SHA256 `0BE7F02B2371A2B1C00D8BAFA7B36186E84DC9DAB60B8E9B986D080E5438C732`
+- 前端产物：`dist/assets/pdf-C8c-BrGL.js` 26.65 kB / gzip 9.72；`dist/assets/index-4l3TODvS.js` 648.28 kB / gzip 202.55；`dist/assets/index-CxG1iaRQ.js` 389.40 kB / gzip 162.53；`dist/assets/index-euBoL-UE.css` 75.03 kB / gzip 13.61
 - 描边对齐验收（第六十九批）：`npx tsc --noEmit` 通过；`npm run tauri:build` 172 modules 通过；新增 `npx tsx scripts/smoke.strokealign.mts` 21 项通过（内侧/外侧双环与偏移量、SVG 内外环带、PDF、渐变对齐 PDF、`.vex` 往返与脏值清洗、图形样式、开放路径/宽度点/无描边回退），全部 37 个冒烟脚本复跑通过。真实 Tauri/WebView2 1600×1000 窗口：两个 180×130 矩形、填充无、20px 描边，左红“内侧”、右蓝“外侧”；蓝色外框在路径外扩 20px、红色内框在路径内缩 20px，选择框仍贴路径；面板“对齐：居中/内侧/外侧”回显“外侧”；1600×1000 与 1200×900 下描边区、对齐行与标签均无横向溢出；最终截图 `docs/shots/stroke-align.png`。
+- 面板标签修复（第六十九批补丁，2026-11-29）：右侧面板七页标签去掉文字，仅保留图标，图标加 `title` 与 `aria-label`；删除窄宽隐藏图标的媒体查询，避免 1400 以下标签变空、文字被挤成竖排。真实 1600×1000 与 1200×900 窗口断言七个标签文字为空、各有一个图标、无横向溢出；截图 `docs/shots/dock-tabs-icon.png`。
 - 渐变描边验收（第六十八批）：`npx tsc --noEmit` 通过；`npm run tauri:build` 171 modules 通过；新增 `npx tsx scripts/smoke.gradstroke.mts` 23 项通过（描边转 Paint、SVG 导出/回读、径向定义、PDF 着色、图形样式捕获/套用、`.vex` 往返与脏数据清洗），全部 36 个冒烟脚本复跑通过。真实 Tauri/WebView2 1600×1000 窗口：椭圆工具拖 320×240 椭圆，填充设无、描边设线性 20px，三色标 `#ff4d6d → #ffc24b → #12c2a0`、角度 30°，画布呈红金青三色环；描边模式按钮回显“线性”，面板显示三条色标与中点行；1600×1000 与 1200×900 下面板、色标行与标签均无横向溢出；最终截图 `docs/shots/gradient-stroke.png`。
 - 外观混合验收（第六十七批）：`npx tsc --noEmit` 通过；`npm run build` 171 modules 通过；`npm run tauri:build` 通过；新增 `npx tsx scripts/smoke.apblend.mts` 18 项通过（叠加项设置/改回正常、克隆、坏值清洗、路径/文字 SVG `mix-blend-mode`、PDF `/BM /Multiply`、`.vex` 往返、扩展外观承接混合），全部 35 个冒烟脚本复跑通过。真实 Tauri/WebView2 1600×1000 窗口：矩形 260×180，底层蓝填充 + 6px 黑描边；外观页红填充 90% 正片叠底、金描边 8px 滤色，画布呈深蓝紫面与亮金外框；两层外观项各显示“混合”第二行，16 种模式下拉回显 `滤色 / 正片叠底`；1200×900 双行外观项无横向溢出；最终截图 `docs/shots/appearance-blend.png`。
 - 扩展外观验收（第六十六批）：`npx tsc --noEmit` 通过；`npm run build` 170 modules 通过；`npm run tauri:build` 通过；新增 `npx tsx scripts/smoke.expandappearance.mts` 39 项通过（路径/文字多填充多描边拆层、底层填充/描边/叠加层顺序、组承接不透明度/混合/标记、原位替换、多选、无叠加不展开、`.vex` 往返、再次扩展为空），全部 34 个冒烟脚本复跑通过。真实 Tauri/WebView2 1600×1000 窗口：矩形 250×170，底层蓝填充 + 6px 黑描边，外观页再加红填充与金描边 8px；点“扩展为独立图层”生成“矩形 扩展外观”组，组内自上而下为叠加 2、叠加 1、底层描边、底层填充；画布保持红面金框；1200×900 图层树与外观面板无横向溢出；该批截图已按清理惯例删除。
