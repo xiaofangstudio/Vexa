@@ -3647,6 +3647,61 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
                       </button>
                     ))}
                   </div>
+                  {single.stroke.dash.length > 0 && (
+                    <div className="dash-row dash-custom">
+                      <label className="dash-num">
+                        <span>划</span>
+                        <input
+                          type="number"
+                          min={0.5}
+                          max={200}
+                          step={0.5}
+                          value={single.stroke.dash[0] ?? 6}
+                          onChange={(e) => {
+                            const v = Math.max(0.5, Math.min(200, Number(e.target.value) || 0.5));
+                            setNode((n) => {
+                              if (n.kind === "path") n.stroke = { ...n.stroke, dash: [v, n.stroke.dash[1] ?? 4] };
+                            });
+                          }}
+                        />
+                      </label>
+                      <label className="dash-num">
+                        <span>隙</span>
+                        <input
+                          type="number"
+                          min={0.5}
+                          max={200}
+                          step={0.5}
+                          value={single.stroke.dash[1] ?? 4}
+                          onChange={(e) => {
+                            const v = Math.max(0.5, Math.min(200, Number(e.target.value) || 0.5));
+                            setNode((n) => {
+                              if (n.kind === "path") n.stroke = { ...n.stroke, dash: [n.stroke.dash[0] ?? 6, v] };
+                            });
+                          }}
+                        />
+                      </label>
+                      <label className="dash-num">
+                        <span>移</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={200}
+                          step={1}
+                          value={single.stroke.dashPhase ?? 0}
+                          onChange={(e) => {
+                            const v = Math.max(0, Math.min(200, Number(e.target.value) || 0));
+                            setNode((n) => {
+                              if (n.kind !== "path") return;
+                              n.stroke = { ...n.stroke };
+                              if (v <= 0) delete n.stroke.dashPhase;
+                              else n.stroke.dashPhase = v;
+                            });
+                          }}
+                        />
+                      </label>
+                    </div>
+                  )}
                   <div className="dash-row arrow-row">
                     <span className="faint">端点</span>
                     {(

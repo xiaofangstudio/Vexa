@@ -95,6 +95,8 @@ export interface Stroke {
   opacity: number;
   width: number;
   dash: number[];
+  /** 虚线相位（描边起点落在图案内的距离），0 或省略表示从图案起点开始。 */
+  dashPhase?: number;
   /** 开放子路径两端端帽；默认 butt。 */
   cap?: StrokeCap;
   /** 子路径拐角连接；默认 miter。 */

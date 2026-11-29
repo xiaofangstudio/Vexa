@@ -65,6 +65,8 @@ function normalizeStroke(raw: unknown): Stroke | undefined {
   const arrowStart = s.arrowStart === "triangle" || s.arrowStart === "open" || s.arrowStart === "diamond" ? s.arrowStart : "none";
   const stroke: Stroke = { kind: s.kind, color, opacity, width, dash, cap, join, arrow };
   if (arrowStart !== "none") stroke.arrowStart = arrowStart;
+  const phase = typeof s.dashPhase === "number" && Number.isFinite(s.dashPhase) && s.dashPhase > 0 && s.dashPhase <= 2000 ? s.dashPhase : 0;
+  if (phase > 0) stroke.dashPhase = phase;
   if (s.align === "inside" || s.align === "outside") stroke.align = s.align;
   if (s.grad) {
     stroke.grad = {

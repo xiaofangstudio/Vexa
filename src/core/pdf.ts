@@ -755,7 +755,7 @@ class PdfBuilder {
           if (ops.length) {
             c.q();
             c.gs(strokeAlpha, blend);
-            c.strokeSettings(stroke.width, stroke.cap ?? "butt", stroke.join ?? "miter", stroke.dash);
+            c.strokeSettings(stroke.width, stroke.cap ?? "butt", stroke.join ?? "miter", stroke.dash, stroke.dashPhase ?? 0);
             c.path(ops);
             const col = parseColor(gradient ? strokeSolidColor(stroke) : stroke.color);
             c.strokeColor(col.r, col.g, col.b);
@@ -864,7 +864,7 @@ class PdfBuilder {
     c.q();
     c.gs(alpha * (stroke.opacity ?? 1), blend);
     c.path(ops);
-    c.strokeSettings(stroke.width, stroke.cap ?? "butt", stroke.join ?? "miter", stroke.dash ?? []);
+    c.strokeSettings(stroke.width, stroke.cap ?? "butt", stroke.join ?? "miter", stroke.dash ?? [], stroke.dashPhase ?? 0);
     c.strokeColor(col.r, col.g, col.b);
     c.op("S");
     c.Q();
@@ -936,6 +936,13 @@ class PdfBuilder {
   }
 }
 
+/** PDF 虚线操作符：`[划 隙] 相位 d`；空数组写实线。 */
+export function pdfDashOp(dash: number[], phase = 0): string {
+  const d = (dash ?? []).filter((x) => Number.isFinite(x) && x > 0);
+  const ph = Number.isFinite(phase) && phase > 0 ? phase : 0;
+  return d.length ? `[${d.map((x) => n(x)).join(" ")}] ${n(ph)} d` : "[] 0 d";
+}
+
 class Content {
   private lines: string[] = [];
   constructor(private b: PdfBuilder) {}
@@ -974,12 +981,11 @@ class Content {
     if (close) this.lines.push("h");
   }
   polyline(pts: Array<[number, number]>): void { this.polygon(pts, false); }
-  strokeSettings(width: number, cap: string, join: string, dash: number[]): void {
+  strokeSettings(width: number, cap: string, join: string, dash: number[], phase = 0): void {
     this.lines.push(`${n(width)} w`);
     this.lines.push(`${cap === "round" ? 1 : cap === "square" ? 2 : 0} J`);
     this.lines.push(`${join === "round" ? 1 : join === "bevel" ? 2 : 0} j`);
-    const d = (dash ?? []).filter((x) => Number.isFinite(x) && x > 0);
-    this.lines.push(d.length ? `[${d.map(n).join(" ")}] 0 d` : `[] 0 d`);
+    this.lines.push(pdfDashOp(dash, phase));
   }
 }
 

@@ -156,6 +156,7 @@ export function parseVex(text: string): VexaDoc {
     }
     if ((n.kind === "path" || n.kind === "text") && n.stroke) {
       if (!Array.isArray(n.stroke.dash)) n.stroke.dash = [];
+    if (n.stroke.dashPhase !== undefined && (!Number.isFinite(n.stroke.dashPhase) || n.stroke.dashPhase < 0 || n.stroke.dashPhase > 2000)) delete n.stroke.dashPhase;
       if (typeof n.stroke.width !== "number") n.stroke.width = 1;
       if (!n.stroke.arrow) n.stroke.arrow = "none";
       if (n.stroke.arrowStart !== "triangle" && n.stroke.arrowStart !== "open" && n.stroke.arrowStart !== "diamond") n.stroke.arrowStart = "none";

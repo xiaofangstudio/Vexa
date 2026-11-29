@@ -464,8 +464,10 @@ function drawPathStroke(
       ctx.lineJoin = stroke.join ?? "miter";
       ctx.lineCap = stroke.cap ?? "butt";
       ctx.setLineDash(stroke.dash);
+      ctx.lineDashOffset = Number.isFinite(stroke.dashPhase) ? stroke.dashPhase! : 0;
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.lineDashOffset = 0;
     }
     const arrowNode = stroke.kind === "linear" || stroke.kind === "radial"
       ? { ...painted, stroke: { ...stroke, color: strokeSolidColor(stroke) } }
@@ -548,6 +550,7 @@ function drawNode(
         ctx.lineCap = stroke.cap ?? "butt";
         ctx.lineJoin = stroke.join ?? "miter";
         ctx.setLineDash(stroke.dash ?? []);
+        ctx.lineDashOffset = Number.isFinite(stroke.dashPhase) ? stroke.dashPhase! : 0;
       } else if (painting) {
         ctx.globalAlpha *= paint.opacity ?? 1;
         ctx.fillStyle = fillPaint(ctx, doc, paint, lay.box);

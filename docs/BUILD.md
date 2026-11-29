@@ -28,6 +28,8 @@ node mcp/smoke.mjs                 # MCP 端到端冒烟
 - `Stroke.cap` 为 `butt / round / square`，`Stroke.join` 为 `miter / round / bevel`，默认
   `butt / miter`；画布写 `lineCap/lineJoin`，SVG 写 `stroke-linecap/stroke-linejoin`。
 - `.vex` 读取时会给旧描边补默认值，非法 cap/join 回退默认；渐变少于 2 个有效色标时退回实色。
+- `Stroke.dashPhase` 为虚线相位（描边起点落在图案内的距离），0 或省略不写；画布写 `lineDashOffset`，SVG 写
+  `stroke-dashoffset`，PDF 写 `[划 隙] 相位 d`，`.vex` 与图形样式同步，超过 2000 视为脏值清掉。
 - `Stroke.arrow` 为终点箭头，`Stroke.arrowStart` 为起点箭头，取值 `none / triangle / open / diamond`，默认
   `none`；两者只在开放路径上生效，闭合路径、文字描边与叠加外观都不画，箭头尺寸按
   `max(6, 2.8 × width)` 跟随描边宽度。画布按首/末锚点与相邻锚点求外向切线分别绘制，SVG 写
@@ -155,6 +157,7 @@ node mcp/smoke.mjs                 # MCP 端到端冒烟
 - 安装包：`src-tauri\target\release\bundle\nsis\Vexa_0.1.0_x64-setup.exe`，`2,401,038 B`，SHA256 `0BE7F02B2371A2B1C00D8BAFA7B36186E84DC9DAB60B8E9B986D080E5438C732`
 - 前端产物：`dist/assets/pdf-C8c-BrGL.js` 26.65 kB / gzip 9.72；`dist/assets/index-4l3TODvS.js` 648.28 kB / gzip 202.55；`dist/assets/index-CxG1iaRQ.js` 389.40 kB / gzip 162.53；`dist/assets/index-euBoL-UE.css` 75.03 kB / gzip 13.61
 - 描边对齐验收（第六十九批）：`npx tsc --noEmit` 通过；`npm run tauri:build` 172 modules 通过；新增 `npx tsx scripts/smoke.strokealign.mts` 21 项通过（内侧/外侧双环与偏移量、SVG 内外环带、PDF、渐变对齐 PDF、`.vex` 往返与脏值清洗、图形样式、开放路径/宽度点/无描边回退），全部 37 个冒烟脚本复跑通过。真实 Tauri/WebView2 1600×1000 窗口：两个 180×130 矩形、填充无、20px 描边，左红“内侧”、右蓝“外侧”；蓝色外框在路径外扩 20px、红色内框在路径内缩 20px，选择框仍贴路径；面板“对齐：居中/内侧/外侧”回显“外侧”；1600×1000 与 1200×900 下描边区、对齐行与标签均无横向溢出；最终截图 `docs/shots/stroke-align.png`。
+- 自定义虚线验收（第七十一批，2026-11-29）：`npx tsc --noEmit` 通过；`npx tsx scripts/smoke.dashcustom.mts` 11 项 PASS，全部 39 个冒烟脚本复跑 `TOTAL FAIL=0`；`npm run tauri:build` 通过，`release\Vexa.exe` 7,839,744 B、SHA256 `5312B4952CF6B397EDF5D12BBEDD37D82C9F40EBDBEE4535927290A5FFBC86F6`，NSIS 2,399,329 B、SHA256 `37160E938953C5638E2B8ECE60387EC4CC520D4E79CF7921676A5A961A405BAC`。真实 1600×1000 窗口矩形 12px 蓝描边，先选“虚线”预设得到 6/4，再改成划 14、隙 6、移 5，画布虚线随相位错开，三个输入回显；1600/1200 均无溢出，切回属性页仍保留；截图 `docs/shots/dash-custom.png`。
 - 起点箭头验收（第七十批，2026-11-29）：`npx tsc --noEmit` 通过；`npx tsx scripts/smoke.startarrow.mts` 14 项 PASS，全部 38 个冒烟脚本复跑 `TOTAL FAIL=0`；`npm run tauri:build` 通过，`release\Vexa.exe` 7,839,232 B、SHA256 `3DA8B6C1379FDFC5B77CCE425B3078F0486F73C293784E2F91D48982DFF038B3`，NSIS 2,400,031 B、SHA256 `D8752329D36D3C63944C530F59C418AA62AD764BE80D60A60FB0103F3E2E56BB`。真实 1600×1000 窗口建 16px 蓝线，起点菱形、终点实心箭头，属性坞两行回显、1600/1200 均无横向溢出，最后再切回属性页两端箭头仍在；截图 `docs/shots/start-arrow.png`。
 - 面板标签修复（第六十九批补丁，2026-11-29）：右侧面板七页标签去掉文字，仅保留图标，图标加 `title` 与 `aria-label`；删除窄宽隐藏图标的媒体查询，避免 1400 以下标签变空、文字被挤成竖排。真实 1600×1000 与 1200×900 窗口断言七个标签文字为空、各有一个图标、无横向溢出；截图 `docs/shots/dock-tabs-icon.png`。
 - 渐变描边验收（第六十八批）：`npx tsc --noEmit` 通过；`npm run tauri:build` 171 modules 通过；新增 `npx tsx scripts/smoke.gradstroke.mts` 23 项通过（描边转 Paint、SVG 导出/回读、径向定义、PDF 着色、图形样式捕获/套用、`.vex` 往返与脏数据清洗），全部 36 个冒烟脚本复跑通过。真实 Tauri/WebView2 1600×1000 窗口：椭圆工具拖 320×240 椭圆，填充设无、描边设线性 20px，三色标 `#ff4d6d → #ffc24b → #12c2a0`、角度 30°，画布呈红金青三色环；描边模式按钮回显“线性”，面板显示三条色标与中点行；1600×1000 与 1200×900 下面板、色标行与标签均无横向溢出；最终截图 `docs/shots/gradient-stroke.png`。
