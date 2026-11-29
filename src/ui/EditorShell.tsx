@@ -3792,6 +3792,27 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
                       </button>
                     ))}
                   </div>
+                  <div className="dash-row arrow-scale-row">
+                    <span className="faint">比例</span>
+                    <input
+                      className="field-input num arrow-scale-input"
+                      type="number"
+                      min={10}
+                      max={1000}
+                      step={5}
+                      value={single.stroke.arrowScale ?? 100}
+                      onChange={(e) => {
+                        const v = Math.round(Math.max(10, Math.min(1000, Number(e.target.value) || 100)));
+                        setNode((n) => {
+                          if (n.kind !== "path") return;
+                          n.stroke = { ...n.stroke };
+                          if (v === 100) delete n.stroke.arrowScale;
+                          else n.stroke.arrowScale = v;
+                        });
+                      }}
+                    />
+                    <span className="faint">%</span>
+                  </div>
                 </section>
               )}
 

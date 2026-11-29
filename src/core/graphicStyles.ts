@@ -67,6 +67,8 @@ function normalizeStroke(raw: unknown): Stroke | undefined {
   if (arrowStart !== "none") stroke.arrowStart = arrowStart;
   const phase = typeof s.dashPhase === "number" && Number.isFinite(s.dashPhase) && s.dashPhase > 0 && s.dashPhase <= 2000 ? s.dashPhase : 0;
   if (phase > 0) stroke.dashPhase = phase;
+  const asc = typeof s.arrowScale === "number" && Number.isFinite(s.arrowScale) && s.arrowScale >= 10 && s.arrowScale <= 1000 ? s.arrowScale : 100;
+  if (asc !== 100) stroke.arrowScale = asc;
   if (s.align === "inside" || s.align === "outside") stroke.align = s.align;
   if (s.grad) {
     stroke.grad = {
@@ -109,9 +111,11 @@ export function normalizeGraphicStyles(input: unknown, swatchIds?: Set<string>):
 export function captureGraphicStyle(node: Node | undefined): Omit<GraphicStyle, "id" | "name"> | null {
   if (!node || (node.kind !== "path" && node.kind !== "text")) return null;
   const appearance = node.appearance?.length ? node.appearance.map(cloneAppearanceItem) : undefined;
+  const stroke = node.stroke ? clone(node.stroke) : undefined;
+  if (stroke && stroke.arrowScale === 100) delete stroke.arrowScale;
   return {
     fill: clone(node.fill),
-    ...(node.stroke ? { stroke: clone(node.stroke) } : {}),
+    ...(stroke ? { stroke } : {}),
     opacity: node.opacity ?? 1,
     ...(node.blend ? { blend: node.blend } : {}),
     ...(appearance ? { appearance } : {}),

@@ -878,7 +878,8 @@ class PdfBuilder {
   private drawArrow(c: Content, node: PathNode, alpha: number, blend: string, atStart = false): void {
     const kind = atStart ? node.stroke.arrowStart : node.stroke.arrow;
     if (!kind || kind === "none") return;
-    const size = Math.max(6, node.stroke.width * 2.8);
+    const scale = Number.isFinite(node.stroke.arrowScale) ? Math.min(1000, Math.max(10, node.stroke.arrowScale!)) / 100 : 1;
+  const size = Math.max(6, node.stroke.width * 2.8) * scale;
     const col = parseColor(node.stroke.color);
     for (const sub of node.subpaths) {
       if (sub.closed || sub.anchors.length < 2) continue;

@@ -359,7 +359,8 @@ function nodeToPath(ctx: CanvasRenderingContext2D, node: PathNode): void {
 function drawArrow(ctx: CanvasRenderingContext2D, node: PathNode, atStart = false): void {
   const kind = atStart ? node.stroke.arrowStart : node.stroke.arrow;
   if (!kind || kind === "none") return;
-  const size = Math.max(6, node.stroke.width * 2.8);
+  const scale = Number.isFinite(node.stroke.arrowScale) ? Math.min(1000, Math.max(10, node.stroke.arrowScale!)) / 100 : 1;
+  const size = Math.max(6, node.stroke.width * 2.8) * scale;
   for (const sub of node.subpaths) {
     if (sub.closed || sub.anchors.length < 2) continue;
     const tip = atStart ? sub.anchors[0] : sub.anchors[sub.anchors.length - 1];

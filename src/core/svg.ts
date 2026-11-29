@@ -159,8 +159,10 @@ function arrowMarker(stroke: Stroke, defs: string[], id: string, atStart = false
         : atStart
           ? `<path d="M8.5 1.5 L1.5 5 L8.5 8.5" fill="none" stroke="${color}" stroke-width="1.6"/>`
           : `<path d="M1.5 1.5 L8.5 5 L1.5 8.5" fill="none" stroke="${color}" stroke-width="1.6"/>`;
+  const scale = Number.isFinite(stroke.arrowScale) ? Math.min(1000, Math.max(10, stroke.arrowScale!)) / 100 : 1;
+  const mw = round(2.2 * scale);
   defs.push(
-    `    <marker id="${id}" viewBox="0 0 10 10" refX="${tipX}" refY="5" markerWidth="2.2" markerHeight="2.2" orient="auto" markerUnits="strokeWidth">\n      ${body}\n    </marker>`,
+    `    <marker id="${id}" viewBox="0 0 10 10" refX="${tipX}" refY="5" markerWidth="${mw}" markerHeight="${mw}" orient="auto" markerUnits="strokeWidth">\n      ${body}\n    </marker>`,
   );
   return atStart ? ` marker-start="url(#${id})"` : ` marker-end="url(#${id})"`;
 }

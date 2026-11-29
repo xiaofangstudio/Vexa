@@ -3247,3 +3247,13 @@
 .layer-tip { font-size: 10.5px; line-height: 1.45; margin-right: auto; }
 .arrow-row { flex-wrap: wrap; }
 
+.arrow-scale-row {
+  align-items: center;
+}
+
+.arrow-scale-input {
+  width: 62px;
+  height: 26px;
+  padding: 0 6px;
+  font-size: 11px;
+}
