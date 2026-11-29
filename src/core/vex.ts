@@ -158,6 +158,7 @@ export function parseVex(text: string): VexaDoc {
       if (!Array.isArray(n.stroke.dash)) n.stroke.dash = [];
       if (typeof n.stroke.width !== "number") n.stroke.width = 1;
       if (!n.stroke.arrow) n.stroke.arrow = "none";
+      if (n.stroke.arrowStart !== "triangle" && n.stroke.arrowStart !== "open" && n.stroke.arrowStart !== "diamond") n.stroke.arrowStart = "none";
       if (n.stroke.align !== "inside" && n.stroke.align !== "outside") delete n.stroke.align;
       if (n.stroke.kind === "linear" || n.stroke.kind === "radial") {
         n.stroke.grad = {
@@ -177,6 +178,7 @@ export function parseVex(text: string): VexaDoc {
         delete n.stroke.brushId;
         delete n.stroke.widthPoints;
         n.stroke.arrow = "none";
+        n.stroke.arrowStart = "none";
       } else if (n.stroke.widthPoints !== undefined) {
         const points = normalizeWidthPoints(n.stroke.widthPoints);
         if (points.length >= 2) n.stroke.widthPoints = points;

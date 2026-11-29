@@ -62,7 +62,9 @@ function normalizeStroke(raw: unknown): Stroke | undefined {
   const cap = s.cap === "round" || s.cap === "square" ? s.cap : "butt";
   const join = s.join === "round" || s.join === "bevel" ? s.join : "miter";
   const arrow = s.arrow === "triangle" || s.arrow === "open" || s.arrow === "diamond" ? s.arrow : "none";
+  const arrowStart = s.arrowStart === "triangle" || s.arrowStart === "open" || s.arrowStart === "diamond" ? s.arrowStart : "none";
   const stroke: Stroke = { kind: s.kind, color, opacity, width, dash, cap, join, arrow };
+  if (arrowStart !== "none") stroke.arrowStart = arrowStart;
   if (s.align === "inside" || s.align === "outside") stroke.align = s.align;
   if (s.grad) {
     stroke.grad = {

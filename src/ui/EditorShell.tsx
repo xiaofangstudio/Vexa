@@ -3692,7 +3692,30 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
                     ))}
                   </div>
                   <div className="dash-row arrow-row">
-                    <span className="faint">箭头</span>
+                    <span className="faint">起点</span>
+                    {(
+                      [
+                        ["none", "无"],
+                        ["triangle", "实心"],
+                        ["open", "空心"],
+                        ["diamond", "菱形"],
+                      ] as const
+                    ).map(([kind, label]) => (
+                      <button
+                        key={kind}
+                        className={"dash-chip" + ((single.stroke.arrowStart ?? "none") === kind ? " is-on" : "")}
+                        onClick={() =>
+                          setNode((n) => {
+                            if (n.kind === "path") n.stroke = { ...n.stroke, arrowStart: kind };
+                          })
+                        }
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="dash-row arrow-row">
+                    <span className="faint">终点</span>
                     {(
                       [
                         ["none", "无"],

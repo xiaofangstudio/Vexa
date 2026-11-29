@@ -142,21 +142,27 @@ function fillAttrs(fill: Paint, box: BBox, defs: string[], id: string, doc: Vexa
   return ` fill="${fill.color}" fill-opacity="${round(fill.opacity)}"`;
 }
 
-/** 箭头 marker：方向跟随末段切线，尺寸按线宽缩放。 */
-function arrowMarker(stroke: Stroke, defs: string[], id: string): string {
-  const kind = stroke.arrow && stroke.arrow !== "none" ? stroke.arrow : "";
+/** 箭头 marker：方向跟随首/末段切线，尺寸按线宽缩放；起点箭头在 marker 内镜像。 */
+function arrowMarker(stroke: Stroke, defs: string[], id: string, atStart = false): string {
+  const raw = atStart ? stroke.arrowStart : stroke.arrow;
+  const kind = raw && raw !== "none" ? raw : "";
   if (!kind) return "";
   const color = strokeSolidColor(stroke);
+  const tipX = atStart ? 1.5 : 8.5;
   const body =
     kind === "triangle"
-      ? `<path d="M1 1 L9 5 L1 9 Z" fill="${color}"/>`
+      ? atStart
+        ? `<path d="M9 1 L1 5 L9 9 Z" fill="${color}"/>`
+        : `<path d="M1 1 L9 5 L1 9 Z" fill="${color}"/>`
       : kind === "diamond"
         ? `<path d="M1 5 L5 1 L9 5 L5 9 Z" fill="${color}"/>`
-        : `<path d="M1.5 1.5 L8.5 5 L1.5 8.5" fill="none" stroke="${color}" stroke-width="1.6"/>`;
+        : atStart
+          ? `<path d="M8.5 1.5 L1.5 5 L8.5 8.5" fill="none" stroke="${color}" stroke-width="1.6"/>`
+          : `<path d="M1.5 1.5 L8.5 5 L1.5 8.5" fill="none" stroke="${color}" stroke-width="1.6"/>`;
   defs.push(
-    `    <marker id="${id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="2.2" markerHeight="2.2" orient="auto" markerUnits="strokeWidth">\n      ${body}\n    </marker>`,
+    `    <marker id="${id}" viewBox="0 0 10 10" refX="${tipX}" refY="5" markerWidth="2.2" markerHeight="2.2" orient="auto" markerUnits="strokeWidth">\n      ${body}\n    </marker>`,
   );
-  return ` marker-end="url(#${id})"`;
+  return atStart ? ` marker-start="url(#${id})"` : ` marker-end="url(#${id})"`;
 }
 
 function strokeAttrs(stroke: Stroke, defs: string[], id: string, box: Box, doc: VexaDoc, seq: { n: number }): string {
@@ -171,7 +177,8 @@ function strokeAttrs(stroke: Stroke, defs: string[], id: string, box: Box, doc: 
   s += ` stroke-width="${round(stroke.width)}"`;
   s += ` stroke-linecap="${stroke.cap ?? "butt"}" stroke-linejoin="${stroke.join ?? "miter"}"`;
   if (stroke.dash.length) s += ` stroke-dasharray="${stroke.dash.map(round).join(" ")}"`;
-  s += arrowMarker(stroke, defs, id);
+  s += arrowMarker(stroke, defs, `${id}e`);
+  s += arrowMarker(stroke, defs, `${id}s`, true);
   return s;
 }
 
@@ -188,7 +195,7 @@ function appearanceSVG(doc: VexaDoc, node: PathNode, indent: string, defs: strin
       rows.push(`${indent}<path d="${pathD(node)}"${fill}${op}${blend}/>`);
     } else if (item.kind === "stroke" && item.stroke && item.stroke.kind !== "none" && item.stroke.width > 0) {
       const id = `s${seq.n++}`;
-      const stroke = strokeAttrs({ ...item.stroke, arrow: "none" }, defs, id, nodeBox(node), doc, seq);
+      const stroke = strokeAttrs({ ...item.stroke, arrow: "none", arrowStart: "none" }, defs, id, nodeBox(node), doc, seq);
       rows.push(`${indent}<path d="${pathD(node)}" fill="none"${stroke}${op}${blend}/>`);
     }
   }
@@ -256,7 +263,7 @@ function nodeSVG(doc: VexaDoc, node: Node, indent: string, defs: string[], seq: 
       return `${indent}<g${op}${blend}>\n${indent}  <path d="${pathD(node)}"${fill} stroke="none"/>\n${indent}  <path d="${loopsD(outline)}"${fillAttrs(strokePaint(node.stroke), nodeBox(node), defs, `sg${id}`, doc, seq)}/>\n${indent}</g>\n${extra}`;
     }
     const hasOpen = node.subpaths.some((s) => !s.closed && s.anchors.length > 1);
-    const stroke = strokeAttrs(hasOpen ? node.stroke : { ...node.stroke, arrow: "none" }, defs, `a${id}`, nodeBox(node), doc, seq);
+    const stroke = strokeAttrs(hasOpen ? node.stroke : { ...node.stroke, arrow: "none", arrowStart: "none" }, defs, `a${id}`, nodeBox(node), doc, seq);
     return `${indent}<path d="${pathD(node)}"${fill}${stroke}${op}${blend}/>\n${extra}`;
   }
   if (node.kind === "text") {
@@ -302,7 +309,7 @@ function nodeSVG(doc: VexaDoc, node: Node, indent: string, defs: string[], seq: 
 
     const renderPass = (paint: Paint | null, stroke: Stroke | null, alpha: number, withDecor: boolean, blend?: BlendMode): string => {
       const fill = paint ? fillAttrs(paint, box, defs, `g${seq.n++}`, doc, seq) : ` fill="none"`;
-      const strokeAttr = stroke ? strokeAttrs({ ...stroke, arrow: "none" }, defs, `a${seq.n++}`, lay.box, doc, seq) : "";
+      const strokeAttr = stroke ? strokeAttrs({ ...stroke, arrow: "none", arrowStart: "none" }, defs, `a${seq.n++}`, lay.box, doc, seq) : "";
       const op2 = alpha < 1 ? ` opacity="${round(alpha)}"` : "";
       const bm = blend && blend !== "normal" ? ` style="mix-blend-mode:${blend}"` : "";
       if (lay.mode === "path") {

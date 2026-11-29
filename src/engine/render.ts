@@ -356,34 +356,34 @@ function nodeToPath(ctx: CanvasRenderingContext2D, node: PathNode): void {
   }
 }
 
-function drawArrow(ctx: CanvasRenderingContext2D, node: PathNode): void {
-  const kind = node.stroke.arrow;
+function drawArrow(ctx: CanvasRenderingContext2D, node: PathNode, atStart = false): void {
+  const kind = atStart ? node.stroke.arrowStart : node.stroke.arrow;
   if (!kind || kind === "none") return;
   const size = Math.max(6, node.stroke.width * 2.8);
   for (const sub of node.subpaths) {
     if (sub.closed || sub.anchors.length < 2) continue;
-    const last = sub.anchors[sub.anchors.length - 1];
-    const prev = sub.anchors[sub.anchors.length - 2];
-    const c2 = last.hIn ?? last;
-    const near = Math.hypot(c2.x - last.x, c2.y - last.y) > 0.01 ? c2 : prev;
-    const ux = last.x - near.x;
-    const uy = last.y - near.y;
+    const tip = atStart ? sub.anchors[0] : sub.anchors[sub.anchors.length - 1];
+    const prev = atStart ? sub.anchors[1] : sub.anchors[sub.anchors.length - 2];
+    const nearHandle = atStart ? tip.hOut ?? tip : tip.hIn ?? tip;
+    const near = Math.hypot(nearHandle.x - tip.x, nearHandle.y - tip.y) > 0.01 ? nearHandle : prev;
+    const ux = tip.x - near.x;
+    const uy = tip.y - near.y;
     const len = Math.hypot(ux, uy) || 1;
     const u = { x: ux / len, y: uy / len };
     const n = { x: -u.y, y: u.x };
-    const baseX = last.x - u.x * size;
-    const baseY = last.y - u.y * size;
+    const baseX = tip.x - u.x * size;
+    const baseY = tip.y - u.y * size;
     ctx.beginPath();
     if (kind === "triangle") {
-      ctx.moveTo(last.x, last.y);
+      ctx.moveTo(tip.x, tip.y);
       ctx.lineTo(baseX + n.x * size * 0.45, baseY + n.y * size * 0.45);
       ctx.lineTo(baseX - n.x * size * 0.45, baseY - n.y * size * 0.45);
       ctx.fillStyle = node.stroke.color;
       ctx.fill();
     } else if (kind === "diamond") {
-      const midX = last.x - u.x * size * 0.5;
-      const midY = last.y - u.y * size * 0.5;
-      ctx.moveTo(last.x, last.y);
+      const midX = tip.x - u.x * size * 0.5;
+      const midY = tip.y - u.y * size * 0.5;
+      ctx.moveTo(tip.x, tip.y);
       ctx.lineTo(midX + n.x * size * 0.4, midY + n.y * size * 0.4);
       ctx.lineTo(baseX, baseY);
       ctx.lineTo(midX - n.x * size * 0.4, midY - n.y * size * 0.4);
@@ -393,7 +393,7 @@ function drawArrow(ctx: CanvasRenderingContext2D, node: PathNode): void {
       ctx.strokeStyle = node.stroke.color;
       ctx.lineWidth = node.stroke.width;
       ctx.moveTo(baseX + n.x * size * 0.5, baseY + n.y * size * 0.5);
-      ctx.lineTo(last.x, last.y);
+      ctx.lineTo(tip.x, tip.y);
       ctx.lineTo(baseX - n.x * size * 0.5, baseY - n.y * size * 0.5);
       ctx.stroke();
     }
@@ -471,6 +471,7 @@ function drawPathStroke(
       ? { ...painted, stroke: { ...stroke, color: strokeSolidColor(stroke) } }
       : painted;
     drawArrow(ctx, arrowNode);
+    drawArrow(ctx, arrowNode, true);
   }
   ctx.restore();
 }

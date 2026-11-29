@@ -764,9 +764,13 @@ class PdfBuilder {
           }
         }
       }
-      if (stroke.arrow && stroke.arrow !== "none") {
+      const hasEnd = stroke.arrow && stroke.arrow !== "none";
+      const hasStart = stroke.arrowStart && stroke.arrowStart !== "none";
+      if (hasEnd || hasStart) {
         const arrowStroke = gradient ? { ...stroke, color: strokeSolidColor(stroke) } : stroke;
-        this.drawArrow(c, gradient ? { ...node, stroke: arrowStroke } : node, strokeAlpha, blend);
+        const arrowNode = gradient ? { ...node, stroke: arrowStroke } : node;
+        if (hasEnd) this.drawArrow(c, arrowNode, strokeAlpha, blend);
+        if (hasStart) this.drawArrow(c, arrowNode, strokeAlpha, blend, true);
       }
     }
     this.drawAppearance(c, node, alpha, blend);
@@ -871,26 +875,26 @@ class PdfBuilder {
     return this.fontCache.get(key) ?? null;
   }
 
-  private drawArrow(c: Content, node: PathNode, alpha: number, blend: string): void {
-    const kind = node.stroke.arrow;
+  private drawArrow(c: Content, node: PathNode, alpha: number, blend: string, atStart = false): void {
+    const kind = atStart ? node.stroke.arrowStart : node.stroke.arrow;
     if (!kind || kind === "none") return;
     const size = Math.max(6, node.stroke.width * 2.8);
     const col = parseColor(node.stroke.color);
     for (const sub of node.subpaths) {
       if (sub.closed || sub.anchors.length < 2) continue;
-      const last = sub.anchors[sub.anchors.length - 1];
-      const prev = sub.anchors[sub.anchors.length - 2];
-      const c2 = last.hIn ?? last;
-      const near = Math.hypot(c2.x - last.x, c2.y - last.y) > 0.01 ? c2 : prev;
-      const ux0 = last.x - near.x;
-      const uy0 = last.y - near.y;
+      const tip = atStart ? sub.anchors[0] : sub.anchors[sub.anchors.length - 1];
+      const prev = atStart ? sub.anchors[1] : sub.anchors[sub.anchors.length - 2];
+      const nearHandle = atStart ? tip.hOut ?? tip : tip.hIn ?? tip;
+      const near = Math.hypot(nearHandle.x - tip.x, nearHandle.y - tip.y) > 0.01 ? nearHandle : prev;
+      const ux0 = tip.x - near.x;
+      const uy0 = tip.y - near.y;
       const len = Math.hypot(ux0, uy0) || 1;
       const ux = ux0 / len;
       const uy = uy0 / len;
       const nx = -uy;
       const ny = ux;
-      const baseX = last.x - ux * size;
-      const baseY = last.y - uy * size;
+      const baseX = tip.x - ux * size;
+      const baseY = tip.y - uy * size;
       if (kind === "open") {
         c.q();
         c.gs(alpha, blend);
@@ -898,7 +902,7 @@ class PdfBuilder {
         c.strokeColor(col.r, col.g, col.b);
         c.polyline([
           [baseX + nx * size * 0.5, baseY + ny * size * 0.5],
-          [last.x, last.y],
+          [tip.x, tip.y],
           [baseX - nx * size * 0.5, baseY - ny * size * 0.5],
         ]);
         c.op("S");
@@ -907,17 +911,17 @@ class PdfBuilder {
         const tri: Array<[number, number]> =
           kind === "diamond"
             ? (() => {
-                const midX = last.x - ux * size * 0.5;
-                const midY = last.y - uy * size * 0.5;
+                const midX = tip.x - ux * size * 0.5;
+                const midY = tip.y - uy * size * 0.5;
                 return [
-                  [last.x, last.y],
+                  [tip.x, tip.y],
                   [midX + nx * size * 0.4, midY + ny * size * 0.4],
                   [baseX, baseY],
                   [midX - nx * size * 0.4, midY - ny * size * 0.4],
                 ];
               })()
             : [
-                [last.x, last.y],
+                [tip.x, tip.y],
                 [baseX + nx * size * 0.45, baseY + ny * size * 0.45],
                 [baseX - nx * size * 0.45, baseY - ny * size * 0.45],
               ];

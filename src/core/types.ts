@@ -101,6 +101,8 @@ export interface Stroke {
   join?: StrokeJoin;
   /** 端点箭头，仅对开放子路径的末端生效。 */
   arrow?: "none" | "triangle" | "open" | "diamond";
+  /** 起点箭头，仅对开放子路径的起点生效；与终点箭头独立。 */
+  arrowStart?: "none" | "triangle" | "open" | "diamond";
   /** 非均匀描边宽度点；缺省或少于 2 个时按均匀宽度绘制。 */
   widthPoints?: WidthPoint[];
   /** 链接的文档色板 id；仅实色描边有效。 */
