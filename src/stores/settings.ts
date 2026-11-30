@@ -11,6 +11,28 @@ export interface VexaSettings {
   snap: boolean;
   /** 画板标尺 */
   rulers: boolean;
+  /** 参考线显示 */
+  guidesVisible: boolean;
+  /** 参考线锁定 */
+  guidesLocked: boolean;
+  /** 方向键微移步长（px） */
+  nudge: number;
+  /** 缩放任选对象时缩放圆角 */
+  scaleCorners: boolean;
+  /** 缩放对象时缩放描边与效果 */
+  scaleStrokes: boolean;
+  /** 选择框按含描边的预览边界 */
+  previewBounds: boolean;
+  /** 吸附到锚点/路径 */
+  snapPoint: boolean;
+  /** 吸附到网格 */
+  snapGrid: boolean;
+  /** 吸附到像素 */
+  snapPixel: boolean;
+  /** 画布外显示透明棋盘格 */
+  transparentGrid: boolean;
+  /** 文档显示单位（内部统一 px） */
+  unit: "px" | "pt" | "mm" | "cm" | "in";
   /** 新工程默认背景 */
   defaultBg: string;
   /** 默认导出格式 */
@@ -29,6 +51,17 @@ export const DEFAULT_SETTINGS: VexaSettings = {
   grid: false,
   snap: true,
   rulers: false,
+  guidesVisible: true,
+  guidesLocked: false,
+  nudge: 1,
+  scaleCorners: true,
+  scaleStrokes: true,
+  previewBounds: false,
+  snapPoint: true,
+  snapGrid: false,
+  snapPixel: true,
+  transparentGrid: false,
+  unit: "px",
   defaultBg: "#ffffff",
   exportFmt: "svg",
   exportScale: 2,
@@ -56,6 +89,17 @@ function sanitize(s: VexaSettings): VexaSettings {
     grid: !!s.grid,
     snap: !!s.snap,
     rulers: !!s.rulers,
+    guidesVisible: s.guidesVisible !== false,
+    guidesLocked: !!s.guidesLocked,
+    nudge: clamp(Math.round(Number(s.nudge) || 1), 0.1, 1000),
+    scaleCorners: s.scaleCorners !== false,
+    scaleStrokes: s.scaleStrokes !== false,
+    previewBounds: !!s.previewBounds,
+    snapPoint: s.snapPoint !== false,
+    snapGrid: !!s.snapGrid,
+    snapPixel: s.snapPixel !== false,
+    transparentGrid: !!s.transparentGrid,
+    unit: ["pt", "mm", "cm", "in"].includes(s.unit as string) ? (s.unit as VexaSettings["unit"]) : "px",
     defaultBg: /^#[0-9a-f]{6}$/i.test(s.defaultBg) ? s.defaultBg : "#ffffff",
     exportFmt: s.exportFmt === "png" ? "png" : s.exportFmt === "pdf" ? "pdf" : "svg",
     exportScale: clamp(Number(s.exportScale) || 1, 1, 4),

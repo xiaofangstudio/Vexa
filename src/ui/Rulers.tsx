@@ -1,20 +1,29 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import type { Artboard } from "../core/types";
 import type { View } from "../engine/view";
-import { rulerStep, rulerTicks, rulerUnit } from "../core/rulers";
+import { rulerStep, rulerTicks } from "../core/rulers";
+import { fmtUnit, unitToPx, type Unit } from "../core/units";
+
+/** 标尺条厚度（CSS px）：CanvasView 用它判断参考线是否被拖回标尺。 */
+export const RULER_SIZE = 18;
 
 interface Props {
   view: View;
   board: Artboard;
   /** 标尺条厚度（CSS px）。 */
   size?: number;
+  /** 从标尺拖出参考线：松手时给出文档坐标。 */
+  onCreateGuide?: (axis: "x" | "y", pos: number) => void;
+  /** 文档单位：标尺刻度与数字随单位换算。 */
+  unit?: Unit;
 }
 
 /** 覆盖在画布上的画板标尺；0 点取当前画板左上角。 */
-export default function Rulers({ view, board, size = 18 }: Props) {
+export default function Rulers({ view, board, size = RULER_SIZE, onCreateGuide, unit = "px" }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
+  const [drag, setDrag] = useState<{ axis: "x" | "y"; pos: number } | null>(null);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -56,7 +65,8 @@ export default function Rulers({ view, board, size = 18 }: Props) {
     ctx.moveTo(size + 0.5, 0); ctx.lineTo(size + 0.5, box.h);
     ctx.stroke();
 
-    const step = rulerStep(view.zoom);
+    const ppx = unitToPx(unit);
+    const step = rulerStep(view.zoom, 60, ppx);
     const font = `9.5px ui-sans-serif, "Segoe UI", system-ui, sans-serif`;
     ctx.font = font;
     ctx.fillStyle = ink;
@@ -65,7 +75,7 @@ export default function Rulers({ view, board, size = 18 }: Props) {
     const originX = board.x * view.zoom + view.panX;
     const originY = board.y * view.zoom + view.panY;
 
-    const ticksX = rulerTicks(originX, size, box.w, step, view.zoom);
+    const ticksX = rulerTicks(originX, size, box.w, step, view.zoom, ppx, unit);
     for (const t of ticksX) {
       const len = t.major ? size : 5;
       ctx.globalAlpha = t.major ? 0.9 : 0.55;
@@ -79,7 +89,7 @@ export default function Rulers({ view, board, size = 18 }: Props) {
       }
     }
 
-    const ticksY = rulerTicks(originY, size, box.h, step, view.zoom);
+    const ticksY = rulerTicks(originY, size, box.h, step, view.zoom, ppx, unit);
     for (const t of ticksY) {
       const len = t.major ? size : 5;
       ctx.globalAlpha = t.major ? 0.9 : 0.55;
@@ -103,12 +113,64 @@ export default function Rulers({ view, board, size = 18 }: Props) {
     ctx.strokeRect(0.5, 0.5, size, size);
     ctx.fillStyle = ink;
     ctx.font = `9px ui-sans-serif, system-ui, sans-serif`;
-    ctx.fillText(rulerUnit, 4, 12);
-  }, [view, board.x, board.y, box.w, box.h, size]);
+    ctx.fillText(unit, 4, 12);
+  }, [view, board.x, board.y, box.w, box.h, size, unit]);
+
+  const beginDrag = (axis: "x" | "y") => (e: RPointerEvent<HTMLDivElement>) => {
+    if (!onCreateGuide) return;
+    const box = wrapRef.current?.getBoundingClientRect();
+    if (!box) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setDrag({ axis, pos: axis === "x" ? e.clientX - box.left : e.clientY - box.top });
+  };
+  const moveDrag = (e: RPointerEvent<HTMLDivElement>) => {
+    if (!drag) return;
+    const box = wrapRef.current?.getBoundingClientRect();
+    if (!box) return;
+    setDrag({ ...drag, pos: drag.axis === "x" ? e.clientX - box.left : e.clientY - box.top });
+  };
+  const endDrag = (e: RPointerEvent<HTMLDivElement>) => {
+    if (!drag) return;
+    const box = wrapRef.current?.getBoundingClientRect();
+    const st = drag;
+    setDrag(null);
+    if (!box || !onCreateGuide) return;
+    const raw = st.axis === "x" ? e.clientX - box.left : e.clientY - box.top;
+    const docPos = st.axis === "x" ? (raw - view.panX) / view.zoom : (raw - view.panY) / view.zoom;
+    if (Number.isFinite(docPos)) onCreateGuide(st.axis, docPos);
+  };
 
   return (
-    <div ref={wrapRef} className="cv-rulers" aria-hidden>
+    <div ref={wrapRef} className={"cv-rulers" + (drag ? " is-dragging" : "")} aria-hidden>
+      <div
+        className="cv-ruler-bar is-top"
+        style={{ height: size }}
+        title="从这里拖出水平参考线"
+        onPointerDown={beginDrag("y")}
+        onPointerMove={moveDrag}
+        onPointerUp={endDrag}
+        onPointerCancel={() => setDrag(null)}
+      />
+      <div
+        className="cv-ruler-bar is-left"
+        style={{ width: size, top: size }}
+        title="从这里拖出垂直参考线"
+        onPointerDown={beginDrag("x")}
+        onPointerMove={moveDrag}
+        onPointerUp={endDrag}
+        onPointerCancel={() => setDrag(null)}
+      />
       <canvas ref={canvasRef} style={{ width: box.w || "100%", height: box.h || "100%" }} />
+      {drag && (
+        <span
+          className="cv-ruler-tip num"
+          style={drag.axis === "x" ? { left: drag.pos, top: size + 4 } : { top: drag.pos, left: size + 4 }}
+        >
+          {fmtUnit(drag.axis === "x" ? (drag.pos - view.panX) / view.zoom : (drag.pos - view.panY) / view.zoom, unit)}
+        </span>
+      )}
     </div>
   );
 }

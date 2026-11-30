@@ -44,7 +44,27 @@ export type IconName =
   | "image"
   | "trace"
   | "chevron"
-  | "check";
+  | "check"
+  | "checker"
+  | "guides"
+  | "guide-lock"
+  | "guide-clear"
+  | "snap-point"
+  | "snap-grid"
+  | "snap-pixel"
+  | "corner"
+  | "strokes"
+  | "bounds"
+  | "doc-setup"
+  | "prefs"
+  | "swap"
+  | "offset"
+  | "expand"
+  | "arrange"
+  | "pixel-align"
+  | "recolor"
+  | "clip-mask"
+  | "group";
 
 const paths: Record<IconName, React.ReactNode> = {
   select: <path d="M4.2 2.6 12 8.9l-3.9.7 2.2 3.6-1.5.9-2.2-3.7-2.6 2.9z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />,
@@ -241,6 +261,136 @@ const paths: Record<IconName, React.ReactNode> = {
   ),
   chevron: <path d="M5.4 6.2 8.4 9.2 11.4 6.2" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />,
   check: <path d="M3.4 8.4 6.4 11.2 12.6 4.6" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />,
+  checker: (
+    <>
+      <path d="M2.6 2.6h10.8v10.8H2.6z" fill="none" stroke="currentColor" strokeWidth="1.1" opacity="0.5" />
+      <path d="M2.6 5.3h2.7V2.6M8 2.6v2.7h2.7M5.3 5.3h2.7v2.7H5.3zM5.3 8v2.7H2.6M10.7 5.3h2.7V8h-2.7zM8 8h2.7v2.7H8zM5.3 10.7V13.4H8" fill="currentColor" opacity="0.55" />
+    </>
+  ),
+  guides: (
+    <>
+      <rect x="2.6" y="2.6" width="10.8" height="10.8" rx="1" fill="none" stroke="currentColor" strokeWidth="1.1" opacity="0.45" />
+      <path d="M6.4 2.6v10.8M2.6 9.6h10.8" stroke="currentColor" strokeWidth="1.2" />
+    </>
+  ),
+  "guide-lock": (
+    <>
+      <path d="M2.6 5.4h10.8" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M3.9 10.2h8.2" stroke="currentColor" strokeWidth="1.2" opacity="0.4" />
+      <rect x="5.6" y="7.6" width="4.8" height="4" rx="0.9" fill="none" stroke="currentColor" strokeWidth="1.15" />
+      <path d="M6.7 9.4v-1a1.3 1.3 0 0 1 2.6 0v1" fill="none" stroke="currentColor" strokeWidth="1.15" />
+    </>
+  ),
+  "guide-clear": (
+    <>
+      <path d="M2.6 5.4h10.8" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M3.9 10.2h4.4" stroke="currentColor" strokeWidth="1.2" opacity="0.4" />
+      <path d="M10.2 8.6l3 3M13.2 8.6l-3 3" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+    </>
+  ),
+  "snap-point": (
+    <>
+      <path d="M8 2.4v3.2M8 10.4v3.2M2.4 8h3.2M10.4 8h3.2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" opacity="0.75" />
+      <path d="M8 5.6 10.4 8 8 10.4 5.6 8z" fill="none" stroke="currentColor" strokeWidth="1.2" />
+    </>
+  ),
+  "snap-grid": (
+    <>
+      <path d="M2.8 5.6h10.4M2.8 10.4h10.4M5.6 2.8v10.4M10.4 2.8v10.4" stroke="currentColor" strokeWidth="1.1" opacity="0.5" />
+      <path d="M8 5.2 10.8 8 8 10.8 5.2 8z" fill="currentColor" />
+    </>
+  ),
+  "snap-pixel": (
+    <>
+      <path d="M2.8 5.6h10.4M2.8 10.4h10.4M5.6 2.8v10.4M10.4 2.8v10.4" stroke="currentColor" strokeWidth="1.1" opacity="0.5" />
+      <rect x="6" y="6" width="4" height="4" fill="currentColor" opacity="0.85" />
+    </>
+  ),
+  corner: (
+    <>
+      <path d="M3 13V6.4A3.4 3.4 0 0 1 6.4 3H13" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      <circle cx="3" cy="13" r="1" fill="currentColor" />
+      <circle cx="13" cy="3" r="1" fill="currentColor" />
+    </>
+  ),
+  strokes: (
+    <>
+      <path d="M2.6 4.4h10.8" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" opacity="0.85" />
+      <path d="M2.6 8h10.8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.6" />
+      <path d="M2.6 11.4h10.8" stroke="currentColor" strokeWidth="0.9" strokeLinecap="round" opacity="0.4" />
+    </>
+  ),
+  bounds: (
+    <>
+      <rect x="2.4" y="2.4" width="11.2" height="11.2" fill="none" stroke="currentColor" strokeWidth="1.1" strokeDasharray="2 1.6" />
+      <rect x="4.8" y="4.8" width="6.4" height="6.4" fill="none" stroke="currentColor" strokeWidth="1.25" />
+    </>
+  ),
+  "doc-setup": (
+    <>
+      <path d="M3.4 2.6h6l3.2 3.2v7.6H3.4z" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+      <path d="M9.2 2.6v3.4h3.4" fill="none" stroke="currentColor" strokeWidth="1.1" />
+      <path d="M5.6 9.4h4.8M5.6 11.6h3" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+    </>
+  ),
+  prefs: (
+    <>
+      <circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M8 2.2v1.8M8 12v1.8M2.2 8H4M12 8h1.8M4.1 4.1l1.3 1.3M10.6 10.6l1.3 1.3M11.9 4.1l-1.3 1.3M5.4 10.6l-1.3 1.3" stroke="currentColor" strokeWidth="1.15" strokeLinecap="round" />
+    </>
+  ),
+  swap: (
+    <>
+      <path d="M3.4 5.6h8.2l-2.2-2.2M12.6 10.4H4.4l2.2 2.2" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  offset: (
+    <>
+      <rect x="3.2" y="3.2" width="7.2" height="7.2" fill="none" stroke="currentColor" strokeWidth="1.15" opacity="0.55" />
+      <rect x="5.6" y="5.6" width="7.2" height="7.2" fill="none" stroke="currentColor" strokeWidth="1.3" />
+    </>
+  ),
+  expand: (
+    <>
+      <path d="M2.6 6.6V2.6h4M13.4 9.4v4h-4" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="5.6" y="5.6" width="4.8" height="4.8" fill="none" stroke="currentColor" strokeWidth="1.15" opacity="0.6" />
+    </>
+  ),
+  arrange: (
+    <>
+      <rect x="2.6" y="2.6" width="6" height="6" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.6" />
+      <rect x="7.4" y="7.4" width="6" height="6" fill="none" stroke="currentColor" strokeWidth="1.3" />
+    </>
+  ),
+  "pixel-align": (
+    <>
+      <path d="M2.6 8h10.8M8 2.6v10.8" stroke="currentColor" strokeWidth="0.9" opacity="0.35" />
+      <path d="M3.6 3.6h3v3h-3zM9.4 9.4h3v3h-3z" fill="currentColor" opacity="0.85" />
+      <path d="M6.6 6.6 9.4 9.4" stroke="currentColor" strokeWidth="1.1" strokeDasharray="1.4 1.4" />
+    </>
+  ),
+  recolor: (
+    <>
+      <path d="M8 2.4a5.6 5.6 0 1 0 0 11.2c1 0 1.5-.7 1.5-1.5 0-.9-.6-1.3-.6-2 0-.7.6-1.2 1.4-1.2h1.1a2.2 2.2 0 0 0 2.2-2.2c0-2.4-2.5-4.3-5.6-4.3z" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <circle cx="5.9" cy="6.2" r="0.95" fill="currentColor" />
+      <circle cx="8.6" cy="5.2" r="0.95" fill="currentColor" opacity="0.7" />
+      <circle cx="10.4" cy="7.4" r="0.95" fill="currentColor" opacity="0.45" />
+    </>
+  ),
+  "clip-mask": (
+    <>
+      <rect x="2.6" y="2.6" width="6.4" height="6.4" fill="none" stroke="currentColor" strokeWidth="1.1" opacity="0.55" />
+      <path d="M6.4 6.4h7v7h-7z" fill="none" stroke="currentColor" strokeWidth="1.3" />
+      <path d="M6.4 6.4 9 13.4M9 6.4 6.4 13.4" stroke="currentColor" strokeWidth="0.9" opacity="0.4" />
+    </>
+  ),
+  group: (
+    <>
+      <rect x="2.4" y="2.4" width="11.2" height="11.2" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="2 1.6" />
+      <rect x="4.4" y="4.4" width="3.4" height="3.4" fill="currentColor" opacity="0.75" />
+      <rect x="8.2" y="8.2" width="3.4" height="3.4" fill="none" stroke="currentColor" strokeWidth="1.2" />
+    </>
+  ),
 };
 
 interface Props {

@@ -9,6 +9,7 @@ import { normalizeSymbols } from "./symbols";
 import { cleanPatternLinks, normalizePatterns } from "./patterns";
 import { cleanBrushLinks, normalizeBrushes } from "./brushes";
 import { normalizeAppearance } from "./appearance";
+import { normalizeGuides } from "./guides";
 
 export interface VexFile {
   format: "vexa";
@@ -198,5 +199,6 @@ export function parseVex(text: string): VexaDoc {
   cleanPatternLinks(doc);
   cleanBrushLinks(doc);
   normalizeAppearance(doc);
+  normalizeGuides(doc);
   return doc;
 }

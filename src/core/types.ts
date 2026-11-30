@@ -398,6 +398,15 @@ export interface VexaDoc {
   patterns?: PatternDef[];
   /** 文档级图案画笔。 */
   brushes?: BrushDef[];
+  /** 参考线：axis 为 "x" 时竖线，pos 是文档 x；"y" 时横线，pos 是文档 y。老工程可缺省。 */
+  guides?: Guide[];
+}
+
+/** 参考线只影响编辑视图，不参与导出。 */
+export interface Guide {
+  id: string;
+  axis: "x" | "y";
+  pos: number;
 }
 
 export const solid = (color: string, opacity = 1): Paint => ({ kind: "solid", color, opacity });

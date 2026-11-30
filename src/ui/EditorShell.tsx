@@ -56,6 +56,8 @@ import type { VexaSettings } from "../stores/settings";
 import { exportPNG, fileNameOf, pickExport, pickImage, pickSVGOpen, pickVexSave, readImageDataURL, readTextFile, traceImage, writeBinaryBytes, writeTextFile, type TraceOptions } from "../engine/io";
 import { serializeVex } from "../core/vex";
 import { applyDocSettings, validateDocSettings, type DocSettings } from "../core/documentSettings";
+import { addGuide, clearGuides } from "../core/guides";
+import { UNITS, fromUnit } from "../core/units";
 import { addPreset, useCustomPresets } from "../stores/boardPresets";
 import CanvasView from "./CanvasView";
 import BrandMark from "./BrandMark";
@@ -1426,6 +1428,8 @@ export default function EditorShell(props: Props) {
   };
 
   useEffect(() => {
+    /** 方向键步长：按当前文档单位把键盘增量换成 px，Shift 走 10 倍。 */
+    const nudgePx = (e: KeyboardEvent) => fromUnit(props.settings.nudge, props.settings.unit) * (e.shiftKey ? 10 : 1);
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
@@ -1505,10 +1509,10 @@ export default function EditorShell(props: Props) {
         case "t": setTool("text"); break;
         case "h": setTool("hand"); break;
         case "z": setTool("zoom"); break;
-        case "arrowleft": e.preventDefault(); a.nudge(e.shiftKey ? -10 : -1, 0); break;
-        case "arrowright": e.preventDefault(); a.nudge(e.shiftKey ? 10 : 1, 0); break;
-        case "arrowup": e.preventDefault(); a.nudge(0, e.shiftKey ? -10 : -1); break;
-        case "arrowdown": e.preventDefault(); a.nudge(0, e.shiftKey ? 10 : 1); break;
+        case "arrowleft": e.preventDefault(); a.nudge(-nudgePx(e), 0); break;
+        case "arrowright": e.preventDefault(); a.nudge(nudgePx(e), 0); break;
+        case "arrowup": e.preventDefault(); a.nudge(0, -nudgePx(e)); break;
+        case "arrowdown": e.preventDefault(); a.nudge(0, nudgePx(e)); break;
         case "delete":
         case "backspace":
           e.preventDefault();
@@ -2078,8 +2082,20 @@ export default function EditorShell(props: Props) {
             eraserRadius={eraserDia}
             grid={props.settings.grid}
             rulers={props.settings.rulers}
+            unit={props.settings.unit}
+            transparentGrid={props.settings.transparentGrid}
+            guidesVisible={props.settings.guidesVisible}
+            guidesLocked={props.settings.guidesLocked}
+            onGuideCommit={() => say("参考线已更新")}
+            onCreateGuide={(axis, pos) => {
+              if (props.settings.guidesLocked) { say("参考线已锁定，先解锁再拖"); return; }
+              let made = false;
+              store.commit((d) => { made = !!addGuide(d, axis, pos); });
+              if (made) say(axis === "x" ? "已添加垂直参考线" : "已添加水平参考线");
+              else say("参考线已达上限");
+            }}
             snap={props.settings.snap}
-            emptyHint={props.settings.welcomeHints ? "拖出形状开始；按 P 钢笔，R 矩形，输入文字按 T" : null}
+            emptyHint={props.settings.welcomeHints && !props.settings.transparentGrid ? "拖出形状开始；按 P 钢笔，R 矩形，输入文字按 T" : null}
             activeBoardId={board.id}
             onSelect={selectIds}
             onSamplePaint={(f, s) => {
@@ -2117,6 +2133,11 @@ export default function EditorShell(props: Props) {
           collapsed={!dockOpen}
           onCollapse={() => setDockOpen(false)}
           onSwatches={() => setSwatchesOpen(true)}
+          settings={props.settings}
+          onSettingsChange={props.onSettingsChange}
+          onEditArtboards={() => setTool("artboard")}
+          onDocSettings={() => setDocSettingsOpen(true)}
+          onPreferences={() => actionsRef.current.settings?.()}
         />
         {!dockOpen && (
           <button type="button" className="dock-reopen" title="展开右侧面板" onClick={() => setDockOpen(true)}>
@@ -2284,9 +2305,14 @@ interface DockProps {
   collapsed: boolean;
   onCollapse: () => void;
   onSwatches: () => void;
+  settings: VexaSettings;
+  onSettingsChange: (patch: Partial<VexaSettings>) => void;
+  onEditArtboards: () => void;
+  onDocSettings: () => void;
+  onPreferences: () => void;
 }
 
-function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBoardIndex, onAlign, onDistribute, onBool, onPathfinder, onArrange, onInscribedCircle, onOutlineText, collapsed, onCollapse, onSwatches }: DockProps) {
+function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBoardIndex, onAlign, onDistribute, onBool, onPathfinder, onArrange, onInscribedCircle, onOutlineText, collapsed, onCollapse, onSwatches, settings, onSettingsChange, onEditArtboards, onDocSettings, onPreferences }: DockProps) {
   const single = ids.length === 1 ? doc.nodes[ids[0]] : undefined;
   const fillStops = single && (single.kind === "path" || single.kind === "text") && (single.fill.kind === "linear" || single.fill.kind === "radial")
     ? paintStops(single.fill)
@@ -2799,7 +2825,7 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
       {tab === "props" ? (
         <div className="dock-body" key="props">
           {ids.length === 0 && (
-            <BoardProps doc={doc} store={store} index={boardIndex} setIndex={onBoardIndex} onToast={onToast} onSelect={onSelect} onSwatches={onSwatches} />
+            <BoardProps doc={doc} store={store} index={boardIndex} setIndex={onBoardIndex} onToast={onToast} onSelect={onSelect} onSwatches={onSwatches} settings={settings} onSettingsChange={onSettingsChange} onEditArtboards={onEditArtboards} onDocSettings={onDocSettings} onPreferences={onPreferences} />
           )}
 
           {ids.length > 0 && !single && (
@@ -4188,7 +4214,7 @@ function kindGlyph(n: Node): string {
   return "G";
 }
 
-function BoardProps({ doc, store, index, setIndex, onToast, onSelect, onSwatches }: { doc: VexaDoc; store: ReturnType<typeof useDocStore>; index: number; setIndex: (i: number) => void; onToast: (msg: string) => void; onSelect: (ids: string[]) => void; onSwatches: () => void }) {
+function BoardProps({ doc, store, index, setIndex, onToast, onSelect, onSwatches, settings, onSettingsChange, onEditArtboards, onDocSettings, onPreferences }: { doc: VexaDoc; store: ReturnType<typeof useDocStore>; index: number; setIndex: (i: number) => void; onToast: (msg: string) => void; onSelect: (ids: string[]) => void; onSwatches: () => void; settings: VexaSettings; onSettingsChange: (patch: Partial<VexaSettings>) => void; onEditArtboards: () => void; onDocSettings: () => void; onPreferences: () => void }) {
   const board = doc.artboards[index] ?? doc.artboards[0];
   const customPresets = useCustomPresets();
   const [presetOpen, setPresetOpen] = useState(false);
@@ -4249,6 +4275,173 @@ function BoardProps({ doc, store, index, setIndex, onToast, onSelect, onSwatches
   };
   return (
     <>
+      <section className="dock-sec doc-sec">
+        <div className="dock-sec-head">
+          <span>文档</span>
+          <span className="faint doc-unit-inline num">{settings.unit}</span>
+        </div>
+        <div className="doc-row">
+          <span className="faint">单位</span>
+          <select
+            className="field-input doc-select"
+            value={settings.unit}
+            onChange={(e) => onSettingsChange({ unit: e.target.value as VexaSettings["unit"] })}
+          >
+            {UNITS.map((u) => (
+              <option key={u.id} value={u.id}>{u.label}（{u.id}）</option>
+            ))}
+          </select>
+        </div>
+        <div className="doc-row">
+          <span className="faint">画板</span>
+          <span className="doc-artboard">
+            <button className="doc-step" disabled={index <= 0} onClick={() => setIndex(index - 1)} title="上一块画板">◀</button>
+            <select className="field-input doc-select" value={index} onChange={(e) => setIndex(Number(e.target.value))}>
+              {doc.artboards.map((b, i) => (
+                <option key={b.id} value={i}>{i + 1} · {b.name}</option>
+              ))}
+            </select>
+            <button className="doc-step" disabled={index >= doc.artboards.length - 1} onClick={() => setIndex(index + 1)} title="下一块画板">▶</button>
+          </span>
+        </div>
+        <button type="button" className="panel-btn doc-edit-boards" onClick={onEditArtboards}>编辑画板</button>
+
+        <div className="doc-group-label">标尺与网格</div>
+        <div className="doc-icons">
+          <button
+            type="button"
+            className={"doc-icon" + (settings.rulers ? " is-on" : "")}
+            title="显示标尺（Ctrl+R）"
+            aria-pressed={settings.rulers}
+            onClick={() => onSettingsChange({ rulers: !settings.rulers })}
+          >
+            <Icon name="ruler" size={15} />
+          </button>
+          <button
+            type="button"
+            className={"doc-icon" + (settings.grid ? " is-on" : "")}
+            title="显示网格"
+            aria-pressed={settings.grid}
+            onClick={() => onSettingsChange({ grid: !settings.grid })}
+          >
+            <Icon name="grid" size={15} />
+          </button>
+          <button
+            type="button"
+            className={"doc-icon" + (settings.transparentGrid ? " is-on" : "")}
+            title="透明网格（画布外棋盘格）"
+            aria-pressed={settings.transparentGrid}
+            onClick={() => onSettingsChange({ transparentGrid: !settings.transparentGrid })}
+          >
+            <Icon name="checker" size={15} />
+          </button>
+        </div>
+
+        <div className="doc-group-label">参考线</div>
+        <div className="doc-icons">
+          <button
+            type="button"
+            className={"doc-icon" + (settings.guidesVisible ? " is-on" : "")}
+            title="显示参考线"
+            aria-pressed={settings.guidesVisible}
+            onClick={() => onSettingsChange({ guidesVisible: !settings.guidesVisible })}
+          >
+            <Icon name="guides" size={15} />
+          </button>
+          <button
+            type="button"
+            className={"doc-icon" + (settings.guidesLocked ? " is-on" : "")}
+            title="锁定参考线"
+            aria-pressed={settings.guidesLocked}
+            onClick={() => onSettingsChange({ guidesLocked: !settings.guidesLocked })}
+          >
+            <Icon name="guide-lock" size={15} />
+          </button>
+          <button
+            type="button"
+            className="doc-icon"
+            title="清除全部参考线"
+            disabled={!(doc.guides && doc.guides.length)}
+            onClick={() => {
+              const n = (doc.guides ?? []).length;
+              if (!n) return;
+              store.commit((d) => { clearGuides(d); });
+              onToast(`已清除 ${n} 条参考线`);
+            }}
+          >
+            <Icon name="guide-clear" size={15} />
+          </button>
+        </div>
+
+        <div className="doc-group-label">吸附选项</div>
+        <div className="doc-icons">
+          <button
+            type="button"
+            className={"doc-icon" + (settings.snapPoint ? " is-on" : "")}
+            title="吸附到锚点与路径"
+            aria-pressed={settings.snapPoint}
+            onClick={() => onSettingsChange({ snapPoint: !settings.snapPoint })}
+          >
+            <Icon name="snap-point" size={15} />
+          </button>
+          <button
+            type="button"
+            className={"doc-icon" + (settings.snapGrid ? " is-on" : "")}
+            title="吸附到网格"
+            aria-pressed={settings.snapGrid}
+            onClick={() => onSettingsChange({ snapGrid: !settings.snapGrid })}
+          >
+            <Icon name="snap-grid" size={15} />
+          </button>
+          <button
+            type="button"
+            className={"doc-icon" + (settings.snapPixel ? " is-on" : "")}
+            title="吸附到像素"
+            aria-pressed={settings.snapPixel}
+            onClick={() => onSettingsChange({ snapPixel: !settings.snapPixel })}
+          >
+            <Icon name="snap-pixel" size={15} />
+          </button>
+        </div>
+
+        <div className="doc-group-label">首选项</div>
+        <div className="doc-row">
+          <span className="faint">键盘增量</span>
+          <span className="doc-num">
+            <input
+              type="number"
+              step={0.5}
+              min={0.1}
+              max={1000}
+              className="field-input num doc-nudge"
+              value={settings.nudge}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                if (Number.isFinite(v) && v >= 0.1 && v <= 1000) onSettingsChange({ nudge: v });
+              }}
+            />
+            <span className="faint num">{settings.unit}</span>
+          </span>
+        </div>
+        <label className="doc-check">
+          <input type="checkbox" checked={settings.previewBounds} onChange={(e) => onSettingsChange({ previewBounds: e.target.checked })} />
+          <span>使用预览边界</span>
+        </label>
+        <label className="doc-check">
+          <input type="checkbox" checked={settings.scaleCorners} onChange={(e) => onSettingsChange({ scaleCorners: e.target.checked })} />
+          <span>缩放圆角</span>
+        </label>
+        <label className="doc-check">
+          <input type="checkbox" checked={settings.scaleStrokes} onChange={(e) => onSettingsChange({ scaleStrokes: e.target.checked })} />
+          <span>缩放描边和效果</span>
+        </label>
+
+        <div className="doc-group-label">快速操作</div>
+        <div className="panel-grid cols-2 doc-quick">
+          <button className="panel-btn" onClick={onDocSettings}>文档设置…</button>
+          <button className="panel-btn" onClick={onPreferences}>首选项…</button>
+        </div>
+      </section>
       <section className="dock-sec">
         <div className="dock-sec-head">
           <span>画板</span>

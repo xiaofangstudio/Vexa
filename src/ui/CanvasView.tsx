@@ -1,5 +1,5 @@
 /** 画布：指针交互 + 直接重绘。视口状态由外层持有，这里只算坐标与手势。 */
-import { useCallback, useEffect, useRef, type MouseEvent, type PointerEvent as RPointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent as RPointerEvent } from "react";
 import { anchorAt, type AnchorRef, type Artboard, type Paint, type PathNode, type Pt, type Stroke, type VexaDoc } from "../core/types";
 import { anchorsInBox } from "../core/anchorOps";
 import { addNode, circlePath, dragHandle, ellipsePath, findAnchor, findSegment, insertAnchorOnSegment, newId, nudgeAnchors, rectPath, removeNode } from "../core/docOps";
@@ -16,7 +16,10 @@ import { hitHandle, resizeAnchor, type HandleId } from "../engine/handles";
 import { renderScene, type PenState, type RenderState, type ToolId } from "../engine/render";
 import { screenToDoc, zoomAt, type View } from "../engine/view";
 import type { DocStore } from "../stores/docStore";
-import Rulers from "./Rulers";
+import type { VexaSettings } from "../stores/settings";
+import Rulers, { RULER_SIZE } from "./Rulers";
+import Guides from "./Guides";
+import { guideAt, moveGuide, removeGuide } from "../core/guides";
 import "./CanvasView.css";
 
 interface Props {
@@ -38,6 +41,18 @@ interface Props {
   grid?: boolean;
   /** 画板标尺（Ctrl+R） */
   rulers?: boolean;
+  /** 参考线显示开关（视图级） */
+  guidesVisible?: boolean;
+  /** 参考线锁定后不可拖动 */
+  guidesLocked?: boolean;
+  /** 参考线拖动结束，外层可提示或落盘 */
+  onGuideCommit?: () => void;
+  /** 从标尺拖出新参考线：axis 为 x 是竖线 */
+  onCreateGuide?: (axis: "x" | "y", pos: number) => void;
+  /** 文档单位（标尺与数值换算）。 */
+  unit?: VexaSettings["unit"];
+  /** 透明网格：画板纸面换成棋盘格。 */
+  transparentGrid?: boolean;
   /** 拖动吸附整像素 */
   snap?: boolean;
   /** 空画板提示，null 表示不显示 */
@@ -78,7 +93,8 @@ type Drag =
   | { kind: "smooth"; before: string; last: Pt; limits: Map<string, SmoothLimit> }
   | { kind: "board-move"; before: string; last: Pt; index: number }
   | { kind: "board-resize"; before: string; index: number; orig: Artboard; handle: HandleId }
-  | { kind: "board-create"; before: string; start: Pt; index: number };
+  | { kind: "board-create"; before: string; start: Pt; index: number }
+  | { kind: "guide"; before: string; id: string; axis: "x" | "y" };
 
 const boardCursor = (h: HandleId): string =>
   h === "n" || h === "s" ? "ns-resize" : h === "e" || h === "w" ? "ew-resize" : h === "nw" || h === "se" ? "nwse-resize" : "nesw-resize";
@@ -101,6 +117,7 @@ export default function CanvasView(props: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const sizeRef = useRef({ w: 0, h: 0, dpr: 1 });
   const dragRef = useRef<Drag | null>(null);
+  const [guideDragId, setGuideDragId] = useState<string | null>(null);
   const marqueeRef = useRef<Box | null>(null);
   const hoverRef = useRef<string | null>(null);
   const penRef = useRef<PenState | null>(null);
@@ -135,6 +152,7 @@ export default function CanvasView(props: Props) {
       hoverId: hoverRef.current,
       snapGuides: guidesRef.current,
       showGrid: p.grid !== false,
+      transparentGrid: p.transparentGrid === true,
       emptyHint: p.emptyHint ?? null,
       activeBoardId: p.activeBoardId,
       eraser: eraserRef.current,
@@ -278,7 +296,7 @@ export default function CanvasView(props: Props) {
   // 任何状态变化都重绘
   useEffect(() => {
     draw();
-  }, [draw, doc, version, view, selected, tool, props.grid, props.snap, props.emptyHint, props.activeBoardId]);
+  }, [draw, doc, version, view, selected, tool, props.grid, props.snap, props.emptyHint, props.activeBoardId, props.transparentGrid, props.unit, props.guidesVisible, props.guidesLocked]);
 
   // 拖拽 / 连续编辑走 live：这里直接收通知重绘，不依赖父组件版本号。
   useEffect(() => store.subscribeCanvas(draw), [store.subscribeCanvas, draw]);
@@ -466,6 +484,16 @@ export default function CanvasView(props: Props) {
     if (spaceHeld || prev.tool === "hand") {
       dragRef.current = { kind: "pan", startScreen: local(e), startView: { ...viewRef.current } };
       return;
+    }
+
+    // 参考线优先：未锁定且指针压在某条线上时直接拖动它，不进入任何工具逻辑
+    if (!prev.guidesLocked && prev.guidesVisible !== false) {
+      const hitGuide = guideAt(prev.doc, local(e), viewRef.current, 5);
+      if (hitGuide) {
+        dragRef.current = { kind: "guide", before: store.snapshot(), id: hitGuide.id, axis: hitGuide.axis };
+        setGuideDragId(hitGuide.id);
+        return;
+      }
     }
 
     if (prev.tool === "zoom") {
@@ -1063,6 +1091,13 @@ export default function CanvasView(props: Props) {
       return;
     }
 
+    if (drag.kind === "guide") {
+      const next = drag.axis === "x" ? p.x : p.y;
+      store.live((d) => { moveGuide(d, drag.id, next); });
+      draw();
+      return;
+    }
+
     if (drag.kind === "pan") {
       const s = local(e);
       applyView({
@@ -1464,6 +1499,28 @@ export default function CanvasView(props: Props) {
     guidesRef.current = [];
     if (!drag) return;
 
+    if (drag.kind === "guide") {
+      setGuideDragId(null);
+      // 拖回标尺条即删除这条参考线（与 Illustrator 一致）
+      const s = local(e);
+      const backToRuler = drag.axis === "x" ? s.x <= RULER_SIZE + 4 : s.y <= RULER_SIZE + 4;
+      if (backToRuler) {
+        try {
+          const base = JSON.parse(drag.before) as VexaDoc;
+          removeGuide(base, drag.id);
+          store.reset(base);
+        } catch {
+          store.finish(drag.before);
+          store.commit((d) => { removeGuide(d, drag.id); });
+        }
+        propsRef.current.onGuideCommit?.();
+        return;
+      }
+      store.finish(drag.before);
+      propsRef.current.onGuideCommit?.();
+      return;
+    }
+
     if (drag.kind === "pan") {
       commitViewNow();
       draw();
@@ -1799,9 +1856,12 @@ export default function CanvasView(props: Props) {
       }}
     >
       <canvas ref={canvasRef} className="cv-canvas" />
+      {props.guidesVisible !== false && props.doc.guides && props.doc.guides.length > 0 && (
+        <Guides guides={props.doc.guides} view={props.view} activeId={guideDragId} />
+      )}
       {props.rulers && (() => {
         const b = props.doc.artboards.find((x) => x.id === props.activeBoardId) ?? props.doc.artboards[0];
-        return b ? <Rulers view={props.view} board={b} /> : null;
+        return b ? <Rulers view={props.view} board={b} unit={props.unit} onCreateGuide={props.onCreateGuide} /> : null;
       })()}
     </div>
   );

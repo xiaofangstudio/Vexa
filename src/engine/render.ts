@@ -67,6 +67,8 @@ export interface RenderState {
   cull?: boolean;
   /** 粘贴板/画板/网格静态层缓存（默认开） */
   cacheBackground?: boolean;
+  /** 透明网格：画板纸面换成棋盘格（默认关） */
+  transparentGrid?: boolean;
 }
 
 const imageCache = new Map<string, HTMLImageElement>();
@@ -197,7 +199,7 @@ function nodeVisible(
   return screenIntersects(b, view, w, h, pad + 8);
 }
 
-function drawBoards(ctx: CanvasRenderingContext2D, doc: VexaDoc, view: View, activeBoardId?: string): void {
+function drawBoards(ctx: CanvasRenderingContext2D, doc: VexaDoc, view: View, activeBoardId?: string, transparentGrid = false): void {
   const paper = css("--paper", "#fff");
   const accent = css("--accent", "#0f76d6");
   for (const b of doc.artboards) {
@@ -205,8 +207,28 @@ function drawBoards(ctx: CanvasRenderingContext2D, doc: VexaDoc, view: View, act
     ctx.shadowColor = "rgba(20,20,30,0.10)";
     ctx.shadowBlur = 18 / view.zoom;
     ctx.shadowOffsetY = 6 / view.zoom;
-    ctx.fillStyle = b.bg || paper;
-    ctx.fillRect(b.x, b.y, b.w, b.h);
+    if (transparentGrid) {
+      // 透明网格：屏幕尺度上的 8px 棋盘格，随缩放保持大小恒定。
+      const cell = 8 / view.zoom;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = "rgba(120,128,140,0.26)";
+      const c0 = Math.floor(b.x / cell);
+      const c1 = Math.ceil((b.x + b.w) / cell);
+      const r0 = Math.floor(b.y / cell);
+      const r1 = Math.ceil((b.y + b.h) / cell);
+      if ((c1 - c0) * (r1 - r0) <= 400000) {
+        for (let r = r0; r < r1; r++) {
+          for (let c = c0; c < c1; c++) {
+            if ((r + c) % 2 !== 0) continue;
+            ctx.fillRect(c * cell, r * cell, cell, cell);
+          }
+        }
+      }
+    } else {
+      ctx.fillStyle = b.bg || paper;
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+    }
     ctx.restore();
     const active = b.id === activeBoardId;
     ctx.strokeStyle = active ? accent : "rgba(20,20,30,0.10)";
@@ -215,9 +237,9 @@ function drawBoards(ctx: CanvasRenderingContext2D, doc: VexaDoc, view: View, act
   }
 }
 
-function backgroundKey(doc: VexaDoc, view: View, size: { w: number; h: number }, dpr: number, showGrid: boolean, activeBoardId?: string): string {
+function backgroundKey(doc: VexaDoc, view: View, size: { w: number; h: number }, dpr: number, showGrid: boolean, activeBoardId?: string, transparentGrid = false): string {
   const boards = doc.artboards.map((b) => `${b.id},${b.x},${b.y},${b.w},${b.h},${b.bg ?? ""}`).join(";");
-  return `${size.w}x${size.h}@${dpr}|${view.zoom}|${view.panX}|${view.panY}|${showGrid ? 1 : 0}|${activeBoardId ?? ""}|${document.documentElement.dataset.theme ?? ""}|${boards}`;
+  return `${size.w}x${size.h}@${dpr}|${view.zoom}|${view.panX}|${view.panY}|${showGrid ? 1 : 0}|${activeBoardId ?? ""}|${transparentGrid ? 1 : 0}|${document.documentElement.dataset.theme ?? ""}|${boards}`;
 }
 
 /** 粘贴板点阵 + 画板纸面 + 网格只在视口/文档变化时重画，对象拖动时直接贴图。 */
@@ -235,12 +257,12 @@ function drawBackground(
     ctx.save();
     ctx.translate(view.panX, view.panY);
     ctx.scale(view.zoom, view.zoom);
-    drawBoards(ctx, doc, view, state.activeBoardId);
+    drawBoards(ctx, doc, view, state.activeBoardId, state.transparentGrid === true);
     if (showGrid) drawBoardGrid(ctx, doc, view);
     ctx.restore();
     return;
   }
-  const key = backgroundKey(doc, view, size, dpr, showGrid, state.activeBoardId);
+  const key = backgroundKey(doc, view, size, dpr, showGrid, state.activeBoardId, state.transparentGrid === true);
   if (!bgCache || bgCache.key !== key) {
     const off = document.createElement("canvas");
     off.width = Math.max(1, Math.round(size.w * dpr));
@@ -250,7 +272,7 @@ function drawBackground(
     octx.save();
     octx.translate(view.panX, view.panY);
     octx.scale(view.zoom, view.zoom);
-    drawBoards(octx, doc, view, state.activeBoardId);
+    drawBoards(octx, doc, view, state.activeBoardId, state.transparentGrid === true);
     if (showGrid) drawBoardGrid(octx, doc, view);
     octx.restore();
     bgCache = { key, canvas: off };

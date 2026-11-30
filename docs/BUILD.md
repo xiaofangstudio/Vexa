@@ -150,7 +150,7 @@ node mcp/smoke.mjs                 # MCP 端到端冒烟
 
 ## 发布构建
 
-- 版本：`0.1.0`（第七十五批：画板标尺 / 屏幕模式 / 三种原位粘贴）
+- 版本：`0.1.0`（第七十六批：文档区 / 参考线 / 透明网格 / 文档单位）
 - 文件：`release\Vexa.exe`
 - 大小：`7,843,840 B`
 - SHA256：`5E7F98345001C0F16C773298B4EF621EBE0B12A8A0F32413FE60446D36BB6249`
@@ -158,6 +158,7 @@ node mcp/smoke.mjs                 # MCP 端到端冒烟
 - 命令：`npm run tauri:build`（内含 `tsc --noEmit && vite build`）→ 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
 - 安装包：`src-tauri\target\release\bundle\nsis\Vexa_0.1.0_x64-setup.exe`，`2,404,245 B`，SHA256 `2DA895C49F23CDBBDF019DA89285B75E3B882965A1D770FA4E82E99182C13B16`
 - 前端产物：`dist/assets/pdf-KI4Jt4ae.js` 27.03 kB / gzip 9.81；`dist/assets/index-BLdWGpF7.js` 657.71 kB / gzip 203.21；`dist/assets/index-CxG1iaRQ.js` 389.40 kB / gzip 161.95；`dist/assets/index-fEMwweyb.css` 76.91 kB / gzip 13.89
+- 文档区与参考线验收（第七十六批，2026-12-01）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.guides.mts` 34 项 PASS（增删移、屏幕命中容差、上限 200、脏值清洗、`.vex` 往返、单位换算、标尺按单位取刻度），全部 43 个冒烟脚本复跑通过（0 失败）；`npm run tauri:build` 通过，`release\Vexa.exe` 7,845,888 B、SHA256 `5AC7DCF92220A48C3EB1141D7BDB8BD3A93F032856329B0BE0A3946ACCFC85FF`，NSIS 2,405,935 B、SHA256 `F839839EB238C67C664169CA4071D2E9166D94DDD78B90DA26FA1079972E69AC`。真实 1600×1000 窗口（`tools/cdp-guides.mjs`）：属性面板“文档”区五组齐全；从顶部标尺拖出水平参考线、从左侧拖出垂直参考线，松手位置与参考线坐标一致；拖动已有参考线位移 109px；锁定后拖动无效；关闭显示后画布 0 条、再开回 2 条；透明网格开启后画板纸面由 1 色变棋盘格 6 色；单位切 pt 后标尺刻度改按 pt 标注；清除全部后画布无参考线且按钮回禁用；1200×900 下文档区与面板均无横向溢出；无运行时异常；截图 `docs/shots/guides-canvas.png`、`guides-grid.png`、`guides-unit-pt.png`、`guides-1200.png`、`guides-final.png`。
 - 原位粘贴验收（第七十五批，2026-11-30）：`npx tsc --noEmit` 通过；新增 `tools/cdp-paste.mjs`，真实 1600×1000 窗口画 1 个矩形后 `Ctrl+C`：`Ctrl+V` 偏移新增到 2 个并撤销回 1 个；`Ctrl+F` 贴在前面到 2 个、`Ctrl+B` 贴在后面到 3 个、`Ctrl+Shift+V` 原位粘贴到 4 个，选中均保持 1 个；编辑菜单新增三命令，无运行时异常；截图 `docs/shots/paste-front.png`。
 - 画板标尺验收（第七十四批，2026-11-30）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.rulers.mts` 9 项 PASS（步长随缩放、0 点在画板左上、刻度不越视口、负坐标、大步长逐刻度标数）；`npm run tauri:build` 通过；真实 1600×1000 窗口：`Ctrl+R` 与选项栏“标尺”按钮双向开关，顶部/左侧 18px 标尺显示 -400…1400 与 0…1200，当前画板左上为 0，关闭后恢复；`docs/shots/rulers.png`、`rulers-again.png`。
 - 屏幕模式验收（第七十三批，2026-11-30）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.screenmode.mts` 5 项 PASS；真实 1600×1000 窗口 `F` 依次切正常 / 带菜单栏全屏 / 全屏 / 演示，`Esc` 回正常；`Tab` 只隐藏工具轨、选项栏与面板，再按恢复；状态栏仅在非正常模式显示模式名，右下 `Esc 返回` 浮标不压状态栏；截图 `docs/shots/screen-present.png`、`screen-tab.png`。

@@ -3330,3 +3330,167 @@
 .editor.is-screen-present .screen-restore {
   bottom: 14px;
 }
+
+/* ---------- 文档区（单位 / 画板 / 标尺网格 / 参考线 / 吸附 / 首选项） ---------- */
+
+.doc-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.doc-unit-inline {
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.doc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.doc-row > .faint {
+  flex: 0 0 auto;
+  min-width: 44px;
+  font-size: 11px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.doc-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 24px;
+  font-size: 11.5px;
+}
+
+.doc-artboard {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.doc-artboard .doc-select {
+  flex: 1 1 auto;
+}
+
+.doc-step {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 9px;
+  line-height: 1;
+}
+
+.doc-step:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--hover);
+  color: var(--text);
+}
+
+.doc-step:disabled {
+  opacity: 0.35;
+}
+
+.doc-edit-boards {
+  height: 25px;
+  font-size: 11.5px;
+}
+
+.doc-group-label {
+  margin-top: 1px;
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  color: var(--text-3);
+}
+
+.doc-icons {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.doc-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-2);
+  transition: border-color 120ms var(--ease-in-out), background 120ms var(--ease-in-out), color 120ms var(--ease-in-out);
+}
+
+.doc-icon:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--hover);
+  color: var(--text);
+}
+
+.doc-icon.is-on {
+  border-color: color-mix(in srgb, var(--accent) 62%, var(--border));
+  background: color-mix(in srgb, var(--accent) 15%, var(--surface));
+  color: var(--accent);
+}
+
+.doc-icon:disabled {
+  opacity: 0.34;
+}
+
+.doc-icon:focus-visible,
+.doc-step:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  outline-offset: 1px;
+}
+
+.doc-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.doc-nudge {
+  width: 62px;
+  height: 24px;
+  font-size: 11.5px;
+  text-align: right;
+}
+
+.doc-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.doc-check > input {
+  accent-color: var(--accent);
+}
+.doc-quick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.doc-quick > .panel-btn {
+  height: 25px;
+  font-size: 11px;
+  white-space: nowrap;
+}
