@@ -16,6 +16,7 @@ import { hitHandle, resizeAnchor, type HandleId } from "../engine/handles";
 import { renderScene, type PenState, type RenderState, type ToolId } from "../engine/render";
 import { screenToDoc, zoomAt, type View } from "../engine/view";
 import type { DocStore } from "../stores/docStore";
+import Rulers from "./Rulers";
 import "./CanvasView.css";
 
 interface Props {
@@ -35,6 +36,8 @@ interface Props {
   eraserRadius?: number;
   /** 画板辅助网格 */
   grid?: boolean;
+  /** 画板标尺（Ctrl+R） */
+  rulers?: boolean;
   /** 拖动吸附整像素 */
   snap?: boolean;
   /** 空画板提示，null 表示不显示 */
@@ -1796,6 +1799,10 @@ export default function CanvasView(props: Props) {
       }}
     >
       <canvas ref={canvasRef} className="cv-canvas" />
+      {props.rulers && (() => {
+        const b = props.doc.artboards.find((x) => x.id === props.activeBoardId) ?? props.doc.artboards[0];
+        return b ? <Rulers view={props.view} board={b} /> : null;
+      })()}
     </div>
   );
 }

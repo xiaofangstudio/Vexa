@@ -9,6 +9,8 @@ export interface VexaSettings {
   grid: boolean;
   /** 拖拽/移动吸附到整像素 */
   snap: boolean;
+  /** 画板标尺 */
+  rulers: boolean;
   /** 新工程默认背景 */
   defaultBg: string;
   /** 默认导出格式 */
@@ -26,6 +28,7 @@ export const DEFAULT_SETTINGS: VexaSettings = {
   autoSave: 120,
   grid: false,
   snap: true,
+  rulers: false,
   defaultBg: "#ffffff",
   exportFmt: "svg",
   exportScale: 2,
@@ -52,6 +55,7 @@ function sanitize(s: VexaSettings): VexaSettings {
     autoSave: clamp(Math.round(Number(s.autoSave) || 0), 0, 600),
     grid: !!s.grid,
     snap: !!s.snap,
+    rulers: !!s.rulers,
     defaultBg: /^#[0-9a-f]{6}$/i.test(s.defaultBg) ? s.defaultBg : "#ffffff",
     exportFmt: s.exportFmt === "png" ? "png" : s.exportFmt === "pdf" ? "pdf" : "svg",
     exportScale: clamp(Number(s.exportScale) || 1, 1, 4),

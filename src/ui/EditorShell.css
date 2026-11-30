@@ -3257,3 +3257,76 @@
   padding: 0 6px;
   font-size: 11px;
 }
+/* ---------------- 屏幕模式（F 循环，Tab 隐藏面板） ---------------- */
+
+.editor.is-screen-menu .ed-brand,
+.editor.is-screen-menu .ed-top-actions,
+.editor.is-screen-menu .ed-tabs {
+  display: none;
+}
+
+.editor.is-screen-full .ed-top,
+.editor.is-screen-full .ed-tabs,
+.editor.is-screen-full .ed-status {
+  display: none;
+}
+
+.editor.is-screen-present .ed-top,
+.editor.is-screen-present .ed-tabs,
+.editor.is-screen-present .ed-rail,
+.editor.is-screen-present .ed-optbar,
+.editor.is-screen-present .ed-dock,
+.editor.is-screen-present .dock-reopen,
+.editor.is-screen-present .ed-status {
+  display: none;
+}
+
+.editor.is-chrome-hidden .ed-rail,
+.editor.is-chrome-hidden .ed-optbar,
+.editor.is-chrome-hidden .ed-dock,
+.editor.is-chrome-hidden .dock-reopen {
+  display: none;
+}
+
+.status-mode {
+  padding: 0 6px;
+  color: var(--accent);
+}
+.screen-restore {
+  position: absolute;
+  right: 14px;
+  bottom: 46px;
+  z-index: 70;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  color: var(--muted);
+  font-size: 11px;
+  box-shadow: var(--shadow-sm);
+  opacity: 0.72;
+  transition: opacity 140ms var(--ease-in-out), color 140ms var(--ease-in-out);
+}
+
+.screen-restore:hover,
+.screen-restore:focus-visible {
+  opacity: 1;
+  color: var(--ink);
+}
+
+.screen-restore-key {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 600;
+}
+.editor.is-screen-full .screen-restore,
+.editor.is-screen-present .screen-restore {
+  bottom: 14px;
+}

@@ -72,6 +72,7 @@ import BrushesPanel from "./BrushesPanel";
 import AppearancePanel from "./AppearancePanel";
 import { expandSymbolInstance, symbolById, symbolUsage } from "../core/symbols";
 import { expandAppearance } from "../core/expandAppearance";
+import { nextScreenMode, screenModeLabel, type ScreenMode } from "../core/screenMode";
 import { patternById } from "../core/patterns";
 import { brushById } from "../core/brushes";
 import "./EditorShell.css";
@@ -363,6 +364,8 @@ export default function EditorShell(props: Props) {
   const [space, setSpace] = useState(false);
   const [tab, setTab] = useState<"props" | "layers" | "styles" | "symbols" | "patterns" | "brushes" | "appearance">("props");
   const [dockOpen, setDockOpen] = useState(true);
+  const [screenMode, setScreenMode] = useState<ScreenMode>("normal");
+  const [chromeHidden, setChromeHidden] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
   const [ctxShift, setCtxShift] = useState(0);
   const ctxRef = useRef<HTMLDivElement | null>(null);
@@ -912,7 +915,7 @@ export default function EditorShell(props: Props) {
     [doc.nodes, safeSelected, say, store],
   );
 
-  const doPaste = useCallback(() => {
+  const doPaste = useCallback((mode: "offset" | "front" | "back" | "inplace" = "offset") => {
     const clip = clipboardRef.current;
     if (!clip || !clip.tops.length) return;
     const ids: string[] = [];
@@ -937,18 +940,34 @@ export default function EditorShell(props: Props) {
         d.nodes[nid] = copy;
         return nid;
       };
+      const anchor = mode === "front" || mode === "back" ? safeSelected[safeSelected.length - 1] : null;
+      let list: string[] = d.root;
+      let at = d.root.length;
+      if (anchor) {
+        const parent = Object.values(d.nodes).find((n) => n.kind === "group" && n.children.includes(anchor));
+        list = parent && parent.kind === "group" ? parent.children : d.root;
+        const idx = list.indexOf(anchor);
+        at = Math.max(0, idx + (mode === "front" ? 1 : 0));
+      }
       for (const id of clip.tops) {
         const nid = clone(id);
         if (!nid) continue;
-        d.root.push(nid);
-        const n = d.nodes[nid];
-        if (n) translateNode(d, n, 16, 16);
+        if (mode !== "front" && mode !== "back") d.root.push(nid);
+        else if (!anchor) d.root.push(nid);
+        if (mode === "offset") {
+          const n = d.nodes[nid];
+          if (n) translateNode(d, n, 16, 16);
+        }
+        if (anchor) {
+          list.splice(at + ids.length, 0, nid);
+        }
         ids.push(nid);
       }
     });
     setSelected(ids);
-    say(`已粘贴 ${ids.length} 个对象`);
-  }, [say, store]);
+    const label = mode === "front" ? "贴在前面" : mode === "back" ? "贴在后面" : mode === "inplace" ? "原位粘贴" : "粘贴";
+    say(`已${label} ${ids.length} 个对象`);
+  }, [safeSelected, say, store]);
 
   const arrange = useCallback(
     (mode: ArrangeMode) => {
@@ -1378,6 +1397,9 @@ export default function EditorShell(props: Props) {
     copy: () => doCopy(false),
     cut: () => doCopy(true),
     paste: doPaste,
+    pasteFront: () => doPaste("front"),
+    pasteBack: () => doPaste("back"),
+    pasteInPlace: () => doPaste("inplace"),
     fit,
     actual: actualSize,
     zin: () => zoomBy(1.2),
@@ -1413,6 +1435,16 @@ export default function EditorShell(props: Props) {
         e.preventDefault();
         return;
       }
+      if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setChromeHidden((v) => !v);
+        return;
+      }
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        setScreenMode((m) => nextScreenMode(m));
+        return;
+      }
       if (e.shiftKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "o") {
         e.preventDefault();
         setTool("artboard");
@@ -1421,6 +1453,8 @@ export default function EditorShell(props: Props) {
       if (e.ctrlKey || e.metaKey) {
         const k = e.key.toLowerCase();
         if (k === "o" && e.shiftKey) { e.preventDefault(); a.outlineText(); return; }
+        if (k === "r") { e.preventDefault(); props.onSettingsChange({ rulers: !props.settings.rulers }); return; }
+        if (k === "f") { e.preventDefault(); a.pasteFront(); return; }
         if (k === "z") { e.preventDefault(); if (e.shiftKey) a.redo(); else a.undo(); return; }
         if (k === "y") { e.preventDefault(); a.redo(); return; }
         if (k === "s") { e.preventDefault(); if (e.shiftKey) a.saveAs(); else a.save(); return; }
@@ -1433,11 +1467,11 @@ export default function EditorShell(props: Props) {
         if (k === "e") { e.preventDefault(); a.export(); return; }
         if (k === "a") { e.preventDefault(); a.selectAll(); return; }
         if (k === "d") { e.preventDefault(); a.dup(); return; }
-        if (k === "b") { e.preventDefault(); a.bold(); return; }
+        if (k === "b") { e.preventDefault(); if (e.altKey) a.bold(); else a.pasteBack(); return; }
         if (k === "i") { e.preventDefault(); a.italic(); return; }
         if (k === "c") { e.preventDefault(); a.copy(); return; }
         if (k === "x") { e.preventDefault(); a.cut(); return; }
-        if (k === "v") { e.preventDefault(); a.paste(); return; }
+        if (k === "v") { e.preventDefault(); if (e.shiftKey) a.pasteInPlace(); else a.paste(); return; }
         if (k === "g") { e.preventDefault(); if (e.shiftKey) a.ungroup(); else a.group(); return; }
         if (k === "j") { e.preventDefault(); a.joinAnchors(); return; }
         if (k === "7" || e.code === "Digit7") { e.preventDefault(); if (e.altKey) a.releaseMask(); else a.mask(); return; }
@@ -1481,6 +1515,11 @@ export default function EditorShell(props: Props) {
           a.del();
           break;
         case "escape":
+          if (screenMode !== "normal" || chromeHidden) {
+            setScreenMode("normal");
+            setChromeHidden(false);
+            return;
+          }
           a.escape();
           break;
         default:
@@ -1493,10 +1532,10 @@ export default function EditorShell(props: Props) {
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onUp);
     return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("keyup", onUp);
-    };
-  }, []);
+        window.removeEventListener("keydown", onKey);
+        window.removeEventListener("keyup", onUp);
+      };
+    }, [screenMode, chromeHidden, props.settings.rulers]);
 
   /* ---------------- 菜单 ---------------- */
 
@@ -1538,7 +1577,10 @@ export default function EditorShell(props: Props) {
         { label: "复制对象", key: "Ctrl+D", run: duplicate, disabled: !safeSelected.length },
         { label: "复制", key: "Ctrl+C", run: () => doCopy(false), disabled: !safeSelected.length },
         { label: "剪切", key: "Ctrl+X", run: () => doCopy(true), disabled: !safeSelected.length },
-        { label: "粘贴", key: "Ctrl+V", run: doPaste },
+        { label: "粘贴", key: "Ctrl+V", run: () => doPaste() },
+        { label: "贴在前面", key: "Ctrl+F", run: () => doPaste("front"), disabled: !safeSelected.length },
+        { label: "贴在后面", key: "Ctrl+B", run: () => doPaste("back"), disabled: !safeSelected.length },
+        { label: "原位粘贴", key: "Ctrl+Shift+V", run: () => doPaste("inplace") },
         { label: anchorCount ? `删除 ${anchorCount} 个锚点` : "删除", key: "Delete", run: deleteSelected, disabled: !safeSelected.length && !anchorCount },
         { label: "全选", key: "Ctrl+A", run: () => setSelected(doc.root.slice()) },
       ],
@@ -1613,7 +1655,7 @@ export default function EditorShell(props: Props) {
     {
       label: zh.menu.text,
       items: [
-        { label: "粗体", key: "Ctrl+B", run: () => toggleTextStyle("bold"), disabled: !textNodes.length, checked: textNodes.length > 0 && textNodes.every((n) => !!n.bold) },
+        { label: "粗体", key: "Ctrl+Alt+B", run: () => toggleTextStyle("bold"), disabled: !textNodes.length, checked: textNodes.length > 0 && textNodes.every((n) => !!n.bold) },
         { label: "斜体", key: "Ctrl+I", run: () => toggleTextStyle("italic"), disabled: !textNodes.length, checked: textNodes.length > 0 && textNodes.every((n) => !!n.italic) },
         { label: "下划线", run: () => toggleTextDecoration("underline"), disabled: !textNodes.some((n) => n.textMode !== "path"), checked: textNodes.length > 0 && textNodes.every((n) => !!n.underline) },
         { label: "删除线", run: () => toggleTextDecoration("strike"), disabled: !textNodes.some((n) => n.textMode !== "path"), checked: textNodes.length > 0 && textNodes.every((n) => !!n.strike) },
@@ -1643,9 +1685,17 @@ export default function EditorShell(props: Props) {
         { label: "缩小", key: "Ctrl -", run: () => zoomBy(1 / 1.2) },
         { label: "适合画板", key: "Ctrl+0", run: fit },
         { label: "实际大小", key: "Ctrl+1", run: actualSize },
+        { label: "显示 / 隐藏工具栏和面板", key: "Tab", checked: !chromeHidden, run: () => setChromeHidden((v) => !v) },
+        { label: "", sep: true },
+        { label: "切换屏幕模式（正常 → 带菜单栏全屏 → 全屏 → 演示）", key: "F", run: () => setScreenMode((m) => nextScreenMode(m)) },
+        { label: "正常屏幕模式", checked: screenMode === "normal", run: () => setScreenMode("normal") },
+        { label: "带菜单栏全屏", checked: screenMode === "menu", run: () => setScreenMode("menu") },
+        { label: "全屏模式", checked: screenMode === "full", run: () => setScreenMode("full") },
+        { label: "演示模式", checked: screenMode === "present", run: () => setScreenMode("present") },
         { label: "", sep: true },
         { label: "显示网格", checked: props.settings.grid, run: () => props.onSettingsChange({ grid: !props.settings.grid }) },
         { label: "吸附到网格", checked: props.settings.snap, run: () => props.onSettingsChange({ snap: !props.settings.snap }) },
+        { label: "显示画板标尺", key: "Ctrl+R", checked: props.settings.rulers, run: () => props.onSettingsChange({ rulers: !props.settings.rulers }) },
         { label: "", sep: true },
         { label: props.theme === "light" ? "切换到深色" : "切换到浅色", run: props.onToggleTheme },
       ],
@@ -1714,7 +1764,7 @@ export default function EditorShell(props: Props) {
   }, [ctxMenu]);
 
   return (
-    <div className={"editor" + (props.closing ? " is-leaving" : "")}>
+    <div className={"editor" + (props.closing ? " is-leaving" : "") + ` is-screen-${screenMode}` + (chromeHidden ? " is-chrome-hidden" : "")}>
       {/* 顶栏 */}
       <div className="ed-top">
         <div className="ed-brand">
@@ -1944,6 +1994,16 @@ export default function EditorShell(props: Props) {
                 <Icon name="magnet" size={13} />
                 吸附
               </button>
+              <button
+                type="button"
+                className={"opt-toggle" + (props.settings.rulers ? " is-on" : "")}
+                title="显示画板标尺（Ctrl+R）"
+                aria-pressed={props.settings.rulers}
+                onClick={() => props.onSettingsChange({ rulers: !props.settings.rulers })}
+              >
+                <Icon name="ruler" size={13} />
+                标尺
+              </button>
             </div>
             {(tool === "roundrect" || tool === "polygon" || tool === "star") && (
               <div className="opt-shape">
@@ -2017,6 +2077,7 @@ export default function EditorShell(props: Props) {
             shapeOpts={shapeOpts}
             eraserRadius={eraserDia}
             grid={props.settings.grid}
+            rulers={props.settings.rulers}
             snap={props.settings.snap}
             emptyHint={props.settings.welcomeHints ? "拖出形状开始；按 P 钢笔，R 矩形，输入文字按 T" : null}
             activeBoardId={board.id}
@@ -2083,8 +2144,23 @@ export default function EditorShell(props: Props) {
           <svg viewBox="0 0 16 16" width="12" height="12"><path d="M3.5 8h9M8 3.5v9" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>
         </button>
         <span className="status-sep" />
+        {(screenMode !== "normal") && (
+          <span className="status-mode faint">{screenModeLabel(screenMode)}</span>
+        )}
         <span className="status-ver faint">Vexa 0.1.0</span>
       </div>
+
+      {(screenMode !== "normal" || chromeHidden) && (
+        <button
+          type="button"
+          className="screen-restore"
+          title="Esc 返回正常屏幕模式；F 继续切换；Tab 显示/隐藏面板"
+          onClick={() => { setScreenMode("normal"); setChromeHidden(false); }}
+        >
+          <span className="screen-restore-key">Esc</span>
+          返回正常
+        </button>
+      )}
 
       {/* 浮层 */}
       {ctxMenu && (

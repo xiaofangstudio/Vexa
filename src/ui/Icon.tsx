@@ -37,6 +37,7 @@ export type IconName =
   | "layers"
   | "sliders"
   | "grid"
+  | "ruler"
   | "magnet"
   | "search"
   | "close"
@@ -196,6 +197,12 @@ const paths: Record<IconName, React.ReactNode> = {
       <circle cx="5.4" cy="4.4" r="1.6" fill="currentColor" opacity="0.9" />
       <circle cx="10.6" cy="8" r="1.6" fill="currentColor" opacity="0.9" />
       <circle cx="7.2" cy="11.6" r="1.6" fill="currentColor" opacity="0.9" />
+    </>
+  ),
+  ruler: (
+    <>
+      <path d="M2.4 4.4h11.2v7.2H2.4z" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.55" />
+      <path d="M4.6 4.4v2.4M6.8 4.4v3.4M9 4.4v2.4M11.2 4.4v3.4" stroke="currentColor" strokeWidth="1.1" />
     </>
   ),
   grid: (

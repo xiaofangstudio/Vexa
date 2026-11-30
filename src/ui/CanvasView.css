@@ -26,3 +26,17 @@
   width: 100%;
   height: 100%;
 }
+
+/* 画板标尺：覆盖在画布上，不接收指针事件。 */
+.cv-rulers {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.cv-rulers canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
