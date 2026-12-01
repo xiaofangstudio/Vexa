@@ -14,6 +14,7 @@ import {
   type AnchorAlignMode,
   type AnchorDistributeAxis,
 } from "../core/anchorOps";
+import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, simplifyPathNode, type CleanUpResult } from "../core/pathClean";
 import { BOARD_PRESETS, applyBoardPreset, duplicateArtboard, fitBoardToContent, moveArtboard, type DuplicateBoardResult } from "../core/artboards";
 import { allLayerFlag, layerDisplayOrder, nextLayerFlagValue, selectLayerIds } from "../core/layerSelection";
 import { EMPTY_LAYER_FILTER, filterLayerTree, isLayerFilterActive, type LayerFilter } from "../core/layerFilter";
@@ -126,8 +127,8 @@ const TOOLS: Array<{ id: ToolId; icon: IconName; label: string; key: string }> =
   { id: "eyedropper", icon: "eyedropper", label: zh.tool.eyedropper, key: "I" },
   { id: "gradient", icon: "gradient", label: zh.tool.gradient, key: "G" },
   { id: "scissors", icon: "scissors", label: zh.tool.scissors, key: "C" },
-  { id: "smooth", icon: "smooth", label: zh.tool.smooth, key: "M" },
-  { id: "rect", icon: "rect", label: zh.tool.rect, key: "R" },
+  { id: "smooth", icon: "smooth", label: zh.tool.smooth, key: "Shift+M" },
+  { id: "rect", icon: "rect", label: zh.tool.rect, key: "M / R" },
   { id: "roundrect", icon: "roundrect", label: zh.tool.roundrect, key: "U" },
   { id: "ellipse", icon: "ellipse", label: zh.tool.ellipse, key: "L" },
   { id: "circle", icon: "circle", label: zh.tool.circle, key: "⇧L" },
@@ -1041,6 +1042,87 @@ export default function EditorShell(props: Props) {
     [anchorSel, doc, say, store],
   );
 
+  const averageAnchorSel = useCallback(
+    (axis: "both" | "h" | "v") => {
+      if (anchorSel.length < 2) {
+        say("请先选中至少两个锚点");
+        return;
+      }
+      let moved = 0;
+      store.commit((d) => {
+        moved = averageAnchors(d, anchorSel, axis);
+      });
+      say(moved ? `已平均 ${moved} 个锚点` : "锚点已经在平均位置");
+    },
+    [anchorSel, say, store],
+  );
+
+  const addAnchorSel = useCallback(() => {
+    const ids = safeSelected.filter((id) => doc.nodes[id]?.kind === "path");
+    if (!ids.length) {
+      say("请选中路径");
+      return;
+    }
+    let added = 0;
+    store.commit((d) => {
+      for (const id of ids) {
+        const n = d.nodes[id];
+        if (n && n.kind === "path" && !n.locked) added += addAnchorPoints(n);
+      }
+    });
+    say(added ? `已添加 ${added} 个锚点` : "这条路径没有可插入的线段");
+  }, [doc, safeSelected, say, store]);
+
+  const simplifySel = useCallback((tol: number) => {
+    const ids = safeSelected.filter((id) => doc.nodes[id]?.kind === "path");
+    if (!ids.length) {
+      say("请选中路径");
+      return;
+    }
+    let removed = 0;
+    store.commit((d) => {
+      for (const id of ids) {
+        const n = d.nodes[id];
+        if (n && n.kind === "path" && !n.locked) removed += simplifyPathNode(n, tol);
+      }
+    });
+    say(removed ? `简化完成，删掉 ${removed} 个锚点` : "这条路径已经很精简");
+  }, [doc, safeSelected, say, store]);
+
+  const removeRedundantSel = useCallback(() => {
+    const ids = safeSelected.filter((id) => doc.nodes[id]?.kind === "path");
+    if (!ids.length) {
+      say("请选中路径");
+      return;
+    }
+    let removed = 0;
+    store.commit((d) => {
+      for (const id of ids) {
+        const n = d.nodes[id];
+        if (n && n.kind === "path" && !n.locked) removed += removeRedundantAnchors(n);
+      }
+    });
+    say(removed ? `已移除 ${removed} 个多余锚点` : "没有多余锚点");
+  }, [doc, safeSelected, say, store]);
+
+  const cleanUpSel = useCallback(() => {
+    let res: CleanUpResult = { stray: 0, unpainted: 0, emptyText: 0, removed: [], removedIds: [] };
+    store.commit((d) => {
+      res = cleanUpDoc(d);
+    });
+    const total = res.stray + res.unpainted + res.emptyText;
+    if (!total) {
+      say("没有需要清理的物件");
+      return;
+    }
+    const parts: string[] = [];
+    if (res.stray) parts.push(`${res.stray} 个孤立点`);
+    if (res.unpainted) parts.push(`${res.unpainted} 个无填充描边物件`);
+    if (res.emptyText) parts.push(`${res.emptyText} 个空文本`);
+    say(`已清理 ${parts.join("、")}`);
+    setSelected((prev) => prev.filter((id) => !res.removedIds.includes(id)));
+  }, [doc, say, store, setSelected]);
+
   const joinAnchorSel = useCallback(() => {
     if (!canJoinAnchors(doc, anchorSel)) {
       say("请选中两个开放端点");
@@ -1432,6 +1514,8 @@ export default function EditorShell(props: Props) {
     saveAs: () => void doSave(true),
     export: () => setExportOpen(true),
     joinAnchors: joinAnchorSel,
+    averageAnchor: () => averageAnchorSel("both"),
+    cleanUp: cleanUpSel,
     undo: store.undo,
     redo: store.redo,
     del: deleteSelected,
@@ -1519,7 +1603,13 @@ export default function EditorShell(props: Props) {
         if (k === "v") { e.preventDefault(); if (e.shiftKey) a.pasteInPlace(); else a.paste(); return; }
         if (k === "g") { e.preventDefault(); if (e.shiftKey) a.ungroup(); else a.group(); return; }
         if (k === "l") { e.preventDefault(); a.newLayer(e.altKey); return; }
-        if (k === "j") { e.preventDefault(); a.joinAnchors(); return; }
+        if (k === "j") {
+          e.preventDefault();
+          if (e.altKey) a.averageAnchor();
+          else a.joinAnchors();
+          return;
+        }
+        if (k === "k" && e.altKey) { e.preventDefault(); a.cleanUp(); return; }
         if (k === "7" || e.code === "Digit7") { e.preventDefault(); if (e.altKey) a.releaseMask(); else a.mask(); return; }
         if (e.key === "]" || e.key === "}") { e.preventDefault(); a.arrange(e.shiftKey ? "front" : "forward"); return; }
         if (e.key === "[" || e.key === "{") { e.preventDefault(); a.arrange(e.shiftKey ? "back" : "backward"); return; }
@@ -1542,7 +1632,7 @@ export default function EditorShell(props: Props) {
         case "i": setTool("eyedropper"); break;
         case "g": setTool("gradient"); break;
         case "c": setTool("scissors"); break;
-        case "m": setTool("smooth"); break;
+        case "m": setTool(e.shiftKey ? "smooth" : "rect"); break;
         case "r": setTool("rect"); break;
         case "u": setTool("roundrect"); break;
         case "l": setTool(e.shiftKey ? "circle" : "ellipse"); break;
@@ -1681,6 +1771,29 @@ export default function EditorShell(props: Props) {
         { label: "偏移路径（6px）", run: () => pathFxSel("offset"), disabled: !hasAnyPath },
         { label: "描边转轮廓", run: () => pathFxSel("outline"), disabled: !hasAnyPath },
         { label: "平滑路径", run: () => pathFxSel("smooth"), disabled: !hasAnyPath },
+        { label: "添加锚点", run: addAnchorSel, disabled: !safeSelected.some((id) => doc.nodes[id]?.kind === "path") },
+        {
+          label: "简化",
+          disabled: !safeSelected.some((id) => doc.nodes[id]?.kind === "path"),
+          children: [
+            { label: "简化 1px", run: () => simplifySel(1) },
+            { label: "简化 2px", run: () => simplifySel(2) },
+            { label: "简化 5px", run: () => simplifySel(5) },
+          ],
+        },
+        { label: "移除多余锚点", run: removeRedundantSel, disabled: !safeSelected.some((id) => doc.nodes[id]?.kind === "path") },
+        {
+          label: "平均",
+          key: "Alt+Ctrl+J",
+          run: () => averageAnchorSel("both"),
+          disabled: anchorCount < 2,
+          children: [
+            { label: "水平", run: () => averageAnchorSel("h"), disabled: anchorCount < 2 },
+            { label: "垂直", run: () => averageAnchorSel("v"), disabled: anchorCount < 2 },
+            { label: "两者兼有", run: () => averageAnchorSel("both"), disabled: anchorCount < 2 },
+          ],
+        },
+        { label: "清理（孤立点 / 空物件 / 空文本）", key: "Alt+Ctrl+K", run: cleanUpSel },
         { label: "扩展外观", run: expandAppearanceSel, disabled: !hasAppearance },
         {
           label: "插件 · 路径精准工具",
