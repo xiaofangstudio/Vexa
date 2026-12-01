@@ -1,0 +1,73 @@
+/** 分割为网格弹窗：三栏数值 + 复选，窄宽下自动折行。 */
+.grid-modal {
+  width: 420px;
+  max-width: calc(100vw - 32px);
+}
+
+.grid-note {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--fg-2);
+  line-height: 1.6;
+}
+
+.grid-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.grid-row .field {
+  min-width: 0;
+}
+
+.grid-row .field-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.grid-unit {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.grid-unit .field-input {
+  padding-right: 26px;
+}
+
+.grid-unit .field-unit {
+  position: absolute;
+  right: 8px;
+  font-size: 11px;
+  color: var(--fg-3);
+  pointer-events: none;
+}
+
+.grid-keep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--fg-1);
+  cursor: pointer;
+}
+
+.grid-keep input {
+  width: 13px;
+  height: 13px;
+  accent-color: var(--accent);
+}
+
+.grid-error {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--danger, #d43b3b);
+}
+
+@media (max-width: 520px) {
+  .grid-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

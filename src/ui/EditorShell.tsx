@@ -15,6 +15,7 @@ import {
   type AnchorDistributeAxis,
 } from "../core/anchorOps";
 import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, simplifyPathNode, type CleanUpResult } from "../core/pathClean";
+import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { BOARD_PRESETS, applyBoardPreset, duplicateArtboard, fitBoardToContent, moveArtboard, type DuplicateBoardResult } from "../core/artboards";
 import { allLayerFlag, layerDisplayOrder, nextLayerFlagValue, selectLayerIds } from "../core/layerSelection";
 import { EMPTY_LAYER_FILTER, filterLayerTree, isLayerFilterActive, type LayerFilter } from "../core/layerFilter";
@@ -87,6 +88,7 @@ import MenuBar, { type MenuGroup } from "./MenuBar";
 import AboutDialog from "./AboutDialog";
 import BoardPresetDialog from "./BoardPresetDialog";
 import DocumentDialog from "./DocumentDialog";
+import PathGridDialog from "./PathGridDialog";
 import SwatchesDialog from "./SwatchesDialog";
 import GraphicStylesPanel from "./GraphicStylesPanel";
 import SymbolsPanel from "./SymbolsPanel";
@@ -398,6 +400,7 @@ export default function EditorShell(props: Props) {
   const [about, setAbout] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [docSettingsOpen, setDocSettingsOpen] = useState(false);
+  const [gridSplitOpen, setGridSplitOpen] = useState(false);
   const [swatchesOpen, setSwatchesOpen] = useState(false);
   const [tracePath, setTracePath] = useState<string | null>(props.pendingTrace);
   const [fileName, setFileName] = useState<string | null>(props.initialPath);
@@ -1105,6 +1108,37 @@ export default function EditorShell(props: Props) {
     say(removed ? `已移除 ${removed} 个多余锚点` : "没有多余锚点");
   }, [doc, safeSelected, say, store]);
 
+  const divideBelowSel = useCallback(() => {
+    const ids = safeSelected.filter((id) => doc.nodes[id]?.kind === "path");
+    if (!ids.length) {
+      say("请先选中一条路径当刀");
+      return;
+    }
+    let res: { split: number; created: string[]; error?: string } = { split: 0, created: [] };
+    store.commit((d) => {
+      res = divideBelow(d, ids);
+    });
+    if (res.error) {
+      say(res.error);
+      return;
+    }
+    say(`下方对象分割：切开 ${res.split} 条路径，生成 ${res.created.length} 块`);
+    setSelected(res.created);
+  }, [doc, safeSelected, say, store, setSelected]);
+
+  const applyGridSplit = useCallback((opts: GridOptions): string | null => {
+    const ids = safeSelected.filter((id) => doc.nodes[id]?.kind === "path");
+    if (!ids.length) return "请先选中路径";
+    let res: { created: string[]; error?: string } = { created: [] };
+    store.commit((d) => {
+      res = splitIntoGrid(d, ids, opts);
+    });
+    if (res.error) return res.error;
+    say(`已分割为网格：新建 ${res.created.length} 块`);
+    setSelected(res.created);
+    return null;
+  }, [doc, safeSelected, say, store, setSelected]);
+
   const cleanUpSel = useCallback(() => {
     let res: CleanUpResult = { stray: 0, unpainted: 0, emptyText: 0, removed: [], removedIds: [] };
     store.commit((d) => {
@@ -1794,6 +1828,12 @@ export default function EditorShell(props: Props) {
           ],
         },
         { label: "清理（孤立点 / 空物件 / 空文本）", key: "Alt+Ctrl+K", run: cleanUpSel },
+        {
+          label: "分割为网格…",
+          run: () => setGridSplitOpen(true),
+          disabled: !safeSelected.some((id) => doc.nodes[id]?.kind === "path"),
+        },
+        { label: "下方对象分割", run: divideBelowSel, disabled: !safeSelected.some((id) => doc.nodes[id]?.kind === "path") },
         { label: "扩展外观", run: expandAppearanceSel, disabled: !hasAppearance },
         {
           label: "插件 · 路径精准工具",
@@ -2415,6 +2455,13 @@ export default function EditorShell(props: Props) {
           boardIndex={boardIndex}
           onApply={applyDocumentSettings}
           onClose={() => setDocSettingsOpen(false)}
+        />
+      )}
+      {gridSplitOpen && (
+        <PathGridDialog
+          count={safeSelected.filter((id) => store.doc.nodes[id]?.kind === "path").length}
+          onApply={applyGridSplit}
+          onClose={() => setGridSplitOpen(false)}
         />
       )}
       {swatchesOpen && (
