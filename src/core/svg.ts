@@ -6,6 +6,7 @@ import { strokeAlignLoops } from "./strokeAlign";
 import { ARROW_MARKER_SPAN, fitStrokeDash } from "./strokeFit";
 import { brushById, brushPattern, brushStamps, calligraphyStamps } from "./brushes";
 import {
+  lastLineAlign,
   noPaint,
   noStroke,
   solid,
@@ -307,13 +308,36 @@ function nodeSVG(doc: VexaDoc, node: Node, indent: string, defs: string[], seq: 
           })
           .join("\n")
       : "";
+    // 字偶距（kerning）是逐字对的间距，SVG 的 letter-spacing 只能统一值，
+    // 所以命中字对的行拆成逐字 tspan，用 dx 精确补这一对的差。
+    const kernBody = (text: string, extra: number): string => {
+      const cs = Array.from(text);
+      return cs
+        .map((ch, k) => {
+          if (k === 0) return `<tspan xml:space="preserve">${esc(ch)}</tspan>`;
+          const sp = (node.tracking ?? 0) + extra + (node.kerning?.[cs[k - 1] + ch] ?? 0);
+          return `<tspan dx="${round(sp)}" xml:space="preserve">${esc(ch)}</tspan>`;
+        })
+        .join("");
+    };
     const horizontalBody = lay.lines
-      .map((l, i) => lay.mode === "area"
-        ? `${indent}    <tspan x="${round(l.x / hs)}" y="${round(l.baseline / vs)}">${esc(l.text)}</tspan>`
-        : `${indent}    <tspan x="0" dy="${i === 0 ? 0 : round(node.size * (node.lineHeight ?? 1.25))}">${esc(l.text)}</tspan>`)
+      .map((l, i) => {
+        const chars = Array.from(l.text);
+        const kerned = !!node.kerning && chars.some((ch, k) => k > 0 && node.kerning?.[chars[k - 1] + ch]);
+        if (kerned) {
+          const inner = kernBody(l.text, l.extra ?? 0);
+          if (lay.mode === "area") return `${indent}    <tspan x="${round(l.x / hs)}" y="${round(l.baseline / vs)}">${inner}</tspan>`;
+          return `${indent}    <tspan x="0" dy="${i === 0 ? 0 : round(node.size * (node.lineHeight ?? 1.25))}">${inner}</tspan>`;
+        }
+        return lay.mode === "area"
+          ? `${indent}    <tspan x="${round(l.x / hs)}" y="${round(l.baseline / vs)}"${l.extra ? ` letter-spacing="${round((node.tracking ?? 0) + l.extra)}"` : ""}>${esc(l.text)}</tspan>`
+          : `${indent}    <tspan x="0" dy="${i === 0 ? 0 : round(node.size * (node.lineHeight ?? 1.25))}">${esc(l.text)}</tspan>`;
+      })
       .join("\n");
     const scale = hs !== 1 || vs !== 1 ? ` scale(${round(hs)} ${round(vs)})` : "";
-    const anchor = node.align === "center" ? "middle" : node.align === "right" ? "end" : "start";
+    // 区域文字的 x 已按行算好，锚点固定 start；单点文字才按最后一行对齐方式设锚点。
+    const anchorBase = lastLineAlign(node.align);
+    const anchor = lay.mode === "area" ? "start" : anchorBase === "center" ? "middle" : anchorBase === "right" ? "end" : "start";
     const decor = lay.mode === "path" ? "" : textDecorationSVG(node, lay, `${indent}    `);
 
     const renderPass = (paint: Paint | null, stroke: Stroke | null, alpha: number, withDecor: boolean, blend?: BlendMode): string => {

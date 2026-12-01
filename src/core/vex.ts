@@ -88,7 +88,17 @@ export function parseVex(text: string): VexaDoc {
       if (typeof n.text !== "string") n.text = "";
       if (typeof n.lineHeight !== "number" || !(n.lineHeight > 0.3)) delete n.lineHeight;
       if (typeof n.tracking !== "number" || !Number.isFinite(n.tracking)) delete n.tracking;
-      if (n.align !== "left" && n.align !== "center" && n.align !== "right") delete n.align;
+      const ALIGNS = ["left", "center", "right", "justify", "justifyCenter", "justifyRight", "justifyAll"];
+      if (!n.align || !ALIGNS.includes(n.align)) delete n.align;
+      if (n.kerning && typeof n.kerning === "object") {
+        // 字偶距只保留「两个字 → 有限数值」的条目，脏数据直接丢掉，避免排版算出 NaN。
+        const clean: Record<string, number> = {};
+        for (const [k, v] of Object.entries(n.kerning)) {
+          if (Array.from(k).length === 2 && typeof v === "number" && Number.isFinite(v)) clean[k] = v;
+        }
+        if (Object.keys(clean).length) n.kerning = clean;
+        else delete n.kerning;
+      } else delete n.kerning;
       if (typeof n.hScale !== "number" || !(n.hScale > 0)) delete n.hScale;
       if (typeof n.vScale !== "number" || !(n.vScale > 0)) delete n.vScale;
       if (typeof n.baseline !== "number" || !Number.isFinite(n.baseline)) delete n.baseline;

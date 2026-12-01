@@ -670,16 +670,21 @@ function drawNode(
         lay.lines.forEach((line) => {
           const chars = Array.from(line.text);
           const widths = chars.map((ch) => ctx.measureText(ch).width);
+          const extra = line.extra ?? 0;
+          const kern = node.kerning;
           ctx.save();
           ctx.translate(line.x, line.baseline);
           ctx.scale(hs, vs);
-          if (tracking === 0) {
+          if (tracking === 0 && extra === 0 && !kern) {
             emit(line.text, 0, 0);
           } else {
+            // 逐字推进：字距 + 两端对齐拉伸 + 该字对的字偶距
             let x = 0;
+            let prev = "";
             chars.forEach((ch, k) => {
               emit(ch, x, 0);
-              x += widths[k] + tracking;
+              x += widths[k] + tracking + extra + (prev ? kern?.[prev + ch] ?? 0 : 0);
+              prev = ch;
             });
           }
           ctx.restore();

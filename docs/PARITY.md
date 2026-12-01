@@ -122,7 +122,8 @@
 | 字号 / 行距 | Character 面板 Size / Leading | 字号单值提交；行距 UI 显示 px，提交时换算为 `lineHeight = px / size` 存倍数，缩放字号时行距按比例跟随；默认 1.25 倍 | 冒烟：40px + 1.6 倍 → 第二行 `dy=64`；`.vex` 往返 `lineHeight=1.6` |
 | 字距 | Character 面板 Tracking | `tracking` 以 px 存储，可为负；为 0 时整行一次性 `fillText` 保留字偶，非 0 时逐字符推进并按字距累加，bbox 同步计入 | 冒烟：`tracking=4` → SVG `letter-spacing="4"`，bbox 宽 237（无字距时更窄） |
 | 粗体 / 斜体 | Character 面板 B / I | `bold` 映射 `700` 字重，`italic` 映射斜体字体串；SVG 输出 `font-weight="700"` / `font-style="italic"`；按钮为可切换的 B / I 状态键 | 冒烟：两项均为 true 且 SVG 属性存在；再点一次可回退 |
-| 对齐 | Paragraph 面板 Left / Center / Right | `align` 三档；画布按行实际宽度计算 `dx`（center 减半宽、right 减全宽），bbox 的 x 同步左移；SVG 用 `text-anchor="start|middle|end"` + 每行 `<tspan x="0">` | 冒烟：`align=center` → SVG `text-anchor="middle"`，bbox x=181（文本锚点 x=300） |
+| 对齐 | Paragraph 面板 Left / Center / Right | 第八十六批扩成七种：`left` / `center` / `right` / `justify` / `justifyCenter` / `justifyRight` / `justifyAll`；区域文字逐行把 `innerW - 行宽` 均摊到字间隙（`extra` 写进 `TextLineLayout`），末行按最后一行对齐落位，`justifyAll` 连末行也拉满；单点文字退化为最后一行对齐。多栏排版同样按栏宽分摊 | 冒烟：justify 前 n-1 行拉伸后宽度 = innerW（142.00 全中），末行 `extra=0`；justifyRight 末行右缘贴 246.0；justifyAll 每行都拉满；SVG 行内 `letter-spacing` 仅在两端行出现 |
+| 字偶距（Kerning） | Character 面板 Kerning Pair | 新增 `kerning: Record<两个字, px>`；`pairSpacing()` 把基础字距与该字对偏移相加，`textLineWidth()` 逐字对累计行宽；画布逐字推进、SVG 命中字对的行拆成逐字 `<tspan dx>`、PDF 与文字转路径在 `pen` 上累加该字对偏移；面板「字偶距」行按字对读写，数值 0 即删除该对 | 冒烟：`AV=-10` 让 `AVA` 行宽从 32.64 收到 22.64，另一对 `VA` 仍为 0；换到未设置字对数值回 0；清除后归零并禁用按钮 |
 | 水平 / 垂直缩放 | Character 面板 Horizontal / Vertical Scale | `hScale` / `vScale` 百分比，画布 `ctx.scale` 后再绘字，bbox 宽高同步乘缩放；SVG 在 `translate` 后追加 `scale(hs vs)`，100% 时不输出多余变换 | 冒烟：120% / 90% → SVG `scale(1.2 0.9)`，bbox 237×115 |
 | 基线偏移 | Character 面板 Baseline Shift | `baseline` 以 px 存储，正数向上；画布逐行基线减偏移，bbox 顶边同步上移；SVG 的 `translate` y 直接减偏移 | 冒烟：基线 6px → SVG `translate(300 194)`（锚点 y=200） |
 | 文字编辑撤销 | — | 文本框聚焦时记录快照，输入过程走 `store.live` 不建栈，失焦后一次 `finish` 合成单步撤销；避免逐字符塞满 200 步历史 | 输入整段文字后撤销一次即回到编辑前，不再一个字一步 |

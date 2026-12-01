@@ -1,5 +1,5 @@
 /** 路径几何：贝塞尔求值、扁平化、包围盒、命中、SVG d 互转。 */
-import type { Anchor, Node, PathNode, Pt, SubPath, TextNode } from "./types";
+import { isJustifyAlign, lastLineAlign, type Anchor, type Node, type PathNode, type Pt, type SubPath, type TextNode } from "./types";
 
 export const TOL = 3;
 
@@ -109,6 +109,22 @@ function textEmWidth(line: string): number {
   return Math.max(0.3, w);
 }
 
+/** 一对字符之间的实际间距：基础字距 + 该字对的字偶距。 */
+export function pairSpacing(node: TextNode, prev: string, ch: string): number {
+  return (node.tracking ?? 0) + (node.kerning?.[prev + ch] ?? 0);
+}
+
+/** 整行排版宽度(未乘 hScale)：逐字字形宽 + 字对间距。 */
+export function textLineWidth(node: TextNode, line: string): number {
+  const chars = Array.from(line);
+  let w = 0;
+  chars.forEach((ch, i) => {
+    w += textEmWidth(ch) * node.size;
+    if (i > 0) w += pairSpacing(node, chars[i - 1], ch);
+  });
+  return Math.max(0.3, w);
+}
+
 /** 区域文字的内边距，保持文字不贴框。 */
 export const AREA_INSET = 4;
 
@@ -146,6 +162,8 @@ export interface TextLineLayout {
   baseline: number;
   /** 未乘 hScale 的排版宽度。 */
   width: number;
+  /** 两端对齐时每处字间隙额外拉伸的 px（未乘 hScale）；0 或缺省表示不拉伸。 */
+  extra?: number;
 }
 
 /** 路径文字中一个字符的落点与切线角度。 */
@@ -258,14 +276,14 @@ export function pathTextLayout(node: TextNode): PathTextLayout {
   const length = samples.length ? samples[samples.length - 1].dist : 0;
   if (!length) return { chars: [], length: 0, start: 0, end: 0, overflow: false };
   const hs = Math.abs((node.hScale ?? 100) / 100) || 1;
-  const tracking = node.tracking ?? 0;
   const text = node.text.replace(/\n/g, " ");
   const chars = Array.from(text);
-  const advances = chars.map((ch) => (textEmWidth(ch) * node.size + tracking) * hs);
+  const advances = chars.map((ch, i) => (textEmWidth(ch) * node.size + (i > 0 ? pairSpacing(node, chars[i - 1], ch) : 0)) * hs);
   const total = advances.reduce((a, b) => a + b, 0);
   let start = Math.max(0, Math.min(node.pathStart ?? 0, length));
-  if (node.align === "center") start = Math.max(0, start + length / 2 - total / 2);
-  else if (node.align === "right") start = Math.max(0, start + length - total);
+  const baseAlign = lastLineAlign(node.align);
+  if (baseAlign === "center") start = Math.max(0, start + length / 2 - total / 2);
+  else if (baseAlign === "right") start = Math.max(0, start + length - total);
   const side = node.pathSide === "right" ? -1 : 1;
   const offset = (node.baseline ?? 0) * side;
   const placed: PathTextChar[] = [];
@@ -475,12 +493,11 @@ export function textBox(node: TextNode): Box {
   }
   const lines = node.text.split("\n");
   const lh = node.size * (node.lineHeight ?? 1.25);
-  const tracking = node.tracking ?? 0;
   const hs = (node.hScale ?? 100) / 100;
   const vs = (node.vScale ?? 100) / 100;
   const longest = Math.max(
     1,
-    ...lines.map((l) => textEmWidth(l) * node.size + Math.max(0, Array.from(l).length - 1) * tracking),
+    ...lines.map((l) => textLineWidth(node, l)),
   );
   const w = Math.max(1, longest * Math.abs(hs));
   const h = Math.max(node.size, lh * lines.length) * Math.abs(vs);
@@ -491,7 +508,6 @@ export function textBox(node: TextNode): Box {
 
 /** 按字符贪心换行；CJK 可逐字断，拉丁长词也会在框内断开。首行缩进只作用于每个段落第一行。 */
 function wrapAreaText(node: TextNode, innerW: number): string[][] {
-  const tracking = node.tracking ?? 0;
   const hs = Math.abs((node.hScale ?? 100) / 100) || 1;
   const indent = Math.max(0, Math.min(node.firstIndent ?? 0, innerW - 1));
   const hanging = Math.max(0, Math.min(node.hangingIndent ?? 0, innerW - 1));
@@ -508,7 +524,7 @@ function wrapAreaText(node: TextNode, innerW: number): string[][] {
       let width = 0;
       while (end < chars.length) {
         const cw = textEmWidth(chars[end]) * node.size;
-        const nextW = end > start ? width + tracking + cw : cw;
+        const nextW = end > start ? width + pairSpacing(node, chars[end - 1], chars[end]) + cw : cw;
         if (end > start && nextW * hs > limit) break;
         width = nextW;
         end++;
@@ -541,7 +557,8 @@ function layoutAreaColumns(
   const maxBaseline = box.y + box.h - inset - node.size * 0.25;
   const topBaseline = box.y + inset + node.size * 1.2 - baselineOffset;
   const align = node.align ?? "left";
-  const tracking = node.tracking ?? 0;
+  const baseAlign = lastLineAlign(align);
+  const justify = isJustifyAlign(align);
   const hanging = Math.max(0, Math.min(node.hangingIndent ?? 0, colW - 1));
   const spaceBefore = Math.max(0, node.spaceBefore ?? 0);
   const spaceAfter = Math.max(0, node.spaceAfter ?? 0);
@@ -572,7 +589,7 @@ function layoutAreaColumns(
       let end = ci;
       while (end < chars.length) {
         const cw = textEmWidth(chars[end]) * node.size;
-        const nextW = end > ci ? width + tracking + cw : cw;
+        const nextW = end > ci ? width + pairSpacing(node, chars[end - 1], chars[end]) + cw : cw;
         if (end > ci && nextW * hs > limit) break;
         width = nextW;
         end++;
@@ -580,13 +597,16 @@ function layoutAreaColumns(
       const adjusted = Math.max(ci + 1, kinsokuLineEnd(chars, ci, end, node.kinsoku === true));
       const line = chars.slice(ci, adjusted).join("");
       const lineChars = adjusted - ci;
-      width = textEmWidth(line) * node.size + Math.max(0, lineChars - 1) * tracking;
+      width = textLineWidth(node, line);
       ci = adjusted;
-      const scaled = width * hs;
+      const lastOfPara = ci >= chars.length;
+      const stretch = justify && (!lastOfPara || align === "justifyAll");
+      const extra = stretch && lineChars > 1 ? Math.max(0, (limit - width * hs) / (lineChars - 1) / hs) : 0;
+      const scaled = (width + extra * Math.max(0, lineChars - 1)) * hs;
       const x =
         colX + lineIndent +
-        (align === "center" ? Math.max(0, limit - scaled) / 2 : align === "right" ? Math.max(0, limit - scaled) : 0);
-      lines.push({ text: line, x, baseline, width });
+        (stretch ? 0 : baseAlign === "center" ? Math.max(0, limit - scaled) / 2 : baseAlign === "right" ? Math.max(0, limit - scaled) : 0);
+      lines.push({ text: line, x, baseline, width, extra });
       baseline += lh;
       firstLine = false;
       if (ci >= chars.length) {
@@ -622,6 +642,8 @@ export function textLayout(node: TextNode): TextLayout {
   }
   const lh = node.size * (node.lineHeight ?? 1.25);
   const align = node.align ?? "left";
+  const baseAlign = lastLineAlign(align);
+  const justify = isJustifyAlign(align);
   const hs = Math.abs((node.hScale ?? 100) / 100) || 1;
   const baselineOffset = node.baseline ?? 0;
   if (mode === "area") {
@@ -658,14 +680,17 @@ export function textLayout(node: TextNode): TextLayout {
       para.forEach((text, li) => {
         const lineIndent = li === 0 ? indent : hanging;
         const avail = Math.max(1, innerW - lineIndent);
-        const width =
-          textEmWidth(text) * node.size +
-          Math.max(0, Array.from(text).length - 1) * (node.tracking ?? 0);
-        const scaled = width * hs;
+        const width = textLineWidth(node, text);
+        // 两端对齐：除“段落最后一行”以外的行把剩余空间均摊到字间隙；
+        // justifyAll 连最后一行也拉；最后一行按左/中/右落位。
+        const chars = Array.from(text).length;
+        const stretch = justify && (!(li === para.length - 1) || align === "justifyAll");
+        const extra = stretch && chars > 1 ? Math.max(0, (avail - width * hs) / (chars - 1) / hs) : 0;
+        const scaled = (width + extra * Math.max(0, chars - 1)) * hs;
         const x =
           box.x + inset + leftIndent + lineIndent +
-          (align === "center" ? Math.max(0, avail - scaled) / 2 : align === "right" ? Math.max(0, avail - scaled) : 0);
-        lines.push({ text, x, baseline, width });
+          (stretch ? 0 : baseAlign === "center" ? Math.max(0, avail - scaled) / 2 : baseAlign === "right" ? Math.max(0, avail - scaled) : 0);
+        lines.push({ text, x, baseline, width, extra });
         baseline += lh;
       });
       baseline += spaceAfter;
@@ -677,14 +702,12 @@ export function textLayout(node: TextNode): TextLayout {
   }
   const box = textBox(node);
   const lines = node.text.split("\n").map((text, i) => {
-    const width =
-      textEmWidth(text) * node.size +
-      Math.max(0, Array.from(text).length - 1) * (node.tracking ?? 0);
+    const width = textLineWidth(node, text);
     const scaled = width * hs;
     return {
       text,
       width,
-      x: node.x + (align === "center" ? -scaled / 2 : align === "right" ? -scaled : 0),
+      x: node.x + (baseAlign === "center" ? -scaled / 2 : baseAlign === "right" ? -scaled : 0),
       baseline: node.y + i * lh - baselineOffset,
     };
   });

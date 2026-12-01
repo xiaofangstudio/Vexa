@@ -1177,6 +1177,53 @@
   margin-top: 8px;
 }
 
+/* 段落七种对齐：一排等分小按钮，图标 14×12，选中态用主色描边 */
+.char-align-row {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.align-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 22px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.align-btn svg rect {
+  fill: var(--text-2);
+}
+
+.align-btn.is-on {
+  background: var(--accent-weak, var(--bg-3));
+  box-shadow: inset 0 0 0 1px var(--accent, #4c8dff);
+}
+
+.align-btn.is-on svg rect {
+  fill: var(--text-1);
+}
+
+/* 字偶距：两个字输入框 + 数值 + 清除 */
+.char-kern-pair {
+  flex: none;
+  width: 46px;
+  height: 26px;
+  text-align: center;
+  letter-spacing: 1px;
+}
+
+.kern-clear {
+  flex: none;
+  white-space: nowrap;
+  padding: 0 8px;
+  height: 26px;
+}
+
 .char-btn {
   display: inline-flex;
   align-items: center;

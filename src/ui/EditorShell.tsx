@@ -51,7 +51,7 @@ import { offsetPathNode, outlineStrokeNode, smoothPathNode } from "../core/pathf
 import { inscribedCircleOf } from "../core/inscribed";
 import { convertTextMode, nodeBox, unionBox } from "../core/geom";
 import { groupBox } from "../engine/pick";
-import { noPaint, noStroke, solid, BLEND_MODES, LAYER_TAGS, type AnchorRef, type Artboard, type BlendMode, type GradStop, type GroupNode, type LayerTag, type Node, type Paint, type PathNode, type Pt, type Stroke, type SubPath, type TextNode, type VexaDoc, type Swatch, type SwatchKind } from "../core/types";
+import { noPaint, noStroke, solid, BLEND_MODES, LAYER_TAGS, type AnchorRef, type Artboard, type BlendMode, type GradStop, type GroupNode, type LayerTag, type Node, type Paint, type PathNode, type Pt, type Stroke, type SubPath, type TextNode, type VexaDoc, type Swatch, type SwatchKind, type TextAlign } from "../core/types";
 import { insertGradStop, paintPreview, paintStops, stopAlpha, stopCssColor, strokePaint, strokeStops as strokeGradStops } from "../core/paint";
 import { addSwatch, deleteSwatch, linkFill, linkStroke, mergeSwatches, swatchById, swatchesOf, updateSwatch, type MergeSwatchesResult, type SwatchResult } from "../core/swatches";
 import { fitBoard, zoomAt, type View } from "../engine/view";
@@ -496,9 +496,10 @@ export default function EditorShell(props: Props) {
     [patchText, textNodes],
   );
   const setTextAlign = useCallback(
-    (align: "left" | "center" | "right") => patchText((n) => { n.align = align; }),
+    (align: TextAlign) => patchText((n) => { n.align = align; }),
     [patchText],
   );
+
   const setTextDirection = useCallback(
     (dir: "horizontal" | "vertical") => patchText((n) => {
       if (n.textMode === "path") return;
@@ -1862,6 +1863,10 @@ export default function EditorShell(props: Props) {
         { label: "左对齐", run: () => setTextAlign("left"), disabled: !textNodes.length, checked: textNodes.length > 0 && textNodes.every((n) => (n.align ?? "left") === "left") },
         { label: "居中对齐", run: () => setTextAlign("center"), disabled: !textNodes.length, checked: textNodes.length > 0 && textNodes.every((n) => n.align === "center") },
         { label: "右对齐", run: () => setTextAlign("right"), disabled: !textNodes.length, checked: textNodes.length > 0 && textNodes.every((n) => n.align === "right") },
+        { label: "两端对齐，末行左对齐", run: () => setTextAlign("justify"), disabled: !textNodes.length, checked: textNodes.length > 0 && textNodes.every((n) => n.align === "justify") },
+        { label: "两端对齐，末行居中", run: () => setTextAlign("justifyCenter"), disabled: !textNodes.length, checked: textNodes.length > 0 && textNodes.every((n) => n.align === "justifyCenter") },
+        { label: "两端对齐，末行右对齐", run: () => setTextAlign("justifyRight"), disabled: !textNodes.length, checked: textNodes.length > 0 && textNodes.every((n) => n.align === "justifyRight") },
+        { label: "全部两端对齐", run: () => setTextAlign("justifyAll"), disabled: !textNodes.length, checked: textNodes.length > 0 && textNodes.every((n) => n.align === "justifyAll") },
         { label: "", sep: true },
         { label: "直排文字", run: () => setTextDirection("vertical"), disabled: !textNodes.some((n) => n.textMode !== "path"), checked: textNodes.length > 0 && textNodes.every((n) => n.textDirection === "vertical") },
         { label: "横排文字", run: () => setTextDirection("horizontal"), disabled: !textNodes.some((n) => n.textMode !== "path"), checked: textNodes.length > 0 && textNodes.every((n) => n.textDirection !== "vertical") },
@@ -2527,6 +2532,33 @@ interface DockProps {
   onReleaseMask: () => void;
 }
 
+/** 段落面板七种对齐：图标形制对齐 Illustrator（末行短线的位置区分离/中/右）。 */
+const PARAGRAPH_ALIGNS: Array<{ id: TextAlign; title: string; last: "l" | "c" | "r" | "full"; stretch: boolean }> = [
+  { id: "left", title: "左对齐", last: "l", stretch: false },
+  { id: "center", title: "居中对齐", last: "c", stretch: false },
+  { id: "right", title: "右对齐", last: "r", stretch: false },
+  { id: "justify", title: "两端对齐，末行左对齐", last: "l", stretch: true },
+  { id: "justifyCenter", title: "两端对齐，末行居中", last: "c", stretch: true },
+  { id: "justifyRight", title: "两端对齐，末行右对齐", last: "r", stretch: true },
+  { id: "justifyAll", title: "全部两端对齐", last: "full", stretch: true },
+];
+
+function AlignIcon({ last, stretch }: { last: "l" | "c" | "r" | "full"; stretch: boolean }) {
+  // 三行满宽表现“两端”，末行按 last 缩进/居中/右靠；单行对齐则每行长短不一。
+  const rows = stretch ? [0, 1, 2] : [0, 1, 2];
+  return (
+    <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true">
+      {rows.map((r) => {
+        const y = 1.5 + r * 4.5;
+        const isLast = r === 2;
+        const full = stretch && (!isLast || last === "full");
+        const w = full ? 14 : isLast ? 8 : 11;
+        const x = !stretch ? (last === "c" ? (14 - w) / 2 : last === "r" ? 14 - w : 0) : last === "c" ? (14 - w) / 2 : last === "r" ? 14 - w : 0;
+        return <rect key={r} x={x} y={y} width={w} height="1.6" rx="0.8" />;
+      })}
+    </svg>
+  );
+}
 function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBoardIndex, onAlign, onDistribute, onBool, onPathfinder, onArrange, onInscribedCircle, onOutlineText, collapsed, onCollapse, onSwatches, settings, onSettingsChange, onEditArtboards, onDocSettings, onPreferences, onGroup, onMask, onReleaseMask }: DockProps) {
   const single = ids.length === 1 ? doc.nodes[ids[0]] : undefined;
   const fillStops = single && (single.kind === "path" || single.kind === "text") && (single.fill.kind === "linear" || single.fill.kind === "radial")
@@ -2544,6 +2576,7 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
   const [layerMenu, setLayerMenu] = useState(false);
   const [locateFlash, setLocateFlash] = useState<string | null>(null);
   const [layerQuery, setLayerQuery] = useState("");
+  const [kernPairText, setKernPairText] = useState("AV");
   const [layerTagFilter, setLayerTagFilter] = useState<LayerTag | null>(null);
   const layerAnchorRef = useRef<string | null>(null);
   const textBeforeRef = useRef<string | null>(null);
@@ -3352,6 +3385,62 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
                       unit="px"
                       onCommit={(v) => setNode((n) => { if (n.kind === "text") n.baseline = v; })}
                     />
+                  </div>
+                  <div className="char-row">
+                    <span className="faint">段落</span>
+                    <div className="char-align-row">
+                      {PARAGRAPH_ALIGNS.map((a) => (
+                        <button
+                          key={a.id}
+                          className={"char-btn align-btn" + ((single.align ?? "left") === a.id ? " is-on" : "")}
+                          title={a.title}
+                          onClick={() => setNode((n) => { if (n.kind === "text") n.align = a.id; })}
+                        >
+                          <AlignIcon last={a.last} stretch={a.stretch} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="char-row">
+                    <span className="faint">字偶距</span>
+                    <input
+                      className="field-input char-kern-pair"
+                      id="kern-pair"
+                      value={kernPairText}
+                      maxLength={2}
+                      title="输入相邻两个字符，例如 AV；再设定这一对的间距"
+                      onChange={(e) => setKernPairText(e.target.value)}
+                    />
+                    <NumField
+                      label=""
+                      value={Math.round((single.kerning?.[Array.from(kernPairText).join("")] ?? 0) * 100) / 100}
+                      unit="px"
+                      onCommit={(v) => setNode((n) => {
+                        const key = Array.from(kernPairText);
+                        if (n.kind !== "text" || key.length !== 2) return;
+                        const k = key[0] + key[1];
+                        const next = { ...(n.kerning ?? {}) };
+                        if (Math.abs(v) < 0.005) delete next[k];
+                        else next[k] = Math.round(v * 100) / 100;
+                        if (Object.keys(next).length) n.kerning = next;
+                        else delete n.kerning;
+                      })}
+                    />
+                    <button
+                      className="char-btn kern-clear"
+                      title="清除这一对的字偶距"
+                      disabled={!single.kerning?.[Array.from(kernPairText).join("")]}
+                      onClick={() => setNode((n) => {
+                        if (n.kind !== "text" || !n.kerning) return;
+                        const k = Array.from(kernPairText).join("");
+                        const next = { ...n.kerning };
+                        delete next[k];
+                        if (Object.keys(next).length) n.kerning = next;
+                        else delete n.kerning;
+                      })}
+                    >清除</button>
+                  </div>
+                  <div className="char-grid">
                     {single.textMode === "area" && (
                       <>
                         <NumField

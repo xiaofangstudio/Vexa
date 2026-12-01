@@ -189,6 +189,7 @@ export function outlineText(node: TextNode, face: OutlineFace): SubPath[][] {
 
   for (const line of layout.lines) {
     let pen = 0;
+    let prev = '';
     for (const ch of Array.from(line.text)) {
       let glyph;
       try {
@@ -207,7 +208,8 @@ export function outlineText(node: TextNode, face: OutlineFace): SubPath[][] {
         subs.push(...shifted);
       }
       if (subs.length) out.push(subs);
-      pen += (glyph.advanceWidth || 0) * scale + tracking;
+      pen += (glyph.advanceWidth || 0) * scale + tracking + (line.extra ?? 0) + (prev ? node.kerning?.[prev + ch] ?? 0 : 0);
+      prev = ch;
     }
   }
   return out;

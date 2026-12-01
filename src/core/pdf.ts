@@ -3,7 +3,7 @@ import { create as createFont, type Font, type FontCollection, type Glyph } from
 import { zlibSync } from "fflate";
 import { AREA_INSET, nodeBox, pathTextLayout, textBox, textDecorationLines, textLayout, verticalTextLayout, type Box } from "./geom";
 import { gradLine, radialGeom, renderGradStops, stopAlpha, strokePaint, strokeSolidColor } from "./paint";
-import type { Artboard, GradStop, Node, Paint, PathNode, Stroke, TextNode, VexaDoc } from "./types";
+import { lastLineAlign, type Artboard, type GradStop, type Node, type Paint, type PathNode, type Stroke, type TextNode, type VexaDoc } from "./types";
 import { widthOutline } from "./width";
 import { strokeAlignLoops } from "./strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "./strokeFit";
@@ -1180,11 +1180,10 @@ function layoutText(node: TextNode, font: Font, gotBold: boolean, gotItalic: boo
   const scale = size / font.unitsPerEm;
   const layout = textLayout(node);
   const tracking = node.tracking ?? 0;
-  const align = node.align ?? "left";
+  const baseAlign = lastLineAlign(node.align);
   const hs = (node.hScale ?? 100) / 100;
   const vs = (node.vScale ?? 100) / 100;
   const area = layout.mode === "area";
-  const innerW = Math.max(1, layout.box.w - AREA_INSET * 2);
   const synthBold = !!node.bold && !gotBold ? Math.max(0.25, size * 0.018) : 0;
   const synthItalic = !!node.italic && !gotItalic ? 0.22 : 0;
   const ops: string[] = [];
@@ -1195,11 +1194,12 @@ function layoutText(node: TextNode, font: Font, gotBold: boolean, gotItalic: boo
       try { return font.glyphForCodePoint(ch.codePointAt(0) ?? 0); } catch { return font.glyphForCodePoint(0); }
     });
     const widths = glyphs.map((g) => (g.advanceWidth || 0) * scale);
-    const total = widths.reduce((a, b) => a + b, 0) + Math.max(0, chars.length - 1) * tracking;
+    // 行内额外字距：两端对齐行由 geom 算好 extra，total 与 pen 都要跟着加，否则行宽对不上。
+    const extra = layout.lines[li]?.extra ?? 0;
+    const total = widths.reduce((a, b) => a + b, 0) + Math.max(0, chars.length - 1) * (tracking + extra);
     const startX = area
-      ? layout.box.x + AREA_INSET +
-        (align === "center" ? Math.max(0, innerW - total * hs) / 2 : align === "right" ? Math.max(0, innerW - total * hs) : 0)
-      : node.x + (align === "center" ? -total * hs / 2 : align === "right" ? -total * hs : 0);
+      ? layout.lines[li]?.x ?? layout.box.x + AREA_INSET
+      : node.x + (baseAlign === "center" ? -total * hs / 2 : baseAlign === "right" ? -total * hs : 0);
     let pen = 0;
     const baseY = layout.lines[li]?.baseline ?? layout.box.y + AREA_INSET + size * 1.2;
     for (let gi = 0; gi < glyphs.length; gi++) {
@@ -1256,7 +1256,7 @@ function layoutText(node: TextNode, font: Font, gotBold: boolean, gotItalic: boo
           ops.push(parts.join(" "));
         }
       }
-      pen += (g.advanceWidth || 0) * scale + tracking;
+      pen += (g.advanceWidth || 0) * scale + tracking + extra + (gi > 0 ? node.kerning?.[chars[gi - 1] + chars[gi]] ?? 0 : 0);
     }
   }
   return { ops };

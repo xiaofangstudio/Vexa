@@ -87,6 +87,17 @@ export interface WidthPoint {
 }
 
 export type StrokeCap = "butt" | "round" | "square";
+
+/** 段落对齐：三种单行对齐 + 三种“最后一行左/中/右”的两端对齐 + 全部两端对齐。 */
+export type TextAlign = "left" | "center" | "right" | "justify" | "justifyCenter" | "justifyRight" | "justifyAll";
+
+/** 两端对齐类型：需要按行拉伸字符间距。 */
+export const isJustifyAlign = (a: TextAlign | undefined): boolean =>
+  a === "justify" || a === "justifyCenter" || a === "justifyRight" || a === "justifyAll";
+
+/** 两端对齐时最后一行（或全部不能拉伸时）落到的单行对齐方式。 */
+export const lastLineAlign = (a: TextAlign | undefined): "left" | "center" | "right" =>
+  a === "center" || a === "justifyCenter" ? "center" : a === "right" || a === "justifyRight" ? "right" : "left";
 export type StrokeJoin = "miter" | "round" | "bevel";
 
 export interface Stroke {
@@ -232,7 +243,18 @@ export interface TextNode {
   lineHeight?: number;
   /** 字距，单位 px */
   tracking?: number;
-  align?: "left" | "center" | "right";
+  /**
+   * 字偶距（kerning）：按「前一个字符 + 后一个字符」精确调整这一对之间的间距，
+   * key 是两个字拼成的字符串（如 "AV"），值单位 px，正数拉开、负数收紧。
+   * Illustrator 靠文本插入点选中字对，Vexa 没有文内光标，改为按字对入表，效果等价。
+   */
+  kerning?: Record<string, number>;
+  /**
+   * 段落对齐七种（对齐 Illustrator 段落面板）：
+   * left/center/right 单行对齐；justify/justifyCenter/justifyRight 两端对齐且最后一行左/中/右；
+   * justifyAll 全部行都两端对齐。两端类型只有区域文字能拉伸，单点文字按最后一行对齐方式排。
+   */
+  align?: TextAlign;
   /** 水平/垂直缩放百分比，100 为原大 */
   hScale?: number;
   vScale?: number;
