@@ -66,6 +66,8 @@ export type IconName =
   | "raise"
   | "lower"
   | "pixel-align"
+  | "profile-flip-x"
+  | "profile-flip-y"
   | "recolor"
   | "clip-mask"
   | "layer-add"
@@ -393,6 +395,22 @@ const paths: Record<IconName, React.ReactNode> = {
     <>
       <path d="M8 3.4v7.2M5.2 8 8 10.8 10.8 8" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M3.4 12.8h9.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </>
+  ),
+  "profile-flip-x": (
+    <>
+      <path d="M2.6 4.2c2.6 0 3 3.6 6.8 3.6s4.2-3.6 6.8-3.6" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" opacity="0.4" />
+      <path d="M2.6 11.8c2.6 0 3-3.6 6.8-3.6s4.2 3.6 6.8 3.6" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" opacity="0.4" />
+      <path d="M11.6 2.4v11.2" stroke="currentColor" strokeWidth="1.15" strokeLinecap="round" />
+      <path d="M9.4 3.8 6 6.6M9.4 12.2 6 9.4" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+    </>
+  ),
+  "profile-flip-y": (
+    <>
+      <path d="M4.2 2.6c0 2.6 3.6 3 3.6 6.8s-3.6 4.2-3.6 6.8" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" opacity="0.4" />
+      <path d="M11.8 2.6c0 2.6-3.6 3-3.6 6.8s3.6 4.2 3.6 6.8" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" opacity="0.4" />
+      <path d="M2.4 11.6h11.2" stroke="currentColor" strokeWidth="1.15" strokeLinecap="round" />
+      <path d="M3.8 9.4 6.6 6M12.2 9.4 9.4 6" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
     </>
   ),
   "pixel-align": (

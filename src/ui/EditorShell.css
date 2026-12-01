@@ -1387,6 +1387,47 @@
   height: 26px;
 }
 
+/* 描边宽度配置文件：下拉可压缩，两个翻转图标固定尺寸，窄宽也不溢出 *//* 面板分区在窄宽下允许收缩，滑杆与下拉不撑破 2px */
+.dock-sec {
+  min-width: 0;
+}
+
+.dock-sec .dock-range {
+  width: 100%;
+  min-width: 0;
+  display: block;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+.dock-sec .field-input {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.stroke-profile {
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.stroke-profile .faint {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.stroke-profile .doc-select {
+  flex: 1 1 60px;
+  min-width: 0;
+  max-width: 150px;
+}
+
+.stroke-profile .doc-icon {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+}
+
 /* 图层 */
 .layers-body {
   gap: var(--sp-2);

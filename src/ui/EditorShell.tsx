@@ -55,6 +55,7 @@ import { useDocStore } from "../stores/docStore";
 import type { VexaSettings } from "../stores/settings";
 import { exportPNG, fileNameOf, pickExport, pickImage, pickSVGOpen, pickVexSave, readImageDataURL, readTextFile, traceImage, writeBinaryBytes, writeTextFile, type TraceOptions } from "../engine/io";
 import { serializeVex } from "../core/vex";
+import { WIDTH_PROFILES, applyWidthProfile, detectProfile, flipProfileEnds, flipProfileSides } from "../core/widthProfiles";
 import { applyDocSettings, validateDocSettings, type DocSettings } from "../core/documentSettings";
 import { addGuide, clearGuides } from "../core/guides";
 import {
@@ -3747,6 +3748,49 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
                     />
                     <button className="btn btn-ghost btn-mini" onClick={() => setNode((n) => { if (n.kind === "path") n.stroke = noStroke(n.stroke.color); })}>
                       {zh.dock.none}
+                    </button>
+                  </div>
+                  <div className="num-inline stroke-profile">
+                    <span className="faint">配置文件</span>
+                    <select
+                      className="doc-select"
+                      value={detectProfile(single.stroke)}
+                      title="宽度配置文件：按 Illustrator 的均匀与 1–4 号配置改写宽度点"
+                      onChange={(e) => setNode((n) => {
+                        if (n.kind !== "path") return;
+                        const next = { ...n.stroke };
+                        applyWidthProfile(next, e.target.value);
+                        n.stroke = next;
+                      })}
+                    >
+                      {WIDTH_PROFILES.map((p) => (
+                        <option key={p.id} value={p.id} title={p.hint}>{p.label}</option>
+                      ))}
+                      {detectProfile(single.stroke) === "custom" && <option value="custom">自定义</option>}
+                    </select>
+                    <button
+                      className="doc-icon"
+                      title="左右翻转宽度配置文件"
+                      aria-label="左右翻转宽度配置文件"
+                      onClick={() => setNode((n) => {
+                        if (n.kind !== "path") return;
+                        const next = { ...n.stroke, widthPoints: n.stroke.widthPoints?.map((p) => ({ ...p })) };
+                        if (flipProfileSides(next)) n.stroke = next;
+                      })}
+                    >
+                      <Icon name="profile-flip-x" size={15} />
+                    </button>
+                    <button
+                      className="doc-icon"
+                      title="前后翻转宽度配置文件"
+                      aria-label="前后翻转宽度配置文件"
+                      onClick={() => setNode((n) => {
+                        if (n.kind !== "path") return;
+                        const next = { ...n.stroke, widthPoints: n.stroke.widthPoints?.map((p) => ({ ...p })) };
+                        if (flipProfileEnds(next)) n.stroke = next;
+                      })}
+                    >
+                      <Icon name="profile-flip-y" size={15} />
                     </button>
                   </div>
                   {(single.stroke.kind === "linear" || single.stroke.kind === "radial") && (
