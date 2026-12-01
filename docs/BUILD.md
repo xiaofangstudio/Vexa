@@ -150,14 +150,15 @@ node mcp/smoke.mjs                 # MCP 端到端冒烟
 
 ## 发布构建
 
-- 版本：`0.1.0`（第八十六批：段落七种对齐、字符字偶距）
+- 版本：`0.1.0`（第八十七批：重新着色图稿 Recolor Artwork）
 - 文件：`release\Vexa.exe`
-- 大小：`7,859,200 B`
-- SHA256：`044A986F661800B8E9500BAA68CBD722AEC1DF25888776BB01AC6376FFB3D289`
-- 构建时间：`2026-12-01 22:24`
+- 大小：`7,860,736 B`
+- SHA256：`06FAD224D2C3AFCFEFCCE3EF3DFC099E8DC062607713D0E6BDE71AD02A2CF301`
+- 构建时间：`2026-12-02 07:33`
 - 命令：`npm run tauri:build`（内含 `tsc --noEmit && vite build`）→ 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
 - 安装包：`src-tauri\target\release\bundle\nsis\Vexa_0.1.0_x64-setup.exe`
-- 前端产物：`dist/assets/index-*.js` 722 kB 级；`dist/assets/index-*.css` 84 kB 级
+- 前端产物：`dist/assets/index-*.js` 732 kB 级；`dist/assets/index-*.css` 87 kB 级
+- 重新着色图稿验收（第八十七批，2026-12-02）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.recolor.mts` 69 项 PASS（hex 解析与非法回退出、HSV 往返、和谐规则锚点与吸附、逐色覆盖优先于整体调整、渐变逐色标换色并保留 offset/alpha/midpoint 且同步 `color`、改色解除色板链接、图案填充跳过、组内递归命中、空选区计数 0），全部 53 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch87.mjs`）：画三块红 / 蓝 / 绿矩形并框选后，编辑菜单出现「重新着色图稿…」；弹窗标题正确、色轮 236×236、颜色清单 3 色各带使用次数、和谐规则 7 个（不对齐 / 互补 / 分割互补 / 三角 / 四角 / 邻近 / 单色）、无横向溢出且完整落在窗口内；色相 +120 后三色全变；点「三角」后只有它高亮且色值仍为 6 位十六进制；在色轮上拖动把选中色改成 `#3DD94F`，「设为基色」可用；点「重新着色」后提示「重新着色：3 处填充 / 描边、0 个渐变色标」，图层里逐个读回填充为 `#3AB848 / #1CD932 / #3DD94F`，`Ctrl+Z` 三个颜色精确回到 `#D94F3D / #3D7BD9 / #4FB84F`，`Ctrl+Shift+Z` 回到改后色；1200 宽下弹窗 720px、0 横向溢出；Esc 关窗后焦点回到菜单按钮；无运行时异常。截图 `docs/shots/b87-dialog.png`、`b87-wheel.png`、`b87-applied.png`、`b87-1200.png`、`b87-final.png`。
 - 段落七种对齐与字符字偶距验收（第八十六批，2026-12-01）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.paralign.mts` 45 项 PASS（七种对齐判定、justify 前 n-1 行拉伸到 innerW 且末行 extra=0、justifyRight 末行右缘贴边、justifyAll 每行拉满、两端不改变行数与文本框、单点文字退化到最后一行对齐、字对只按出现的字对收、`AV=-10` 使行宽 32.64→22.64、SVG 命中字对输出逐字 `<tspan dx>` 而左对齐不写 letter-spacing、`.vex` 往返保留七种对齐与 kerning、PDF 21 KB 无排版警告），全部 52 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch86.mjs`）：文字工具拖出区域文字并写入 81 字，字符面板「段落」行 7 个图标按钮标题与 Illustrator 七种一致、默认左对齐亮；点第 4 项后仅它亮，画布上除末行外每行都摊满文本框；点第 7 项末行也被拉满（`b86-justifyall.png` 可见 “u t t h e l a s t o n e .” 铺满）；「字偶距」默认字对 AV、未设置时「清除」禁用且按钮高 26px 不换行，写 -12 后回显 -12 且「清除」可用，换到 Te 数值回 0，清除后归零并重新禁用；文字菜单同样列出七种对齐；1200 宽下段落行与字偶距行 0 横向溢出；无运行时异常。截图 `docs/shots/b86-panel.png`、`b86-justify.png`、`b86-justifyall.png`、`b86-kern.png`、`b86-1200.png`、`b86-final.png`。
 - 分割为网格与下方对象分割验收（第八十五批，2026-12-01）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.pathgrid.mts` 39 项 PASS（2×2 / 3×2 加间距 / 1×1 尺寸、格宽格高与列行起点、保留原路径只清填色、间距过大报错且不动原图、锁定路径跳过、下方切割生成「相交 / 其余」两块且相交块等于刀的范围、不相交不切、刀上方对象不受影响），全部 51 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch85.mjs`）：两个叠放矩形执行「下方对象分割」提示“切开 1 条路径，生成 2 块”、对象数 2→3；「分割为网格…」弹出标题“分割为网格”的弹窗，行/列/间距/保留原路径四个控件齐全、默认 2×2；填 0 行提交被拦下并显示“行数需为 1–200 的整数”、弹窗不关闭；改 3 行 3 列间距 6 后提示“已分割为网格：新建 9 块”、对象数 4→12、弹窗关闭；1200 宽下弹窗与面板 0 横向溢出；无运行时异常。截图 `docs/shots/b85-divide.png`、`b85-dialog.png`、`b85-grid.png`、`b85-1200.png`、`b85-final.png`。
 - 对象 > 路径五命令与矩形 M 验收（第八十四批，2026-12-01）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.pathclean.mts` 39 项 PASS（直线折线 3→5 点中点位置、闭合矩形 4→8 点、曲线 de Casteljau 对半分割中点与手柄、5 点直线简化到 2 点、尖角不被简化、闭合矩形补点后简化回 4 角、带手柄锚点不删、垂直/水平平均与不动作边界、清理孤立点+无填充描边物件+空文本各 1、二次清理无残留、组内同步移除），全部 50 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch84.mjs`）：对象菜单出现「添加锚点 / 简化 / 移除多余锚点 / 平均 / 清理（孤立点 / 空物件 / 空文本）」五项；按 M 工具轨切到「矩形（M / R）」并用 M 画出矩形；添加锚点后提示「已添加 4 个锚点」且直接选择下截图可见四角与四边中点共 8 个锚点；简化 5px 提示「简化完成，删掉 4 个锚点」；再点移除多余锚点提示「没有多余锚点」；清理提示「没有需要清理的物件」；未选锚点时「平均」置灰；Alt+Ctrl+J 走「请先选中至少两个锚点」、Alt+Ctrl+K 走清理流程；1200 宽 0 溢出；无运行时异常。截图 `docs/shots/b84-anchors.png`、`b84-menu.png`、`b84-1200.png`、`b84-final.png`。

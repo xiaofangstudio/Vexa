@@ -65,4 +65,4 @@ Illustrator 单键工具 vs Vexa 现状。已对齐的保留，冲突的列在�
 1.5 ~~对象 > 路径：简化 / 添加锚点 / 移除锚点 / 平均 / 清理 / 分割为网格 / 下方对象分割~~ 第八十四、八十五批已补齐。
 2. 对象 > 路径：简化、添加/移除锚点、下方对象分割、清理。
 3. ~~段落七种对齐 + 字符字偶距~~ 第八十六批已补齐：`align` 扩成 `left/center/right/justify/justifyCenter/justifyRight/justifyAll`，区域文字逐行把剩余宽度均摊到字间隙（末行按最后一行对齐落位），字符面板「段落」七图标 + 「字偶距」按字对入表（key 为两个字，如 `AV`），画布/SVG/PDF/文字转路径四条导出链都按字对加减间距。
-4. Recolor Artwork 面板（教程图里整块还没做）。
+4. ~~Recolor Artwork 面板~~ 第八十七批已补齐：`src/core/recolor.ts` 提供取色 / HSV 换算 / 七档和谐吸附 / 逐色覆盖 / 写入图稿，`RecolorDialog` 用 236px 色轮 + 三滑杆 + 和谐胶囊 + 颜色清单，编辑菜单入口 `Ctrl+Alt+R`；与 Illustrator 的差异：没有「指定 / 编辑」双标签与「减少颜色数量」，和谐规则只影响色相。

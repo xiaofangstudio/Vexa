@@ -16,6 +16,7 @@ import {
 } from "../core/anchorOps";
 import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, simplifyPathNode, type CleanUpResult } from "../core/pathClean";
 import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
+import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { BOARD_PRESETS, applyBoardPreset, duplicateArtboard, fitBoardToContent, moveArtboard, type DuplicateBoardResult } from "../core/artboards";
 import { allLayerFlag, layerDisplayOrder, nextLayerFlagValue, selectLayerIds } from "../core/layerSelection";
 import { EMPTY_LAYER_FILTER, filterLayerTree, isLayerFilterActive, type LayerFilter } from "../core/layerFilter";
@@ -89,6 +90,7 @@ import AboutDialog from "./AboutDialog";
 import BoardPresetDialog from "./BoardPresetDialog";
 import DocumentDialog from "./DocumentDialog";
 import PathGridDialog from "./PathGridDialog";
+import RecolorDialog from "./RecolorDialog";
 import SwatchesDialog from "./SwatchesDialog";
 import GraphicStylesPanel from "./GraphicStylesPanel";
 import SymbolsPanel from "./SymbolsPanel";
@@ -401,6 +403,7 @@ export default function EditorShell(props: Props) {
   const [exportOpen, setExportOpen] = useState(false);
   const [docSettingsOpen, setDocSettingsOpen] = useState(false);
   const [gridSplitOpen, setGridSplitOpen] = useState(false);
+  const [recolorOpen, setRecolorOpen] = useState(false);
   const [swatchesOpen, setSwatchesOpen] = useState(false);
   const [tracePath, setTracePath] = useState<string | null>(props.pendingTrace);
   const [fileName, setFileName] = useState<string | null>(props.initialPath);
@@ -1140,6 +1143,19 @@ export default function EditorShell(props: Props) {
     return null;
   }, [doc, safeSelected, say, store, setSelected]);
 
+  const applyRecolorSel = useCallback((map: Record<string, string>): RecolorResult => {
+    const ids = safeSelected;
+    let res: RecolorResult = { paints: 0, stops: 0 };
+    store.commit((d) => {
+      res = applyRecolor(d, ids, map);
+    });
+    if (res.paints || res.stops) {
+      say(`重新着色：${res.paints} 处填充 / 描边、${res.stops} 个渐变色标`);
+    } else {
+      say("没有颜色被改写（选区可能只有图案与无填充对象）");
+    }
+    return res;
+  }, [safeSelected, say, store]);
   const cleanUpSel = useCallback(() => {
     let res: CleanUpResult = { stray: 0, unpainted: 0, emptyText: 0, removed: [], removedIds: [] };
     store.commit((d) => {
@@ -1617,7 +1633,12 @@ export default function EditorShell(props: Props) {
       if (e.ctrlKey || e.metaKey) {
         const k = e.key.toLowerCase();
         if (k === "o" && e.shiftKey) { e.preventDefault(); a.outlineText(); return; }
-        if (k === "r") { e.preventDefault(); props.onSettingsChange({ rulers: !props.settings.rulers }); return; }
+        if (k === "r") {
+          e.preventDefault();
+          if (e.altKey) setRecolorOpen(true);
+          else props.onSettingsChange({ rulers: !props.settings.rulers });
+          return;
+        }
         if (k === "f") { e.preventDefault(); a.pasteFront(); return; }
         if (k === "z") { e.preventDefault(); if (e.shiftKey) a.redo(); else a.undo(); return; }
         if (k === "y") { e.preventDefault(); setOutlineMode((v) => !v); return; }
@@ -1754,6 +1775,8 @@ export default function EditorShell(props: Props) {
         { label: "原位粘贴", key: "Ctrl+Shift+V", run: () => doPaste("inplace") },
         { label: anchorCount ? `删除 ${anchorCount} 个锚点` : "删除", key: "Delete", run: deleteSelected, disabled: !safeSelected.length && !anchorCount },
         { label: "全选", key: "Ctrl+A", run: () => setSelected(doc.root.slice()) },
+        { label: "", sep: true },
+        { label: "重新着色图稿…", key: "Ctrl+Alt+R", run: () => setRecolorOpen(true), disabled: !safeSelected.length },
       ],
     },
     {
@@ -2460,6 +2483,14 @@ export default function EditorShell(props: Props) {
           boardIndex={boardIndex}
           onApply={applyDocumentSettings}
           onClose={() => setDocSettingsOpen(false)}
+        />
+      )}
+      {recolorOpen && (
+        <RecolorDialog
+          doc={store.doc}
+          ids={safeSelected}
+          onApply={applyRecolorSel}
+          onClose={() => setRecolorOpen(false)}
         />
       )}
       {gridSplitOpen && (
