@@ -150,14 +150,15 @@ node mcp/smoke.mjs                 # MCP 端到端冒烟
 
 ## 发布构建
 
-- 版本：`0.1.0`（第八十二批：虚线按拐角与端点对齐、箭头尖端伸出端点）
+- 版本：`0.1.0`（第八十三批：轮廓模式、变换参考点九宫格与等比锁定）
 - 文件：`release\Vexa.exe`
-- 大小：`7,854,592 B`
-- SHA256：`8A4DD6E08ACA6456CA7DBD654D3D5C6C9D3B1C8E066007CB6FC7B6D3B6CD1549`
-- 构建时间：`2026-12-01 18:51:34`
+- 大小：`7,853,056 B`
+- SHA256：`C83E1BB30CADF291892279374A6D159EF9844D0836B0F666398D4E6B494AAA09`
+- 构建时间：`2026-12-01 19:02:41`
 - 命令：`npm run tauri:build`（内含 `tsc --noEmit && vite build`）→ 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
-- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_0.1.0_x64-setup.exe`，`2,413,550 B`
-- 前端产物：`dist/assets/pdf-Dl6y5FH6.js` 27.15 kB；`dist/assets/index-CW-VThP1.js` 703.39 kB；`dist/assets/index-CxG1iaRQ.js` 389.40 kB；`dist/assets/index-*.css` 81.5 kB 级
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_0.1.0_x64-setup.exe`，`2,413,003 B`
+- 前端产物：`dist/assets/pdf-iqOeYyWm.js` 27.15 kB；`dist/assets/index-CRgfq9RZ.js` 706.01 kB；`dist/assets/index-CxG1iaRQ.js` 389.40 kB；`dist/assets/index-*.css` 81.5 kB 级
+- 轮廓模式与变换参考点验收（第八十三批，2026-12-01）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.refpoint.mts` 35 项 PASS（九个参考点坐标、逐点缩放后参考点位移 <0.01、中心放大对称外扩、锁定比例高度同比、不锁定只改宽、负缩放翻转仍落在角上、文档无轮廓字段），全部 49 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch83.mjs`）：变换面板出现 3×3 九个参考点、默认高亮中心；W 从 521 改到 1042 后 X 由 136 变 -125（向左扩 260.5，正好半个宽）；切左上参考点再翻倍后 X/Y 均不动；点链条后改 W，H 由 403 同比到 604；按 Ctrl+Y 后画布同一坐标像素由 `(15,118,214)` 变 `(255,255,255)`、再按恢复；1200 宽 0 溢出；无运行时异常。截图 `docs/shots/b83-refpoint.png`、`b83-outline.png`、`b83-1200.png`、`b83-final.png`。
 - 虚线对齐与箭头对齐验收（第八十二批，2026-12-01）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.dashalign.mts` 27 项 PASS（奇数虚线补偶数、长度计算、整周期不改、非整周期等比微调、极端长度不无限压缩、多子路径按总长拟合、箭头位移、SVG marker refX 前移一个箭头长度、`.vex` 归一化保留/清非法值），全部 48 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch82.mjs`）：选虚线后描边区出现“虚线段”两个图标按钮，默认高亮“保持精确划与隙长度”，点第一个切到“按拐角与端点对齐”；终点箭头选实心后出现“箭头对齐”两个按钮，默认“尖端落在端点”，切到“尖端伸出端点”后放大到 68% 可见箭头整体越过选框右边界（截图 `docs/shots/b82-arrow-zoom.png`）；1200 宽下面板 0 横向溢出；无运行时异常；截图 `b82-dash-exact.png`、`b82-dash-align.png`、`b82-arrow-tip.png`、`b82-arrow-extend.png`、`b82-arrow-zoom.png`、`b82-1200.png`、`b82-final.png`。
 - 宽度配置文件验收（第八十一批，2026-12-01）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.widthprofile.mts` 23 项 PASS（均匀+1–4 五个配置、应用后宽度点、反查识别、均匀清空幂等、左右互换、前后镜像并保持升序、均匀描边翻转不动、SVG 生成锥形轮廓不再直接描边），全部 47 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch81.mjs`）：描边区出现“配置文件”下拉（均匀/1/2/3/4）与两枚自绘翻转图标；选 1 号后画布 36px 描边明显两端收尖；前后翻转把 2 号变成 3 号并回显“宽度配置文件 3”；均匀描边下左右翻转无效；1200 宽下面板与滑杆 0 横向溢出；无运行时异常；截图 `docs/shots/b81-profile-row.png`、`b81-profile-p1.png`、`b81-1200.png`、`b81-final.png`。
 - 吸附与缩放描边验收（第八十批，2026-12-01）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.snapscale.mts` 33 项 PASS（锚点/边/中线吸附、网格 16px、像素取整、点>网格>像素三级优先、全关不吸附、`strokeScale` 几何平均、缩放描边开/关、虚线相位与箭头比例、外观层描边跟随），全部 46 个冒烟脚本复跑 0 失败；`npm run tauri:build` 通过，`release\Vexa.exe` 7,850,496 B、SHA256 `30CF2D7740D17AEB6BAF2FCA93473151D05A6278E86A187637DB0FCACAF98084`。真实 1600×1000 窗口（`tools/cdp-batch80.mjs`）：文档区“吸附选项”三枚按钮齐全，关点吸附开网格后拖动对象，坐标从 -115,951 落到 -80,976（16 的倍数）；“缩放描边和效果”默认开、“缩放圆角”因圆角以路径锚点保存而标注不可用；“使用预览边界”可开关，选框沿描边外缘绘制；面板无横向溢出、无运行时异常；截图 `docs/shots/b80-snap.png`、`b80-grid.png`、`b80-preview.png`、`b80-final.png`。

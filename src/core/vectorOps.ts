@@ -5,6 +5,20 @@ import type { Anchor, GroupNode, Node, PathNode, Pt, TextNode, VexaDoc } from ".
 export type ArrangeMode = "front" | "back" | "forward" | "backward";
 export type AlignMode = "left" | "hcenter" | "right" | "top" | "vcenter" | "bottom";
 
+/** 变换面板参考点：3×3 九宫格，tl=左上 … br=右下 */
+export type RefPoint = "tl" | "tc" | "tr" | "ml" | "mc" | "mr" | "bl" | "bc" | "br";
+export const REF_FRACTIONS: Record<RefPoint, [number, number]> = {
+  tl: [0, 0], tc: [0.5, 0], tr: [1, 0],
+  ml: [0, 0.5], mc: [0.5, 0.5], mr: [1, 0.5],
+  bl: [0, 1], bc: [0.5, 1], br: [1, 1],
+};
+
+/** 参考点在选区框里的坐标（缩放时用它当不动点）。 */
+export function refPointOf(box: Box, ref: RefPoint): Pt {
+  const [fx, fy] = REF_FRACTIONS[ref] ?? REF_FRACTIONS.mc;
+  return { x: box.x + box.w * fx, y: box.y + box.h * fy };
+}
+
 /** 找到某个节点所在的兄弟列表（根层或某个 group 的 children）。 */
 export function containerOf(doc: VexaDoc, id: string, list = doc.root, parent = ""): { list: string[]; parent: string } | null {
   if (list.includes(id)) return { list, parent };

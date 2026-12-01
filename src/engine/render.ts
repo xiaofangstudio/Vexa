@@ -70,6 +70,8 @@ export interface RenderState {
   cacheBackground?: boolean;
   /** 透明网格：画板纸面换成棋盘格（默认关） */
   transparentGrid?: boolean;
+  /** 轮廓模式：只画几何线，不画填充/描边/效果/图像（默认关） */
+  outline?: boolean;
   /** 预览边界：选框按含描边/投影的边界绘制（默认关） */
   previewBounds?: boolean;
 }
@@ -530,6 +532,43 @@ function drawAppearance(ctx: CanvasRenderingContext2D, doc: VexaDoc, node: PathN
   }
 }
 
+/** 轮廓模式（View > Outline）：只画几何线，不画填充、描边样式、效果、图片内容。 */
+let outlineMode = false;
+
+function drawOutline(ctx: CanvasRenderingContext2D, node: Node): void {
+  ctx.save();
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+  ctx.strokeStyle = "#20242c";
+  ctx.fillStyle = "none";
+  ctx.lineWidth = 1;
+  ctx.setLineDash([]);
+  if (node.kind === "path") {
+    ctx.beginPath();
+    nodeToPath(ctx, node);
+    ctx.stroke();
+  } else if (node.kind === "text") {
+    const lay = textLayout(node);
+    ctx.strokeRect(lay.box.x, lay.box.y, lay.box.w, lay.box.h);
+    ctx.beginPath();
+    ctx.moveTo(lay.box.x, lay.box.y);
+    ctx.lineTo(lay.box.x + lay.box.w, lay.box.y + lay.box.h);
+    ctx.moveTo(lay.box.x + lay.box.w, lay.box.y);
+    ctx.lineTo(lay.box.x, lay.box.y + lay.box.h);
+    ctx.stroke();
+  } else {
+    const b = nodeBox(node);
+    ctx.strokeRect(b.x, b.y, b.w, b.h);
+    ctx.beginPath();
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x + b.w, b.y + b.h);
+    ctx.moveTo(b.x + b.w, b.y);
+    ctx.lineTo(b.x, b.y + b.h);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawNode(
   ctx: CanvasRenderingContext2D,
   doc: VexaDoc,
@@ -542,6 +581,17 @@ function drawNode(
 ): void {
   if (!node.visible) return;
   if (view && size && !nodeVisible(doc, node, view, size.w, size.h, hideOutside)) return;
+  if (outlineMode) {
+    if (node.kind === "group") {
+      for (const id of node.children) {
+        const child = doc.nodes[id];
+        if (child) drawNode(ctx, doc, child, onImage, view, size, hideOutside, true);
+      }
+      return;
+    }
+    drawOutline(ctx, node);
+    return;
+  }
   ctx.save();
   ctx.globalAlpha *= node.opacity;
   if (node.blend && node.blend !== "normal") ctx.globalCompositeOperation = node.blend;
@@ -1028,6 +1078,7 @@ export function renderScene(
   size: { w: number; h: number },
 ): void {
   const ctx = ctxFor(cv, dpr);
+  outlineMode = state.outline === true;
   ctx.clearRect(0, 0, size.w, size.h);
   drawBackground(ctx, doc, view, state, size, dpr);
 

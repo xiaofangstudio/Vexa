@@ -72,6 +72,8 @@ export type IconName =
   | "dash-exact"
   | "arrow-tip"
   | "arrow-extend"
+  | "link"
+  | "unlink"
   | "recolor"
   | "clip-mask"
   | "layer-add"
@@ -445,6 +447,19 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="M3.4 8h6.6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
       <path d="M9 4.6 13 8l-4 3.4z" fill="currentColor" />
       <path d="M9 2.8v10.4" stroke="currentColor" strokeWidth="1" strokeDasharray="1.6 1.5" opacity="0.75" />
+    </>
+  ),
+  "link": (
+    <>
+      <path d="M6.4 9.6a2.6 2.6 0 0 0 3.7 0l2.4-2.4a2.6 2.6 0 0 0-3.7-3.7l-1 1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" fill="none" />
+      <path d="M9.6 6.4a2.6 2.6 0 0 0-3.7 0L3.5 8.8a2.6 2.6 0 0 0 3.7 3.7l1-1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" fill="none" />
+    </>
+  ),
+  "unlink": (
+    <>
+      <path d="M7 9.4a2.6 2.6 0 0 0 3.4-.3l1.7-1.7a2.6 2.6 0 0 0-3.7-3.7l-.8.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" fill="none" />
+      <path d="M9 6.6a2.6 2.6 0 0 0-3.4.3L3.9 8.6a2.6 2.6 0 0 0 3.7 3.7l.8-.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" fill="none" />
+      <path d="M8 3v1.4M8 11.6V13" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" opacity="0.6" />
     </>
   ),
   "pixel-align": (

@@ -3277,6 +3277,46 @@
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+/* 变换面板：参考点九宫格 + 比例锁定 */
+.transform-ref {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 2px 0 8px;
+}
+
+.ref-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 10px);
+  grid-template-rows: repeat(3, 10px);
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xs);
+  background: var(--surface-2);
+  flex: 0 0 auto;
+}
+
+.ref-dot {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 1px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.ref-dot:hover {
+  background: var(--surface-3);
+}
+
+.ref-dot.is-on {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }.dash-num {
   display: inline-flex;
   align-items: center;

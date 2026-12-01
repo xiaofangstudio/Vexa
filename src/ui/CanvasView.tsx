@@ -66,6 +66,7 @@ interface Props {
   snapPixel?: boolean;
   /** 预览边界：选框沿描边外缘 */
   previewBounds?: boolean;
+  outline?: boolean;
   /** 空画板提示，null 表示不显示 */
   emptyHint?: string | null;
   /** 当前画板 */
@@ -165,6 +166,7 @@ export default function CanvasView(props: Props) {
       showGrid: p.grid !== false,
       transparentGrid: p.transparentGrid === true,
       previewBounds: p.previewBounds === true,
+      outline: p.outline === true,
       emptyHint: p.emptyHint ?? null,
       activeBoardId: p.activeBoardId,
       eraser: eraserRef.current,
@@ -308,7 +310,7 @@ export default function CanvasView(props: Props) {
   // 任何状态变化都重绘
   useEffect(() => {
     draw();
-  }, [draw, doc, version, view, selected, tool, props.grid, props.snap, props.emptyHint, props.activeBoardId, props.transparentGrid, props.unit, props.guidesVisible, props.guidesLocked]);
+  }, [draw, doc, version, view, selected, tool, props.grid, props.snap, props.emptyHint, props.activeBoardId, props.transparentGrid, props.unit, props.guidesVisible, props.guidesLocked, props.outline]);
 
   // 拖拽 / 连续编辑走 live：这里直接收通知重绘，不依赖父组件版本号。
   useEffect(() => store.subscribeCanvas(draw), [store.subscribeCanvas, draw]);

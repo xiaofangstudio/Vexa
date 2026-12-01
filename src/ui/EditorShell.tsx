@@ -38,6 +38,9 @@ import {
   type AlignMode,
   type ArrangeMode,
   type LayerDropZone,
+  type RefPoint,
+  REF_FRACTIONS,
+  refPointOf,
 } from "../core/vectorOps";
 import { docToSVG, svgToNodes, svgToPathNodes } from "../core/svg";
 import { loadSystemFont } from "../engine/fonts";
@@ -386,6 +389,8 @@ export default function EditorShell(props: Props) {
   const [screenMode, setScreenMode] = useState<ScreenMode>("normal");
   const [chromeHidden, setChromeHidden] = useState(false);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
+  /** 轮廓模式：只画几何线（View > Outline，Ctrl+Y） */
+  const [outlineMode, setOutlineMode] = useState(false);
   const [ctxShift, setCtxShift] = useState(0);
   const ctxRef = useRef<HTMLDivElement | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -1496,7 +1501,7 @@ export default function EditorShell(props: Props) {
         if (k === "r") { e.preventDefault(); props.onSettingsChange({ rulers: !props.settings.rulers }); return; }
         if (k === "f") { e.preventDefault(); a.pasteFront(); return; }
         if (k === "z") { e.preventDefault(); if (e.shiftKey) a.redo(); else a.undo(); return; }
-        if (k === "y") { e.preventDefault(); a.redo(); return; }
+        if (k === "y") { e.preventDefault(); setOutlineMode((v) => !v); return; }
         if (k === "s") { e.preventDefault(); if (e.shiftKey) a.saveAs(); else a.save(); return; }
         if (k === ",") {
           e.preventDefault();
@@ -1737,6 +1742,7 @@ export default function EditorShell(props: Props) {
         { label: "显示网格", checked: props.settings.grid, run: () => props.onSettingsChange({ grid: !props.settings.grid }) },
         { label: "吸附到网格", checked: props.settings.snap, run: () => props.onSettingsChange({ snap: !props.settings.snap }) },
         { label: "显示画板标尺", key: "Ctrl+R", checked: props.settings.rulers, run: () => props.onSettingsChange({ rulers: !props.settings.rulers }) },
+        { label: "轮廓", key: "Ctrl+Y", checked: outlineMode, run: () => setOutlineMode((v) => !v) },
         { label: "", sep: true },
         { label: props.theme === "light" ? "切换到深色" : "切换到浅色", run: props.onToggleTheme },
       ],
@@ -2137,6 +2143,7 @@ export default function EditorShell(props: Props) {
             snapPixel={props.settings.snapPixel}
             scaleStrokes={props.settings.scaleStrokes}
             previewBounds={props.settings.previewBounds}
+            outline={outlineMode}
             emptyHint={props.settings.welcomeHints && !props.settings.transparentGrid ? "拖出形状开始；按 P 钢笔，R 矩形，输入文字按 T" : null}
             activeBoardId={board.id}
             onSelect={selectIds}
@@ -2472,6 +2479,10 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
   const [offsetAmt, setOffsetAmt] = useState(6);
   const [skewX, setSkewX] = useState("");
   const [skewY, setSkewY] = useState("");
+  /** 变换参考点：3×3 九宫格里选一个，缩放按它对齐（默认中心，与 Illustrator 一致） */
+  const [refPoint, setRefPoint] = useState<RefPoint>("mc");
+  /** 锁定宽高比例（变换面板的链条图标） */
+  const [lockRatio, setLockRatio] = useState(false);
   const selectionKey = ids.join("|");
   useEffect(() => {
     setSkewX("");
@@ -2775,6 +2786,14 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
     if (!box || !ids.length) return;
     store.commit((d) => scaleNodes(d, ids, box, sx, sy));
   };
+  void scaleSelection;
+
+  /** 按当前参考点缩放：缩放后把参考点拉回原处（默认中心点，与 Illustrator 变换面板一致）。 */
+  const scaleFromRef = (sx: number, sy: number) => {
+    if (!box || !ids.length) return;
+    const origin = refPointOf(box, refPoint);
+    store.commit((d) => scaleNodes(d, ids, box, sx, sy, origin));
+  };
 
   const hasSkewablePath = (id: string): boolean => {
     const n = doc.nodes[id];
@@ -2804,6 +2823,30 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
         <span>{zh.dock.position}</span>
         <span className="faint num">{Math.round(box.w)} × {Math.round(box.h)}</span>
       </div>
+      <div className="transform-ref">
+        <div className="ref-grid" role="group" aria-label="变换参考点">
+          {(Object.keys(REF_FRACTIONS) as RefPoint[]).map((p) => (
+            <button
+              key={p}
+              type="button"
+              className={"ref-dot" + (refPoint === p ? " is-on" : "")}
+              aria-label={`参考点 ${p}`}
+              aria-pressed={refPoint === p}
+              title={`参考点 ${p}（缩放时固定这个角/边/中心）`}
+              onClick={() => setRefPoint(p)}
+            />
+          ))}
+        </div>
+        <button
+          type="button"
+          className={"icon-chip" + (lockRatio ? " is-on" : "")}
+          aria-pressed={lockRatio}
+          title={lockRatio ? "已锁定宽高比例：改 W 或 H 会等比缩放" : "锁定宽高比例"}
+          onClick={() => setLockRatio((v) => !v)}
+        >
+          <Icon name={lockRatio ? "link" : "unlink"} size={14} />
+        </button>
+      </div>
       <div className="dock-grid">
         <NumField label="X" value={Math.round(box.x)} onCommit={(v) => translateSelection(v - box.x, 0)} />
         <NumField label="Y" value={Math.round(box.y)} onCommit={(v) => translateSelection(0, v - box.y)} />
@@ -2815,7 +2858,7 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
           value={Math.round(box.w)}
           min={1}
           onCommit={(v) => {
-            if (box.w > 0) scaleSelection(v / box.w, 1);
+            if (box.w > 0) scaleFromRef(v / box.w, lockRatio ? v / box.w : 1);
           }}
         />
         <NumField
@@ -2823,7 +2866,7 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
           value={Math.round(box.h)}
           min={1}
           onCommit={(v) => {
-            if (box.h > 0) scaleSelection(1, v / box.h);
+            if (box.h > 0) scaleFromRef(lockRatio ? v / box.h : 1, v / box.h);
           }}
         />
       </div>

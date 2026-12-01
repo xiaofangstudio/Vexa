@@ -48,6 +48,7 @@
 | 线性渐变填充（两色 + 角度） | 渐变填充 | `Paint.kind = "linear"` + `src/core/paint.ts`（画布与 SVG 共用端点计算）；属性面板可切实色 / 渐变 / 无，调起止色与角度 | 面板切渐变 → 画布即时变化；导出 SVG 含 `<linearGradient>`（MCP 冒烟实测 true） |
 | 描边虚线样式 | 描边样式 | `Stroke.dash` 已是工程字段，本轮补 UI：实线 / 虚线 / 点线 / 点划四档 + 自定义数组 | 面板切档后画布与 SVG `stroke-dasharray` 同步 |
 | 画板辅助网格 | 网格显示 | `render.ts` 的 `drawBoardGrid`：16px 细线，只画在画板上，缩放 <70% 自动隐藏；默认关闭 | 设置里开关，画布即时生效（截图 `editor-grid.png`） |
+| 轮廓模式与变换参考点 | Outline Mode / Transform Reference Point | 第八十三批：`视图 > 轮廓`（Ctrl+Y）整篇只画几何线，画布像素级生效；变换面板顶部 3×3 参考点定位器 + 链条锁定，W/H 按参考点缩放（`refPointOf` + `scaleNodes(origin)`），中心参考点默认对齐 Illustrator | 单层轮廓（Ctrl 点眼睛）、轮廓其他层、叠印/像素预览未做；参考点只作用于数值输入，拖手柄仍按对角缩放 |
 | 虚线对齐与箭头对齐 | Dashed Line Alignment / Arrow Align | 第八十二批：`src/core/strokeFit.ts` 按路径总长把划/隙等比微调到整数个周期（显示、SVG、PDF 三处同源），虚线行右侧两枚图标切换“对齐”与“保持精确”；箭头新增“尖端落在端点 / 尖端伸出端点”，画布、SVG marker refX、PDF 箭头三处同时平移 | 对齐按整条路径总长拟合，多子路径时不对每条子路径单独分配（Illustrator 按拐角逐段分）；缩放虚线（Scale Dashes）未做 |
 | 宽度配置文件 | Width Profiles | 第八十一批：`src/core/widthProfiles.ts` 提供均匀 + 1–4 号配置（两端尖/起尖末粗/起粗末尖/中段鼓），落到既有宽度点模型；两枚翻转按钮做左右互换与沿路径镜像；反查能把宽度点认回配置名，认不出显示“自定义”；SVG 按锥形轮廓导出 | 自定义宽度点回显为“自定义”，不会强行归到最近配置 |
 | 拖动吸附 | Snap to Point / Grid / Pixel | 第八十批：`src/core/snap.ts` 实现点/边/中线吸附与 16px 网格、整像素回退，三级优先点>网格>像素；移动拖动以“拖动起点算总位移”执行，避免逐帧增量抵消；吸附线只在智能参考线主开关打开时绘制 | 无对象可贴合且三项全关时仍按原始浮点移动 |
