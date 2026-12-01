@@ -1,6 +1,6 @@
 /** 排列 / 对齐分布 / 变换 / 编组 —— 画布层的“对象级”操作，全部原地修改 VexaDoc。 */
 import { nodeBox, unionBox, type Box } from "./geom";
-import type { Anchor, GroupNode, Node, Pt, VexaDoc } from "./types";
+import type { Anchor, GroupNode, Node, PathNode, Pt, TextNode, VexaDoc } from "./types";
 
 export type ArrangeMode = "front" | "back" | "forward" | "backward";
 export type AlignMode = "left" | "hcenter" | "right" | "top" | "vcenter" | "bottom";
@@ -289,11 +289,36 @@ export function rotateNodesAround(doc: VexaDoc, ids: string[], cx: number, cy: n
 }
 
 /** 以 origin 为原点整体缩放（缺省 box 左上角）；图片改宽高、文字缩字号、组递归。 */
-export function scaleNodes(doc: VexaDoc, ids: string[], box: Box, sx: number, sy: number, origin?: Pt): void {
+export interface ScaleOptions {
+  /** 缩放描边与效果：描边粗细、虚线、箭头比例跟着走。 */
+  scaleStrokes?: boolean;
+}
+
+export function scaleNodes(doc: VexaDoc, ids: string[], box: Box, sx: number, sy: number, origin?: Pt, opts: ScaleOptions = {}): void {
   const ox = origin?.x ?? box.x;
   const oy = origin?.y ?? box.y;
+  const factor = Math.sqrt(Math.abs(sx) * Math.abs(sy)) || 1;
+  /** 描边相关属性按几何平均缩放，宽窄方向不至于失真。 */
+  const scaleStroke = (n: PathNode | TextNode) => {
+    if (!opts.scaleStrokes || factor === 1) return;
+    const st = n.stroke;
+    if (!st) return;
+    if (st.kind !== "none" && st.width > 0) st.width = Math.max(0, st.width * factor);
+    if (st.dash?.length) st.dash = st.dash.map((d) => Math.max(0.1, d * factor));
+    if (st.dashPhase) st.dashPhase = Math.max(0, st.dashPhase * factor);
+    if (st.arrowScale) st.arrowScale = Math.max(1, st.arrowScale * factor);
+    for (const layer of n.appearance ?? []) {
+      const ls = layer.stroke;
+      if (!ls) continue;
+      if (ls.kind !== "none" && ls.width > 0) ls.width *= factor;
+      if (ls.dash?.length) ls.dash = ls.dash.map((d) => Math.max(0.1, d * factor));
+      if (ls.dashPhase) ls.dashPhase = Math.max(0, ls.dashPhase * factor);
+      if (ls.arrowScale) ls.arrowScale = Math.max(1, ls.arrowScale * factor);
+    }
+  };
   const scaleOne = (n: Node) => {
     if (n.kind === "path") {
+      scaleStroke(n);
       for (const sub of n.subpaths) {
         for (const a of sub.anchors) {
           a.x = ox + (a.x - ox) * sx;
@@ -319,6 +344,7 @@ export function scaleNodes(doc: VexaDoc, ids: string[], box: Box, sx: number, sy
       n.w = Math.max(1, n.w * sx);
       n.h = Math.max(1, n.h * sy);
     } else if (n.kind === "text") {
+      scaleStroke(n);
       n.x = ox + (n.x - ox) * sx;
       n.y = oy + (n.y - oy) * sy;
       const syAbs = Math.abs(sy) || 0.001;

@@ -8,6 +8,7 @@ import { shapeFromDrag } from "../core/shapes";
 import { translateNode, scaleNodes, rotateNodesAround, shearNodesAround, clampSkewAngle, splitPathAtPoint, segmentPoint, smoothPathNear, makeSmoothLimits, freehandAnchors, type SmoothLimit } from "../core/vectorOps";
 import { boxOfPoints, nodeBox, unionBox, type Box } from "../core/geom";
 import { gradAxis, gradHandlePoints, paintStops, toLinearGradient } from "../core/paint";
+import { snapBox, snapPointTo, type SnapSettings } from "../core/snap";
 import { erasePathNode } from "../core/eraser";
 import { nearestOnNode, normalizeWidthPoints, removeWidthPoint, setWidthPoint, widthHandles } from "../core/width";
 import { nodeInArtboards, pointInArtboards } from "../core/artboards";
@@ -55,6 +56,16 @@ interface Props {
   transparentGrid?: boolean;
   /** 拖动吸附整像素 */
   snap?: boolean;
+  /** 缩放时缩放描边与效果 */
+  scaleStrokes?: boolean;
+  /** 吸附到锚点/边 */
+  snapPoint?: boolean;
+  /** 吸附到 16px 网格 */
+  snapGrid?: boolean;
+  /** 吸附到整像素 */
+  snapPixel?: boolean;
+  /** 预览边界：选框沿描边外缘 */
+  previewBounds?: boolean;
   /** 空画板提示，null 表示不显示 */
   emptyHint?: string | null;
   /** 当前画板 */
@@ -75,7 +86,7 @@ interface Props {
 }
 
 type Drag =
-  | { kind: "move"; before: string; last: Pt; ids: string[] }  | { kind: "marquee"; start: Pt; anchorIds?: string[]; anchorBase?: AnchorRef[] }
+  | { kind: "move"; before: string; last: Pt; ids: string[]; start: Pt; startBox: Box | null; applied: Pt }  | { kind: "marquee"; start: Pt; anchorIds?: string[]; anchorBase?: AnchorRef[] }
   | { kind: "pan"; startScreen: Pt; startView: View }
   | { kind: "anchor"; before: string; last: Pt; refs: AnchorRef[]; part: "anchor" | "hIn" | "hOut" }
   | { kind: "text"; start: Pt; last: Pt }
@@ -153,6 +164,7 @@ export default function CanvasView(props: Props) {
       snapGuides: guidesRef.current,
       showGrid: p.grid !== false,
       transparentGrid: p.transparentGrid === true,
+      previewBounds: p.previewBounds === true,
       emptyHint: p.emptyHint ?? null,
       activeBoardId: p.activeBoardId,
       eraser: eraserRef.current,
@@ -961,7 +973,7 @@ export default function CanvasView(props: Props) {
         ids = [hitId];
       }
       prev.onSelect(ids);
-      dragRef.current = { kind: "move", before: store.snapshot(), last: p, ids };
+      dragRef.current = { kind: "move", before: store.snapshot(), last: p, ids, start: p, startBox: boxOfIds(ids, prev.doc), applied: { x: 0, y: 0 } };
       return;
     }
 
@@ -971,67 +983,10 @@ export default function CanvasView(props: Props) {
     draw();
   };
 
-  /** 移动时的吸附：画板与其它对象的边、中线。 */
-  const snapMove = (ids: string[], dx: number, dy: number) => {
-    const d = propsRef.current.doc;
-    const zoom = propsRef.current.view.zoom;
-    let box: Box | null = null;
-    for (const id of ids) {
-      const n = d.nodes[id];
-      if (!n) continue;
-      box = unionBox(box, n.kind === "group" ? groupBox(d, n) ?? nodeBox(n) : nodeBox(n));
-    }
-    if (!box) return { dx, dy };
-    const moved = { x: box.x + dx, y: box.y + dy, w: box.w, h: box.h };
-    const xs: number[] = [];
-    const ys: number[] = [];
-    for (const b of d.artboards) {
-      xs.push(b.x, b.x + b.w / 2, b.x + b.w);
-      ys.push(b.y, b.y + b.h / 2, b.y + b.h);
-    }
-    for (const id of d.root) {
-      if (ids.includes(id)) continue;
-      const n = d.nodes[id];
-      if (!n) continue;
-      const b = n.kind === "group" ? groupBox(d, n) ?? nodeBox(n) : nodeBox(n);
-      xs.push(b.x, b.x + b.w / 2, b.x + b.w);
-      ys.push(b.y, b.y + b.h / 2, b.y + b.h);
-    }
-    const th = 6 / zoom;
-    let adjX = 0;
-    let adjY = 0;
-    let gx: number | null = null;
-    let gy: number | null = null;
-    for (const edge of [moved.x, moved.x + moved.w / 2, moved.x + moved.w]) {
-      for (const t of xs) {
-        if (Math.abs(edge - t) < th) {
-          adjX = t - edge;
-          gx = t;
-          break;
-        }
-      }
-      if (gx !== null) break;
-    }
-    for (const edge of [moved.y, moved.y + moved.h / 2, moved.y + moved.h]) {
-      for (const t of ys) {
-        if (Math.abs(edge - t) < th) {
-          adjY = t - edge;
-          gy = t;
-          break;
-        }
-      }
-      if (gy !== null) break;
-    }
-    guidesRef.current = [];
-    if (gx !== null) {
-      const b = d.artboards[0];
-      guidesRef.current.push({ x1: gx, y1: b.y - 40, x2: gx, y2: b.y + b.h + 40 });
-    }
-    if (gy !== null) {
-      const b = d.artboards[0];
-      guidesRef.current.push({ x1: b.x - 40, y1: gy, x2: b.x + b.w + 40, y2: gy });
-    }
-    return { dx: dx + adjX, dy: dy + adjY };
+  /** 吸附开关组合：主开关关闭时全部不吸附。 */
+  const snapCfg = (): SnapSettings => {
+    const p = propsRef.current;
+    return { snapPoint: p.snapPoint === true, snapGrid: p.snapGrid === true, snapPixel: p.snapPixel === true };
   };
 
   const onMove = (e: RPointerEvent<HTMLDivElement>) => {
@@ -1428,8 +1383,12 @@ export default function CanvasView(props: Props) {
       const h = drag.handle;
       const usesX = h.includes("e") || h.includes("w");
       const usesY = h.includes("n") || h.includes("s");
-      let w = usesX ? Math.max(1, Math.abs(p.x - a.x)) : drag.startBox.w;
-      let hh = usesY ? Math.max(1, Math.abs(p.y - a.y)) : drag.startBox.h;
+      const snapTol = 6 / Math.max(0.05, propsRef.current.view.zoom);
+      const sp = snapPointTo(propsRef.current.doc, p, drag.ids, snapCfg(), snapTol);
+      const px = sp ? sp.x : p.x;
+      const py = sp ? sp.y : p.y;
+      let w = usesX ? Math.max(1, Math.abs(px - a.x)) : drag.startBox.w;
+      let hh = usesY ? Math.max(1, Math.abs(py - a.y)) : drag.startBox.h;
       const ratio = drag.startBox.w / (drag.startBox.h || 1);
       if (e.shiftKey) {
         if (usesX && !usesY) hh = w / ratio;
@@ -1439,7 +1398,7 @@ export default function CanvasView(props: Props) {
       const sx = usesX ? w / Math.max(0.01, cur.w) : 1;
       const sy = usesY ? hh / Math.max(0.01, cur.h) : 1;
       if (Math.abs(sx - 1) < 1e-4 && Math.abs(sy - 1) < 1e-4) return;
-      store.live((d) => scaleNodes(d, drag.ids, cur, sx, sy, a));
+      store.live((d) => scaleNodes(d, drag.ids, cur, sx, sy, a, { scaleStrokes: propsRef.current.scaleStrokes === true }));
       draw();
       return;
     }
@@ -1475,13 +1434,33 @@ export default function CanvasView(props: Props) {
     if (drag.kind === "move") {
       const raw = { dx: p.x - drag.last.x, dy: p.y - drag.last.y };
       if (Math.abs(raw.dx) < 1e-6 && Math.abs(raw.dy) < 1e-6) return;
-      const adj = propsRef.current.snap === false ? raw : snapMove(drag.ids, raw.dx, raw.dy);
-      let mx = adj.dx;
-      let my = adj.dy;
-      if (e.shiftKey) {
-        if (Math.abs(mx) > Math.abs(my)) my = 0;
-        else mx = 0;
+      // 总位移相对拖动起点计算，吸附才不会被逐帧增量抵消。
+      let total = { dx: p.x - drag.start.x, dy: p.y - drag.start.y };
+      if (drag.startBox) {
+        const cfg = snapCfg();
+        const tol = 6 / Math.max(0.05, propsRef.current.view.zoom);
+        const probe = { x: drag.startBox.x + total.dx, y: drag.startBox.y + total.dy, w: drag.startBox.w, h: drag.startBox.h };
+        const hit = snapBox(propsRef.current.doc, probe, drag.ids, cfg, tol);
+        total = { dx: total.dx + hit.dx, dy: total.dy + hit.dy };
+        guidesRef.current = [];
+        if (propsRef.current.snap === false) { /* 吸附线属于智能参考线，主开关关掉时不画 */ }
+        else if (hit.lineX !== undefined) {
+          const b = propsRef.current.doc.artboards[0];
+          guidesRef.current.push({ x1: hit.lineX, y1: b.y - 40, x2: hit.lineX, y2: b.y + b.h + 40 });
+        }
+        if (hit.lineY !== undefined) {
+          const b = propsRef.current.doc.artboards[0];
+          guidesRef.current.push({ x1: b.x - 40, y1: hit.lineY, x2: b.x + b.w + 40, y2: hit.lineY });
+        }
       }
+      let mx = total.dx - drag.applied.x;
+      let my = total.dy - drag.applied.y;
+      if (e.shiftKey) {
+        if (Math.abs(total.dx) > Math.abs(total.dy)) { my = -drag.applied.y; total = { dx: total.dx, dy: drag.applied.y }; }
+        else { mx = -drag.applied.x; total = { dx: drag.applied.x, dy: total.dy }; }
+      }
+      if (Math.abs(mx) < 1e-9 && Math.abs(my) < 1e-9) return;
+      drag.applied = { x: total.dx, y: total.dy };
       drag.last = p;
       store.live((d) => {
         for (const id of drag.ids) {

@@ -69,6 +69,8 @@ export interface RenderState {
   cacheBackground?: boolean;
   /** 透明网格：画板纸面换成棋盘格（默认关） */
   transparentGrid?: boolean;
+  /** 预览边界：选框按含描边/投影的边界绘制（默认关） */
+  previewBounds?: boolean;
 }
 
 const imageCache = new Map<string, HTMLImageElement>();
@@ -734,9 +736,24 @@ function drawOverlay(
   }
   const selected = state.selected.map((id) => doc.nodes[id]).filter((n): n is Node => !!n);
   let box: Box | null = null;
+  let inflate = 0;
   for (const n of selected) {
     const b = n.kind === "group" ? groupBox(doc, n) : nodeBox(n);
     if (b) box = unionBox(box, b);
+    if (n.kind === "path" && n.stroke.kind !== "none" && n.stroke.width > 0) {
+      inflate = Math.max(inflate, n.stroke.width / 2);
+    }
+    if (n.kind === "path" && n.appearance) {
+      for (const ap of n.appearance) {
+        if (ap.kind !== "stroke" || !ap.visible || !ap.stroke) continue;
+        if (ap.stroke.kind === "none" || ap.stroke.width <= 0) continue;
+        inflate = Math.max(inflate, ap.stroke.width / 2);
+      }
+    }
+  }
+  // 预览边界：选框沿描边外缘（叠加各外观层描边宽度）
+  if (state.previewBounds && box && inflate > 0) {
+    box = { x: box.x - inflate, y: box.y - inflate, w: box.w + inflate * 2, h: box.h + inflate * 2 };
   }
 
   if (box && state.tool !== "width") {

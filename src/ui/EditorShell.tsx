@@ -2131,6 +2131,11 @@ export default function EditorShell(props: Props) {
               else say("参考线已达上限");
             }}
             snap={props.settings.snap}
+            snapPoint={props.settings.snapPoint}
+            snapGrid={props.settings.snapGrid}
+            snapPixel={props.settings.snapPixel}
+            scaleStrokes={props.settings.scaleStrokes}
+            previewBounds={props.settings.previewBounds}
             emptyHint={props.settings.welcomeHints && !props.settings.transparentGrid ? "拖出形状开始；按 P 钢笔，R 矩形，输入文字按 T" : null}
             activeBoardId={board.id}
             onSelect={selectIds}
@@ -4811,9 +4816,9 @@ function BoardProps({ doc, store, index, setIndex, onToast, onSelect, onSwatches
           <input type="checkbox" checked={settings.previewBounds} onChange={(e) => onSettingsChange({ previewBounds: e.target.checked })} />
           <span>使用预览边界</span>
         </label>
-        <label className="doc-check">
-          <input type="checkbox" checked={settings.scaleCorners} onChange={(e) => onSettingsChange({ scaleCorners: e.target.checked })} />
-          <span>缩放圆角</span>
+        <label className="doc-check" title="Vexa 的圆角保存在路径锚点里，缩放时随几何等比变化，无法单独保留圆角半径">
+          <input type="checkbox" checked={settings.scaleCorners} disabled onChange={(e) => onSettingsChange({ scaleCorners: e.target.checked })} />
+          <span className="faint">缩放圆角</span>
         </label>
         <label className="doc-check">
           <input type="checkbox" checked={settings.scaleStrokes} onChange={(e) => onSettingsChange({ scaleStrokes: e.target.checked })} />
