@@ -4089,6 +4089,37 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
                       <span className="faint">×</span>
                     </div>
                   )}
+                  {single.stroke.dash.length > 0 && (
+                    <div className="dash-row dash-align-row">
+                      <span className="faint">虚线段</span>
+                      <button
+                        className={"icon-chip" + (single.stroke.alignDashes ? " is-on" : "")}
+                        type="button"
+                        title="按拐角与路径端点对齐：等比微调划/隙长度，让整段刚好落整数个周期"
+                        onClick={() =>
+                          setNode((n) => {
+                            if (n.kind === "path") n.stroke = { ...n.stroke, alignDashes: true };
+                          })
+                        }
+                      >
+                        <Icon name="dash-align" size={14} />
+                      </button>
+                      <button
+                        className={"icon-chip" + (!single.stroke.alignDashes ? " is-on" : "")}
+                        type="button"
+                        title="保持精确划与隙长度：不随路径长度调整（Illustrator 默认）"
+                        onClick={() =>
+                          setNode((n) => {
+                            if (n.kind !== "path") return;
+                            n.stroke = { ...n.stroke };
+                            delete n.stroke.alignDashes;
+                          })
+                        }
+                      >
+                        <Icon name="dash-exact" size={14} />
+                      </button>
+                    </div>
+                  )}
                   <div className="dash-row arrow-scale-row">
                     <span className="faint">箭头</span>
                     <button
@@ -4174,6 +4205,35 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
                       }}
                     />
                     <span className="faint">%</span>
+                  </div>
+                  <div className="dash-row dash-align-row">
+                    <span className="faint">箭头对齐</span>
+                    <button
+                      className={"icon-chip" + ((single.stroke.arrowAlign ?? "tip") === "tip" ? " is-on" : "")}
+                      type="button"
+                      title="尖端落在路径端点：箭头整体压在路径内侧"
+                      onClick={() =>
+                        setNode((n) => {
+                          if (n.kind !== "path") return;
+                          n.stroke = { ...n.stroke };
+                          delete n.stroke.arrowAlign;
+                        })
+                      }
+                    >
+                      <Icon name="arrow-tip" size={14} />
+                    </button>
+                    <button
+                      className={"icon-chip" + (single.stroke.arrowAlign === "extend" ? " is-on" : "")}
+                      type="button"
+                      title="尖端伸出路径端点：箭尾贴住端点，箭头整体向前移"
+                      onClick={() =>
+                        setNode((n) => {
+                          if (n.kind === "path") n.stroke = { ...n.stroke, arrowAlign: "extend" };
+                        })
+                      }
+                    >
+                      <Icon name="arrow-extend" size={14} />
+                    </button>
                   </div>
                 </section>
               )}

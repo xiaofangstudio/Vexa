@@ -3,6 +3,7 @@ import { pathD, parseD, textBox, textDecorationLines, textLayout, type Box } fro
 import { gradLine, normalizeGradStops, radialGeom, renderGradStops, stopAlpha, strokePaint, strokeSolidColor } from "./paint";
 import { widthOutline } from "./width";
 import { strokeAlignLoops } from "./strokeAlign";
+import { ARROW_MARKER_SPAN, fitStrokeDash } from "./strokeFit";
 import { brushById, brushPattern, brushStamps, calligraphyStamps } from "./brushes";
 import {
   noPaint,
@@ -148,7 +149,8 @@ function arrowMarker(stroke: Stroke, defs: string[], id: string, atStart = false
   const kind = raw && raw !== "none" ? raw : "";
   if (!kind) return "";
   const color = strokeSolidColor(stroke);
-  const tipX = atStart ? 1.5 : 8.5;
+  const extend = stroke.arrowAlign === "extend" ? ARROW_MARKER_SPAN : 0;
+  const tipX = (atStart ? 1.5 : 8.5) - extend;
   const body =
     kind === "triangle"
       ? atStart
@@ -269,7 +271,8 @@ function nodeSVG(doc: VexaDoc, node: Node, indent: string, defs: string[], seq: 
       return `${indent}<g${op}${blend}>\n${indent}  <path d="${pathD(node)}"${fill} stroke="none"/>\n${indent}  <path d="${loopsD(outline)}"${fillAttrs(strokePaint(node.stroke), nodeBox(node), defs, `sg${id}`, doc, seq)}/>\n${indent}</g>\n${extra}`;
     }
     const hasOpen = node.subpaths.some((s) => !s.closed && s.anchors.length > 1);
-    const stroke = strokeAttrs(hasOpen ? node.stroke : { ...node.stroke, arrow: "none", arrowStart: "none" }, defs, `a${id}`, nodeBox(node), doc, seq);
+    const fitted = fitStrokeDash(node);
+    const stroke = strokeAttrs(hasOpen ? fitted : { ...fitted, arrow: "none", arrowStart: "none" }, defs, `a${id}`, nodeBox(node), doc, seq);
     return `${indent}<path d="${pathD(node)}"${fill}${stroke}${op}${blend}/>\n${extra}`;
   }
   if (node.kind === "text") {

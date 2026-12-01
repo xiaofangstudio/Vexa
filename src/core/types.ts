@@ -109,6 +109,10 @@ export interface Stroke {
   arrowStart?: "none" | "triangle" | "open" | "diamond";
   /** 箭头比例（10–1000%），默认 100；两端共用。 */
   arrowScale?: number;
+  /** 箭头对齐：tip=尖端正好落在端点（默认），extend=尖端伸出端点、箭尾贴端点。 */
+  arrowAlign?: "tip" | "extend";
+  /** 虚线是否按拐角与路径端点对齐（等比微调划/隙使整段刚好落整数个周期）；默认 false=保持精确段长。 */
+  alignDashes?: boolean;
   /** 非均匀描边宽度点；缺省或少于 2 个时按均匀宽度绘制。 */
   widthPoints?: WidthPoint[];
   /** 链接的文档色板 id；仅实色描边有效。 */

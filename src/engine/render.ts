@@ -4,6 +4,7 @@ import { brushById, brushPattern, brushStamps, calligraphyStamps } from "../core
 import { canvasPaint, gradAxis, gradHandlePoints, paintStops, stopAlpha, stopCssColor, strokePaint, strokeSolidColor } from "../core/paint";
 import { widthHandles, widthOutline, widthPreview } from "../core/width";
 import { strokeAlignLoops } from "../core/strokeAlign";
+import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
 import { groupBox } from "./pick";
 import { handleLayout } from "./handles";
@@ -396,19 +397,22 @@ function drawArrow(ctx: CanvasRenderingContext2D, node: PathNode, atStart = fals
     const len = Math.hypot(ux, uy) || 1;
     const u = { x: ux / len, y: uy / len };
     const n = { x: -u.y, y: u.x };
-    const baseX = tip.x - u.x * size;
-    const baseY = tip.y - u.y * size;
+    const shift = arrowTipShift(node.stroke, size);
+    const tx = tip.x + u.x * shift;
+    const ty = tip.y + u.y * shift;
+    const baseX = tx - u.x * size;
+    const baseY = ty - u.y * size;
     ctx.beginPath();
     if (kind === "triangle") {
-      ctx.moveTo(tip.x, tip.y);
+      ctx.moveTo(tx, ty);
       ctx.lineTo(baseX + n.x * size * 0.45, baseY + n.y * size * 0.45);
       ctx.lineTo(baseX - n.x * size * 0.45, baseY - n.y * size * 0.45);
       ctx.fillStyle = node.stroke.color;
       ctx.fill();
     } else if (kind === "diamond") {
-      const midX = tip.x - u.x * size * 0.5;
-      const midY = tip.y - u.y * size * 0.5;
-      ctx.moveTo(tip.x, tip.y);
+      const midX = tx - u.x * size * 0.5;
+      const midY = ty - u.y * size * 0.5;
+      ctx.moveTo(tx, ty);
       ctx.lineTo(midX + n.x * size * 0.4, midY + n.y * size * 0.4);
       ctx.lineTo(baseX, baseY);
       ctx.lineTo(midX - n.x * size * 0.4, midY - n.y * size * 0.4);
@@ -418,7 +422,7 @@ function drawArrow(ctx: CanvasRenderingContext2D, node: PathNode, atStart = fals
       ctx.strokeStyle = node.stroke.color;
       ctx.lineWidth = node.stroke.width;
       ctx.moveTo(baseX + n.x * size * 0.5, baseY + n.y * size * 0.5);
-      ctx.lineTo(tip.x, tip.y);
+      ctx.lineTo(tx, ty);
       ctx.lineTo(baseX - n.x * size * 0.5, baseY - n.y * size * 0.5);
       ctx.stroke();
     }
@@ -434,6 +438,7 @@ function drawPathStroke(
   stroke = node.stroke,
 ): void {
   if (!((stroke.kind !== "none" && stroke.width > 0) || stroke.brushId)) return;
+  stroke = fitStrokeDash({ ...node, stroke });
   ctx.save();
   ctx.globalAlpha *= stroke.opacity;
   const brush = !noBrush && stroke.brushId ? brushById(doc, stroke.brushId) : undefined;

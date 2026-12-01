@@ -6,6 +6,7 @@ import { gradLine, radialGeom, renderGradStops, stopAlpha, strokePaint, strokeSo
 import type { Artboard, GradStop, Node, Paint, PathNode, Stroke, TextNode, VexaDoc } from "./types";
 import { widthOutline } from "./width";
 import { strokeAlignLoops } from "./strokeAlign";
+import { arrowTipShift, fitStrokeDash } from "./strokeFit";
 import { brushById, brushPattern, brushStamps, calligraphyStamps } from "./brushes";
 
 export interface PdfExportOptions {
@@ -666,7 +667,7 @@ class PdfBuilder {
         }
       }
     }
-    const stroke = node.stroke;
+    const stroke = fitStrokeDash(node);
     const brush = !noBrush && stroke.brushId ? brushById(this.doc, stroke.brushId) : undefined;
     const brushTile = brushPattern(this.doc, brush);
     if (brush && brush.kind === "calligraphic") {
@@ -894,8 +895,11 @@ class PdfBuilder {
       const uy = uy0 / len;
       const nx = -uy;
       const ny = ux;
-      const baseX = tip.x - ux * size;
-      const baseY = tip.y - uy * size;
+      const shift = arrowTipShift(node.stroke, size);
+      const tipX = tip.x + ux * shift;
+      const tipY = tip.y + uy * shift;
+      const baseX = tipX - ux * size;
+      const baseY = tipY - uy * size;
       if (kind === "open") {
         c.q();
         c.gs(alpha, blend);
@@ -903,7 +907,7 @@ class PdfBuilder {
         c.strokeColor(col.r, col.g, col.b);
         c.polyline([
           [baseX + nx * size * 0.5, baseY + ny * size * 0.5],
-          [tip.x, tip.y],
+          [tipX, tipY],
           [baseX - nx * size * 0.5, baseY - ny * size * 0.5],
         ]);
         c.op("S");
@@ -912,17 +916,17 @@ class PdfBuilder {
         const tri: Array<[number, number]> =
           kind === "diamond"
             ? (() => {
-                const midX = tip.x - ux * size * 0.5;
-                const midY = tip.y - uy * size * 0.5;
+                const midX = tipX - ux * size * 0.5;
+                const midY = tipY - uy * size * 0.5;
                 return [
-                  [tip.x, tip.y],
+                  [tipX, tipY],
                   [midX + nx * size * 0.4, midY + ny * size * 0.4],
                   [baseX, baseY],
                   [midX - nx * size * 0.4, midY - ny * size * 0.4],
                 ];
               })()
             : [
-                [tip.x, tip.y],
+                [tipX, tipY],
                 [baseX + nx * size * 0.45, baseY + ny * size * 0.45],
                 [baseX - nx * size * 0.45, baseY - ny * size * 0.45],
               ];

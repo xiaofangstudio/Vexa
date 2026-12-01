@@ -68,6 +68,10 @@ export type IconName =
   | "pixel-align"
   | "profile-flip-x"
   | "profile-flip-y"
+  | "dash-align"
+  | "dash-exact"
+  | "arrow-tip"
+  | "arrow-extend"
   | "recolor"
   | "clip-mask"
   | "layer-add"
@@ -411,6 +415,36 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="M11.8 2.6c0 2.6-3.6 3-3.6 6.8s3.6 4.2 3.6 6.8" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" opacity="0.4" />
       <path d="M2.4 11.6h11.2" stroke="currentColor" strokeWidth="1.15" strokeLinecap="round" />
       <path d="M3.8 9.4 6.6 6M12.2 9.4 9.4 6" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
+    </>
+  ),
+  "dash-align": (
+    <>
+      <path d="M2.4 4.2h3.1M8.1 4.2h3.1M13 4.2h1.4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M2.4 8h11.9" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" opacity="0.35" />
+      <path d="M3.4 11.2h2.2M7.4 11.2h2.2M11.4 11.2h2.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M2.4 2.6v9.8M14.4 2.6v9.8" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" opacity="0.7" />
+    </>
+  ),
+  "dash-exact": (
+    <>
+      <path d="M2.4 4.2h3.1M8.1 4.2h3.1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M2.4 8h11.9" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" opacity="0.35" />
+      <path d="M3.4 11.2h2.2M7.4 11.2h2.2M11.4 11.2h2.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M12.6 3.4h1.8M12.6 12.6h1.8" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" opacity="0.45" />
+    </>
+  ),
+  "arrow-tip": (
+    <>
+      <path d="M3.4 8h8.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M8.4 4.6 12.4 8l-4 3.4z" fill="currentColor" />
+      <path d="M12.4 2.8v10.4" stroke="currentColor" strokeWidth="1" strokeDasharray="1.6 1.5" opacity="0.75" />
+    </>
+  ),
+  "arrow-extend": (
+    <>
+      <path d="M3.4 8h6.6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M9 4.6 13 8l-4 3.4z" fill="currentColor" />
+      <path d="M9 2.8v10.4" stroke="currentColor" strokeWidth="1" strokeDasharray="1.6 1.5" opacity="0.75" />
     </>
   ),
   "pixel-align": (

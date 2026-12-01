@@ -69,6 +69,8 @@ function normalizeStroke(raw: unknown): Stroke | undefined {
   if (phase > 0) stroke.dashPhase = phase;
   const asc = typeof s.arrowScale === "number" && Number.isFinite(s.arrowScale) && s.arrowScale >= 10 && s.arrowScale <= 1000 ? s.arrowScale : 100;
   if (asc !== 100) stroke.arrowScale = asc;
+  if (s.arrowAlign === "extend") stroke.arrowAlign = "extend";
+  if (s.alignDashes === true) stroke.alignDashes = true;
   if (s.align === "inside" || s.align === "outside") stroke.align = s.align;
   if (s.grad) {
     stroke.grad = {
