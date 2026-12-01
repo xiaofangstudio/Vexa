@@ -57,6 +57,22 @@ import { exportPNG, fileNameOf, pickExport, pickImage, pickSVGOpen, pickVexSave,
 import { serializeVex } from "../core/vex";
 import { applyDocSettings, validateDocSettings, type DocSettings } from "../core/documentSettings";
 import { addGuide, clearGuides } from "../core/guides";
+import {
+  createLayer,
+  createSublayer,
+  duplicateLayers,
+  flattenLayers,
+  groupIdsUnder,
+  lockOtherLayers,
+  moveToNewLayer,
+  pruneEmptyLayers,
+  recallSelection,
+  removeSelection,
+  saveSelection,
+  savedSelectionsOf,
+  soloLayer,
+} from "../core/layers";
+import { alignToPixelGrid } from "../core/pixelGrid";
 import { UNITS, fromUnit } from "../core/units";
 import { addPreset, useCustomPresets } from "../stores/boardPresets";
 import CanvasView from "./CanvasView";
@@ -1086,6 +1102,24 @@ export default function EditorShell(props: Props) {
     setSelected(freed);
   }, [doc, safeSelected, store]);
 
+  /** 新建图层：Alt 时建在选中组内部，否则建在根层最上。 */
+  const newLayer = useCallback(
+    (intoSel: boolean) => {
+      let made: string | null = null;
+      let sublayer = false;
+      store.commit((d) => {
+        const parent = intoSel ? safeSelected.find((id) => d.nodes[id]?.kind === "group") : undefined;
+        made = parent ? createSublayer(d, parent) : createLayer(d);
+        sublayer = !!parent;
+      });
+      if (made) {
+        setSelected([made]);
+        say(sublayer ? "已在选中组内新建子图层" : "已新建图层");
+      }
+    },
+    [safeSelected, store, say],
+  );
+
   /** 建立剪切蒙版：选中最上层对象作为裁切轮廓，其余同层对象被裁。 */
   const makeMask = useCallback(() => {
     if (safeSelected.length < 2) {
@@ -1409,6 +1443,7 @@ export default function EditorShell(props: Props) {
     selectAll: () => setSelected(doc.root.slice()),
     group: groupSel,
     ungroup: ungroupSel,
+    newLayer,
     mask: makeMask,
     releaseMask,
     nudge: nudge,
@@ -1477,6 +1512,7 @@ export default function EditorShell(props: Props) {
         if (k === "x") { e.preventDefault(); a.cut(); return; }
         if (k === "v") { e.preventDefault(); if (e.shiftKey) a.pasteInPlace(); else a.paste(); return; }
         if (k === "g") { e.preventDefault(); if (e.shiftKey) a.ungroup(); else a.group(); return; }
+        if (k === "l") { e.preventDefault(); a.newLayer(e.altKey); return; }
         if (k === "j") { e.preventDefault(); a.joinAnchors(); return; }
         if (k === "7" || e.code === "Digit7") { e.preventDefault(); if (e.altKey) a.releaseMask(); else a.mask(); return; }
         if (e.key === "]" || e.key === "}") { e.preventDefault(); a.arrange(e.shiftKey ? "front" : "forward"); return; }
@@ -2137,6 +2173,9 @@ export default function EditorShell(props: Props) {
           onSettingsChange={props.onSettingsChange}
           onEditArtboards={() => setTool("artboard")}
           onDocSettings={() => setDocSettingsOpen(true)}
+          onGroup={groupSel}
+          onMask={makeMask}
+          onReleaseMask={releaseMask}
           onPreferences={() => actionsRef.current.settings?.()}
         />
         {!dockOpen && (
@@ -2310,9 +2349,12 @@ interface DockProps {
   onEditArtboards: () => void;
   onDocSettings: () => void;
   onPreferences: () => void;
+  onGroup: () => void;
+  onMask: () => void;
+  onReleaseMask: () => void;
 }
 
-function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBoardIndex, onAlign, onDistribute, onBool, onPathfinder, onArrange, onInscribedCircle, onOutlineText, collapsed, onCollapse, onSwatches, settings, onSettingsChange, onEditArtboards, onDocSettings, onPreferences }: DockProps) {
+function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBoardIndex, onAlign, onDistribute, onBool, onPathfinder, onArrange, onInscribedCircle, onOutlineText, collapsed, onCollapse, onSwatches, settings, onSettingsChange, onEditArtboards, onDocSettings, onPreferences, onGroup, onMask, onReleaseMask }: DockProps) {
   const single = ids.length === 1 ? doc.nodes[ids[0]] : undefined;
   const fillStops = single && (single.kind === "path" || single.kind === "text") && (single.fill.kind === "linear" || single.fill.kind === "radial")
     ? paintStops(single.fill)
@@ -2326,6 +2368,8 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
   const [dragLayer, setDragLayer] = useState<string | null>(null);
   const [dropHint, setDropHint] = useState<{ id: string; zone: LayerDropZone } | null>(null);
   const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set());
+  const [layerMenu, setLayerMenu] = useState(false);
+  const [locateFlash, setLocateFlash] = useState<string | null>(null);
   const [layerQuery, setLayerQuery] = useState("");
   const [layerTagFilter, setLayerTagFilter] = useState<LayerTag | null>(null);
   const layerAnchorRef = useRef<string | null>(null);
@@ -2453,12 +2497,20 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
   };
 
   const toggleOpenGroup = (id: string) => {
-    setOpenGroups((prev) => {
-      const next = new Set(prev);
+    setOpenGroups((s) => {
+      const next = new Set(s);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
+  };
+
+  /** Alt 点组三角：把这组下面所有层级都展开。 */
+  const expandAllUnder = (id: string) => {
+    const all = new Set(openGroups);
+    for (const gid of groupIdsUnder(doc, id)) all.add(gid);
+    setOpenGroups(all);
+    onToast("已展开该组下全部子层");
   };
 
   /** 图层面板当前可见的显示顺序，Shift 连选和锚点都以此为准。 */
@@ -2497,6 +2549,31 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
   const selectedNodes = ids.map((id) => doc.nodes[id]).filter((n): n is Node => !!n);
   const selectedAllVisible = allLayerFlag(selectedNodes, "visible");
   const selectedAllLocked = allLayerFlag(selectedNodes, "locked");
+  const savedSelections = savedSelectionsOf(doc);
+  const groupSelId = ids.find((id) => doc.nodes[id]?.kind === "group") ?? "";
+  const canRelease = ids.some((id) => doc.nodes[id]?.kind === "group" && !!(doc.nodes[id] as GroupNode).clip);
+
+  useEffect(() => {
+    if (!locateFlash) return;
+    const t = setTimeout(() => setLocateFlash(null), 1400);
+    return () => clearTimeout(t);
+  }, [locateFlash]);
+
+  useEffect(() => {
+    if (!layerMenu) return;
+    const onDown = (e: MouseEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (!el || el.closest(".layer-menu-wrap")) return;
+      setLayerMenu(false);
+    };
+    const onEsc = (e: KeyboardEvent) => { if (e.key === "Escape") setLayerMenu(false); };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onEsc);
+    };
+  }, [layerMenu]);
 
   const layerFilter = useMemo<LayerFilter>(
     () => ({ ...EMPTY_LAYER_FILTER, query: layerQuery, tag: layerTagFilter }),
@@ -2554,11 +2631,13 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
         <li
           key={id}
           data-layer-id={id}
+          data-id={id}
           className={
             "layer-row"
             + (ids.includes(id) ? " is-on" : "")
             + (dragLayer === id ? " is-dragging" : "")
             + (dropHint?.id === id ? ` is-drop-${dropHint.zone}` : "")
+            + (locateFlash === id ? " is-flash" : "")
           }
           style={{ paddingLeft: 5 + depth * 14 }}
           draggable
@@ -2599,7 +2678,11 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
               aria-label={layerFilterActive && filteredLayers.descendant.has(id) ? "筛选时自动展开命中子层" : open ? "收起组" : "展开组"}
               aria-expanded={open}
               disabled={layerFilterActive && filteredLayers.descendant.has(id)}
-              onClick={(e) => { e.stopPropagation(); toggleOpenGroup(id); }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (e.altKey) expandAllUnder(id);
+                else toggleOpenGroup(id);
+              }}
             >
               <Icon name="chevron" size={12} />
             </button>
@@ -2608,10 +2691,16 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
           )}
           <button
             className="layer-eye"
-            title={n.visible ? zh.dock.hide : zh.dock.show}
+            title={`${n.visible ? zh.dock.hide : zh.dock.show}（Alt 点：只显示这一层）`}
             aria-label={n.visible ? zh.dock.hide : zh.dock.show}
             onClick={(e) => {
               e.stopPropagation();
+              if (e.altKey) {
+                let res = { soloed: false, changed: 0 };
+                store.commit((d) => { res = soloLayer(d, id); });
+                onToast(res.soloed ? `只显示“${n.name}”，其余 ${res.changed} 层已隐藏` : "已恢复显示所有图层");
+                return;
+              }
               applyLayerFlag("visible", id);
             }}
           >
@@ -2619,10 +2708,16 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
           </button>
           <button
             className="layer-lock"
-            title={n.locked ? zh.dock.unlock : zh.dock.lock}
+            title={`${n.locked ? zh.dock.unlock : zh.dock.lock}（Alt 点：锁定其他层）`}
             aria-label={n.locked ? zh.dock.unlock : zh.dock.lock}
             onClick={(e) => {
               e.stopPropagation();
+              if (e.altKey) {
+                let res = { soloed: false, changed: 0 };
+                store.commit((d) => { res = lockOtherLayers(d, id); });
+                onToast(res.soloed ? `已锁定其余 ${res.changed} 层` : "已解锁其他图层");
+                return;
+              }
               applyLayerFlag("locked", id);
             }}
           >
@@ -2832,6 +2927,27 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
             <>
               {transformSection}
               {layerTagSection}
+              <section className="dock-sec">
+                <div className="dock-sec-head">
+                  <span>快速操作</span>
+                  <span className="faint">{ids.length} 个对象</span>
+                </div>
+                <div className="panel-grid cols-2 doc-quick">
+                  <button className="panel-btn" onClick={onGroup}>编组</button>
+                  <button className="panel-btn" onClick={onMask}>建立剪切蒙版</button>
+                  <button
+                    className="panel-btn"
+                    onClick={() => {
+                      let res = { changed: 0, maxShift: 0 };
+                      store.commit((d) => { res = alignToPixelGrid(d, ids); });
+                      onToast(res.changed ? `已对齐 ${res.changed} 个对象到像素网格` : "没有可对齐的对象");
+                    }}
+                  >
+                    对齐像素网格
+                  </button>
+                  <button className="panel-btn" onClick={() => onArrange("front")}>置于顶层</button>
+                </div>
+              </section>
               <div className="dock-multi-note faint">Ctrl 逐选、Shift 连选；X/Y 平移整组，W/H 以选区左上角缩放。</div>
             </>
           )}
@@ -2858,6 +2974,58 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
               {layerTagSection}
 
               {transformSection}
+
+              <section className="dock-sec">
+                <div className="dock-sec-head">
+                  <span>快速操作</span>
+                  <span className="faint">{kindLabel(single)}</span>
+                </div>
+                <div className="panel-grid cols-2 doc-quick">
+                  <button className="panel-btn" disabled={single.kind !== "path"} onClick={() => applyPathFx("offset")}>
+                    偏移路径
+                  </button>
+                  <button
+                    className="panel-btn"
+                    disabled={single.kind !== "path" || single.stroke.kind === "none" || single.stroke.width <= 0}
+                    onClick={() => applyPathFx("outline")}
+                  >
+                    扩展外观
+                  </button>
+                  <button
+                    className="panel-btn"
+                    onClick={() => {
+                      let res = { changed: 0, maxShift: 0 };
+                      store.commit((d) => { res = alignToPixelGrid(d, [single.id]); });
+                      onToast(res.changed ? `已对齐像素网格（最大位移 ${res.maxShift}px）` : "没有可对齐的对象");
+                    }}
+                  >
+                    对齐像素网格
+                  </button>
+                  <button className="panel-btn" disabled={single.kind !== "text"} onClick={onOutlineText}>
+                    创建轮廓
+                  </button>
+                </div>
+                <div className="doc-icons quick-arrange">
+                  <button className="doc-icon" title="置于顶层（Ctrl+Shift+]）" onClick={() => onArrange("front")}>
+                    <Icon name="arrange" size={14} />
+                  </button>
+                  <button className="doc-icon" title="上移一层（Ctrl+]）" onClick={() => onArrange("forward")}>
+                    <Icon name="chevron" size={14} />
+                  </button>
+                  <button className="doc-icon" title="下移一层（Ctrl+[）" onClick={() => onArrange("backward")}>
+                    <Icon name="chevron" size={14} />
+                  </button>
+                  <button className="doc-icon" title="置于底层（Ctrl+Shift+[）" onClick={() => onArrange("back")}>
+                    <Icon name="arrange" size={14} />
+                  </button>
+                  <button className="doc-icon" title="编组（Ctrl+G）" onClick={onGroup} disabled={ids.length < 2}>
+                    <Icon name="group" size={14} />
+                  </button>
+                  <button className="doc-icon" title="建立剪切蒙版（Ctrl+7）" onClick={onMask} disabled={ids.length < 2}>
+                    <Icon name="clip-mask" size={14} />
+                  </button>
+                </div>
+              </section>
 
               {single.kind === "text" && (
                 <section className="dock-sec">
@@ -3848,6 +4016,49 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
                       </button>
                     ))}
                   </div>
+                  {(single.stroke.join ?? "miter") === "miter" && (
+                    <div className="dash-row arrow-scale-row">
+                      <span className="faint">限制</span>
+                      <input
+                        className="field-input num arrow-scale-input"
+                        type="number"
+                        min={1}
+                        max={500}
+                        step={1}
+                        title="斜接限制：尖角超过宽度的多少倍就改画斜角"
+                        value={single.stroke.miterLimit ?? 10}
+                        onChange={(e) => {
+                          const v = Math.round(Math.max(1, Math.min(500, Number(e.target.value) || 10)));
+                          setNode((n) => {
+                            if (n.kind !== "path") return;
+                            n.stroke = { ...n.stroke };
+                            if (v === 10) delete n.stroke.miterLimit;
+                            else n.stroke.miterLimit = v;
+                          });
+                        }}
+                      />
+                      <span className="faint">×</span>
+                    </div>
+                  )}
+                  <div className="dash-row arrow-scale-row">
+                    <span className="faint">箭头</span>
+                    <button
+                      className="panel-btn arrow-swap"
+                      type="button"
+                      title="交换起点与终点箭头"
+                      onClick={() =>
+                        setNode((n) => {
+                          if (n.kind !== "path") return;
+                          const a = n.stroke.arrow ?? "none";
+                          const b = n.stroke.arrowStart ?? "none";
+                          n.stroke = { ...n.stroke, arrow: b, arrowStart: a };
+                        })
+                      }
+                    >
+                      <Icon name="swap" size={13} />
+                      交换两端
+                    </button>
+                  </div>
                   <div className="dash-row arrow-row">
                     <span className="faint">起点</span>
                     {(
@@ -4141,6 +4352,40 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
           <ul className="layer-list">
             {[...doc.root].reverse().map((id) => renderLayerRow(id, 0))}
           </ul>
+          {savedSelections.length > 0 && (
+            <div className="saved-sel-row" role="group" aria-label="命名选区">
+              {savedSelections.map((s) => (
+                <span key={s.id} className="saved-sel">
+                  <button
+                    type="button"
+                    className="saved-sel-name"
+                    title={`选中“${s.name}”的 ${s.ids.filter((id) => doc.nodes[id]).length} 个对象`}
+                    onClick={() => {
+                      const live = recallSelection(doc, s.id);
+                      onSelect(live);
+                      onToast(live.length ? `已选中“${s.name}”` : `“${s.name}”里的对象已删除`);
+                      setLocateFlash(s.id);
+                    }}
+                  >
+                    <Icon name="bookmark" size={11} />
+                    {s.name}
+                  </button>
+                  <button
+                    type="button"
+                    className="saved-sel-drop"
+                    title={`删除命名选区“${s.name}”`}
+                    aria-label={`删除命名选区 ${s.name}`}
+                    onClick={() => {
+                      store.commit((d) => { removeSelection(d, s.id); });
+                      onToast(`已删除命名选区“${s.name}”`);
+                    }}
+                  >
+                    <Icon name="close" size={9} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
           {doc.root.length === 0 && (
             <div className="dock-empty">
               <div className="dock-empty-title">{zh.dock.emptyHint}</div>
@@ -4154,13 +4399,152 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
             </div>
           )}
           <div className="layers-foot">
-            <button className="btn btn-ghost btn-mini" onClick={() => { if (ids.length) { store.commit((d) => { for (const id of ids) removeNode(d, id); }); onSelect([]); } }} disabled={!ids.length}>
-              <Icon name="trash" size={14} /> {zh.dock.delete}
-            </button>
+            <div className="layers-foot-icons">
+              <button
+                className="doc-icon"
+                type="button"
+                title="新建图层（Ctrl+L）"
+                onClick={() => {
+                  let nid = "";
+                  store.commit((d) => { nid = createLayer(d); });
+                  if (nid) { setOpenGroups((s) => new Set(s).add(nid)); onSelect([nid]); onToast("已新建图层"); }
+                }}
+              >
+                <Icon name="layer-add" size={14} />
+              </button>
+              <button
+                className="doc-icon"
+                type="button"
+                title={groupSelId ? "在选中组内新建子图层" : "先选中一个组，再新建子图层"}
+                disabled={!groupSelId}
+                onClick={() => {
+                  let nid: string | null = null;
+                  store.commit((d) => { nid = createSublayer(d, groupSelId); });
+                  if (nid) { setOpenGroups((s) => new Set(s).add(groupSelId)); onSelect([nid]); onToast("已新建子图层"); }
+                }}
+              >
+                <Icon name="sublayer-add" size={14} />
+              </button>
+              <button
+                className="doc-icon"
+                type="button"
+                title={hasSel ? "定位对象：滚到并高亮选中行" : "先选中对象再定位"}
+                disabled={!hasSel}
+                onClick={() => {
+                  const first = ids[0];
+                  setLayerQuery("");
+                  setLayerTagFilter(null);
+                  setOpenGroups((s) => {
+                    const next = new Set(s);
+                    for (const pid of ancestorsOf(doc, first)) next.add(pid);
+                    return next;
+                  });
+                  setLocateFlash(first);
+                  const row = document.querySelector(`.layer-row[data-id="${first}"]`);
+                  row?.scrollIntoView({ block: "center" });
+                  onToast("已在图层面板定位选中对象");
+                }}
+              >
+                <Icon name="locate" size={14} />
+              </button>
+              <button
+                className="doc-icon"
+                type="button"
+                title={hasSel ? "保存当前选区为命名选区" : "先选中对象再保存选区"}
+                disabled={!hasSel}
+                onClick={() => {
+                  let label = "";
+                  let made: string | null = null;
+                  store.commit((d) => {
+                    const s = saveSelection(d, ids);
+                    label = s?.name ?? "";
+                    made = s?.id ?? null;
+                  });
+                  if (made) { setLocateFlash(made); onToast(`已保存选区“${label}”`); }
+                }}
+              >
+                <Icon name="bookmark" size={14} />
+              </button>
+              <button
+                className="doc-icon"
+                type="button"
+                title="用最上层对象建立剪切蒙版（Ctrl+7）"
+                disabled={ids.length < 2}
+                onClick={onMask}
+              >
+                <Icon name="clip-mask" size={14} />
+              </button>
+              <button
+                className="doc-icon"
+                type="button"
+                title="释放选中组的剪切蒙版（Ctrl+Alt+7）"
+                disabled={!canRelease}
+                onClick={onReleaseMask}
+              >
+                <Icon name="unlock" size={13} />
+              </button>
+              <button className="doc-icon" type="button" title={zh.dock.delete} disabled={!ids.length} onClick={() => { if (ids.length) { store.commit((d) => { for (const id of ids) removeNode(d, id); }); onSelect([]); } }}>
+                <Icon name="trash" size={14} />
+              </button>
+              <div className="layer-menu-wrap">
+                <button
+                  className={"doc-icon" + (layerMenu ? " is-on" : "")}
+                  type="button"
+                  title="图层面板菜单"
+                  aria-expanded={layerMenu}
+                  onClick={() => setLayerMenu((v) => !v)}
+                >
+                  <Icon name="more" size={14} />
+                </button>
+                {layerMenu && (
+                  <div className="layer-menu" role="menu">
+                    {[
+                      { label: "复制图层", key: "Ctrl+C / Ctrl+V", need: hasSel, run: () => {
+                        let res = { count: 0, ids: [] as string[] };
+                        store.commit((d) => { res = duplicateLayers(d, ids); });
+                        if (res.count) { onSelect(res.ids); onToast(`已复制 ${res.count} 个图层`); }
+                        else onToast("没有可复制的图层");
+                      } },
+                      { label: "移入新图层", key: "", need: hasSel, run: () => {
+                        let made: string | null = null;
+                        store.commit((d) => { made = moveToNewLayer(d, ids); });
+                        if (made) { setOpenGroups((s) => new Set(s).add(made as string)); onSelect([made as string]); onToast("已把选中对象移入新图层"); }
+                      } },
+                      { label: "拼合选中图层", key: "", need: ids.some((id) => doc.nodes[id]?.kind === "group"), run: () => {
+                        let moved = 0;
+                        store.commit((d) => { moved = flattenLayers(d, ids); });
+                        onSelect([]);
+                        onToast(moved ? `已拼合，解开 ${moved} 个子层` : "选中层里没有可拼合的组");
+                      } },
+                      { label: "删除空图层", key: "", need: true, run: () => {
+                        let removed = 0;
+                        store.commit((d) => { removed = pruneEmptyLayers(d); });
+                        onToast(removed ? `已删除 ${removed} 个空图层` : "没有空图层");
+                      } },
+                      { label: "展开全部子层", key: "Alt 点三角", need: true, run: () => {
+                        const all = new Set<string>();
+                        for (const n of Object.values(doc.nodes)) if (n.kind === "group") all.add(n.id);
+                        setOpenGroups(all);
+                      } },
+                      { label: "全部收起", key: "", need: true, run: () => setOpenGroups(new Set()) },
+                    ].map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        role="menuitem"
+                        className="layer-menu-item"
+                        disabled={!item.need}
+                        onClick={() => { setLayerMenu(false); item.run(); }}
+                      >
+                        <span>{item.label}</span>
+                        {item.key && <span className="faint">{item.key}</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
             <span className="faint layer-tip" title="拖动任意行可排序；组行中间放入组内">Ctrl/Shift 多选</span>
-            <button className="btn btn-ghost btn-mini" onClick={() => onToast("Ctrl 点或 Shift 连选图层行；选中多行后点行内眼睛/锁或面板顶部“显隐/锁定”会批量作用于整组选中层")}>
-              提示
-            </button>
           </div>
         </div>
       ) : null}
@@ -4739,4 +5123,19 @@ function Slider({ label, value, min, max, onChange }: { label: string; value: nu
       <input className="dock-range" type="range" min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} />
     </div>
   );
+}
+
+/** 从根到目标的祖先组 id（不含自身）。 */
+function ancestorsOf(doc: VexaDoc, id: string): string[] {
+  const out: string[] = [];
+  const walk = (ids: string[], path: string[]): boolean => {
+    for (const cur of ids) {
+      if (cur === id) { out.push(...path); return true; }
+      const n = doc.nodes[cur];
+      if (n && n.kind === "group" && walk(n.children, [...path, cur])) return true;
+    }
+    return false;
+  };
+  walk(doc.root, []);
+  return out;
 }

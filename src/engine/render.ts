@@ -572,6 +572,7 @@ function drawNode(
         ctx.lineWidth = stroke.width;
         ctx.lineCap = stroke.cap ?? "butt";
         ctx.lineJoin = stroke.join ?? "miter";
+        ctx.miterLimit = Math.min(500, Math.max(1, stroke.miterLimit ?? 10));
         ctx.setLineDash(stroke.dash ?? []);
         ctx.lineDashOffset = Number.isFinite(stroke.dashPhase) ? stroke.dashPhase! : 0;
       } else if (painting) {

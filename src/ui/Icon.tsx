@@ -61,9 +61,18 @@ export type IconName =
   | "offset"
   | "expand"
   | "arrange"
+  | "to-front"
+  | "to-back"
+  | "raise"
+  | "lower"
   | "pixel-align"
   | "recolor"
   | "clip-mask"
+  | "layer-add"
+  | "sublayer-add"
+  | "locate"
+  | "bookmark"
+  | "more"
   | "group";
 
 const paths: Record<IconName, React.ReactNode> = {
@@ -362,6 +371,30 @@ const paths: Record<IconName, React.ReactNode> = {
       <rect x="7.4" y="7.4" width="6" height="6" fill="none" stroke="currentColor" strokeWidth="1.3" />
     </>
   ),
+  "to-front": (
+    <>
+      <rect x="2.4" y="2.4" width="6.4" height="6.4" fill="none" stroke="currentColor" strokeWidth="1.1" opacity="0.5" />
+      <rect x="7.2" y="7.2" width="6.4" height="6.4" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="1.4" />
+    </>
+  ),
+  "to-back": (
+    <>
+      <rect x="2.4" y="2.4" width="6.4" height="6.4" fill="currentColor" fillOpacity="0.24" stroke="currentColor" strokeWidth="1.4" />
+      <rect x="7.2" y="7.2" width="6.4" height="6.4" fill="none" stroke="currentColor" strokeWidth="1.1" opacity="0.5" />
+    </>
+  ),
+  raise: (
+    <>
+      <path d="M8 12.6V5.4M5.2 8 8 5.2 10.8 8" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3.4 3.2h9.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </>
+  ),
+  lower: (
+    <>
+      <path d="M8 3.4v7.2M5.2 8 8 10.8 10.8 8" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3.4 12.8h9.2" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </>
+  ),
   "pixel-align": (
     <>
       <path d="M2.6 8h10.8M8 2.6v10.8" stroke="currentColor" strokeWidth="0.9" opacity="0.35" />
@@ -389,6 +422,36 @@ const paths: Record<IconName, React.ReactNode> = {
       <rect x="2.4" y="2.4" width="11.2" height="11.2" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="2 1.6" />
       <rect x="4.4" y="4.4" width="3.4" height="3.4" fill="currentColor" opacity="0.75" />
       <rect x="8.2" y="8.2" width="3.4" height="3.4" fill="none" stroke="currentColor" strokeWidth="1.2" />
+    </>
+  ),
+  "layer-add": (
+    <>
+      <rect x="2.4" y="2.6" width="11.2" height="10.8" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M8 5v6M5 8h6" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </>
+  ),
+  "sublayer-add": (
+    <>
+      <rect x="2.4" y="2.6" width="11.2" height="10.8" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M5.4 5.4v5.2M5.4 5.4h2.4" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" opacity="0.55" />
+      <path d="M9.2 8.6v4M7.2 10.6h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </>
+  ),
+  locate: (
+    <>
+      <circle cx="8" cy="8" r="4.4" fill="none" stroke="currentColor" strokeWidth="1.2" strokeDasharray="2 1.6" />
+      <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+      <path d="M8 2v2M8 12v2M2 8h2M12 8h2" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+    </>
+  ),
+  bookmark: (
+    <path d="M4.4 2.6h7.2v10.8L8 10.6l-3.6 2.8z" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
+  ),
+  more: (
+    <>
+      <circle cx="3.4" cy="8" r="1.05" fill="currentColor" />
+      <circle cx="8" cy="8" r="1.05" fill="currentColor" />
+      <circle cx="12.6" cy="8" r="1.05" fill="currentColor" />
     </>
   ),
 };

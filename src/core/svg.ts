@@ -178,6 +178,9 @@ function strokeAttrs(stroke: Stroke, defs: string[], id: string, box: Box, doc: 
   }
   s += ` stroke-width="${round(stroke.width)}"`;
   s += ` stroke-linecap="${stroke.cap ?? "butt"}" stroke-linejoin="${stroke.join ?? "miter"}"`;
+  if (stroke.join === "miter" && Number.isFinite(stroke.miterLimit) && stroke.miterLimit !== undefined && stroke.miterLimit !== 10) {
+    s += ` stroke-miterlimit="${round(Math.min(500, Math.max(1, stroke.miterLimit)))}"`;
+  }
   if (stroke.dash.length) s += ` stroke-dasharray="${stroke.dash.map(round).join(" ")}"`;
   if (stroke.dash.length && Number.isFinite(stroke.dashPhase) && stroke.dashPhase! > 0) s += ` stroke-dashoffset="${round(stroke.dashPhase!)}"`;
   s += arrowMarker(stroke, defs, `${id}e`);

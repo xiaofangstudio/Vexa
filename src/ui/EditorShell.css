@@ -3494,3 +3494,128 @@
   font-size: 11px;
   white-space: nowrap;
 }
+
+/* 快速操作：四个排列/编组小图标排一行 */
+.quick-arrange {
+  margin-top: 6px;
+}
+
+.quick-arrange .doc-icon {
+  width: 26px;
+  height: 24px;
+}
+
+/* ---------------- 图层面板底部工具条与菜单 ---------------- */
+.layers-foot {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.layers-foot-icons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.layers-foot-icons .doc-icon {
+  width: 26px;
+  height: 24px;
+}
+.layers-foot-icons .doc-icon:disabled {
+  opacity: 0.35;
+}
+.layer-tip {
+  margin-left: auto;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.layer-menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.layer-menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  min-width: 172px;
+  padding: 4px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(8, 12, 20, 0.28);
+  z-index: 40;
+  display: grid;
+  gap: 1px;
+}
+.layer-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-1);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.layer-menu-item:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.layer-menu-item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.saved-sel-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 0 2px;
+}
+.saved-sel {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.saved-sel-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 7px;
+  border: 0;
+  background: transparent;
+  color: var(--text-1);
+  font-size: 11px;
+  cursor: pointer;
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.saved-sel-name:hover {
+  color: var(--accent);
+}
+.saved-sel-drop {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.saved-sel-drop:hover {
+  color: var(--danger, #d14343);
+}
+.layer-row.is-flash {
+  animation: layer-flash 1.35s ease-out;
+}
+@keyframes layer-flash {
+  0%, 30% { background: rgba(0, 208, 248, 0.22); }
+  100% { background: transparent; }
+}

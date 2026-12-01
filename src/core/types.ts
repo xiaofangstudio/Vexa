@@ -101,6 +101,8 @@ export interface Stroke {
   cap?: StrokeCap;
   /** 子路径拐角连接；默认 miter。 */
   join?: StrokeJoin;
+  /** 斜接限制（miter 尖角上限倍数），默认 10；有效范围 1–500。 */
+  miterLimit?: number;
   /** 端点箭头，仅对开放子路径的末端生效。 */
   arrow?: "none" | "triangle" | "open" | "diamond";
   /** 起点箭头，仅对开放子路径的起点生效；与终点箭头独立。 */
@@ -400,6 +402,15 @@ export interface VexaDoc {
   brushes?: BrushDef[];
   /** 参考线：axis 为 "x" 时竖线，pos 是文档 x；"y" 时横线，pos 是文档 y。老工程可缺省。 */
   guides?: Guide[];
+  /** 图层面板里保存的命名选区；老工程可缺省。 */
+  savedSelections?: SavedSelection[];
+}
+
+/** 命名选区：只记录对象 id，跟随图层顺序与删除自动失效。 */
+export interface SavedSelection {
+  id: string;
+  name: string;
+  ids: string[];
 }
 
 /** 参考线只影响编辑视图，不参与导出。 */

@@ -10,6 +10,7 @@ import { cleanPatternLinks, normalizePatterns } from "./patterns";
 import { cleanBrushLinks, normalizeBrushes } from "./brushes";
 import { normalizeAppearance } from "./appearance";
 import { normalizeGuides } from "./guides";
+import { normalizeSavedSelections } from "./layers";
 
 export interface VexFile {
   format: "vexa";
@@ -176,6 +177,7 @@ export function parseVex(text: string): VexaDoc {
       }
       if (n.stroke.cap !== "round" && n.stroke.cap !== "square") n.stroke.cap = "butt";
       if (n.stroke.join !== "round" && n.stroke.join !== "bevel") n.stroke.join = "miter";
+      if (n.stroke.miterLimit !== undefined && (!Number.isFinite(n.stroke.miterLimit) || n.stroke.miterLimit < 1 || n.stroke.miterLimit > 500)) delete n.stroke.miterLimit;
       if (n.stroke.swatch && !swatchIds.has(n.stroke.swatch)) delete n.stroke.swatch;
       if (n.kind === "text") {
         delete n.stroke.brushId;
@@ -200,5 +202,6 @@ export function parseVex(text: string): VexaDoc {
   cleanBrushLinks(doc);
   normalizeAppearance(doc);
   normalizeGuides(doc);
+  normalizeSavedSelections(doc);
   return doc;
 }

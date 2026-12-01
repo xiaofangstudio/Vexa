@@ -755,7 +755,7 @@ class PdfBuilder {
           if (ops.length) {
             c.q();
             c.gs(strokeAlpha, blend);
-            c.strokeSettings(stroke.width, stroke.cap ?? "butt", stroke.join ?? "miter", stroke.dash, stroke.dashPhase ?? 0);
+            c.strokeSettings(stroke.width, stroke.cap ?? "butt", stroke.join ?? "miter", stroke.dash, stroke.dashPhase ?? 0, stroke.miterLimit ?? 10);
             c.path(ops);
             const col = parseColor(gradient ? strokeSolidColor(stroke) : stroke.color);
             c.strokeColor(col.r, col.g, col.b);
@@ -864,7 +864,7 @@ class PdfBuilder {
     c.q();
     c.gs(alpha * (stroke.opacity ?? 1), blend);
     c.path(ops);
-    c.strokeSettings(stroke.width, stroke.cap ?? "butt", stroke.join ?? "miter", stroke.dash ?? [], stroke.dashPhase ?? 0);
+    c.strokeSettings(stroke.width, stroke.cap ?? "butt", stroke.join ?? "miter", stroke.dash ?? [], stroke.dashPhase ?? 0, stroke.miterLimit ?? 10);
     c.strokeColor(col.r, col.g, col.b);
     c.op("S");
     c.Q();
@@ -982,10 +982,11 @@ class Content {
     if (close) this.lines.push("h");
   }
   polyline(pts: Array<[number, number]>): void { this.polygon(pts, false); }
-  strokeSettings(width: number, cap: string, join: string, dash: number[], phase = 0): void {
+  strokeSettings(width: number, cap: string, join: string, dash: number[], phase = 0, miter = 10): void {
     this.lines.push(`${n(width)} w`);
     this.lines.push(`${cap === "round" ? 1 : cap === "square" ? 2 : 0} J`);
     this.lines.push(`${join === "round" ? 1 : join === "bevel" ? 2 : 0} j`);
+    this.lines.push(`${n(Math.min(500, Math.max(1, miter)))} M`);
     this.lines.push(pdfDashOp(dash, phase));
   }
 }
