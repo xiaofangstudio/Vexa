@@ -75,11 +75,21 @@ async function main() {
     await sleep(280);
   };
   const clickMenuItem = async (prefix) => {
-    const hit = await evaluate(`(() => { const it=[...document.querySelectorAll('.menu-pop .menu-item')].find((x)=>x.textContent.trim().startsWith('${prefix}')); if(!it) return false; it.click(); return true; })()`);
+    const hit = await evaluate(`(() => { const it=[...document.querySelectorAll('.menu-pop .menu-item')].find((x)=>{ const l=x.querySelector('.menu-item-label'); return l && l.textContent.trim().startsWith('${prefix}'); }); if(!it) return false; it.click(); return true; })()`);
     await sleep(420);
     return hit;
   };
   const menuLabels = () => evaluate(`(() => [...document.querySelectorAll('.menu-pop .menu-item .menu-item-label')].map((x)=>x.textContent.trim()))()`);
+  /** 确保视图菜单是展开的：已经开着就不要再点一次（再点会收起） */
+  const ensureViewMenu = async () => {
+    for (let i = 0; i < 3; i++) {
+      const n = await evaluate(`document.querySelectorAll('.menu-pop .menu-item').length`);
+      if (n > 0) return true;
+      await evaluate(`(() => { const b=[...document.querySelectorAll('.menubtn')].find((x)=>x.textContent.trim()==='视图'); b.click(); return true; })()`);
+      await sleep(320);
+    }
+    return (await evaluate(`document.querySelectorAll('.menu-pop .menu-item').length`)) > 0;
+  };
   const canvasHash = () => evaluate(`(() => {
     const cv=document.querySelector('.cv-canvas'); if(!cv) return '';
     const d=cv.toDataURL(); let h=0;
@@ -187,28 +197,27 @@ async function main() {
   const speckleNormal = await matProbe();
   console.log('普通点阵', await zoomLabel(), JSON.stringify(speckleNormal));
   assert(/^23[0-9]/.test(speckleNormal.dom) && speckleNormal.ratio > 80, `普通视图是灰色粘贴板（${speckleNormal.dom} ${speckleNormal.ratio}%）`);
-  await evaluate(`(() => { const b=[...document.querySelectorAll('.menubtn')].find((x)=>x.textContent.trim()==='视图'); b.click(); return true; })()`);
-  await sleep(280);
+  await ensureViewMenu();
   assert(await clickMenuItem('修剪视图'), '菜单可点修剪视图');
   await sleep(700);
   const hashTrim = await canvasHash();
   const trimProbe = await matProbe();
   assert(/^25[0-9]/.test(trimProbe.dom) && trimProbe.ratio > 80, `修剪视图把粘贴板收成纸白（${trimProbe.dom} ${trimProbe.ratio}%）`);
-  
-  const labelTrim = await evaluate(`(() => { const b=[...document.querySelectorAll('.menubtn')].find((x)=>x.textContent.trim()==='视图'); b.click(); return true; })()`);
-  await sleep(350);
-  const menuState = await evaluate(`({ pops: document.querySelectorAll('.menu-pop').length, labels: [...document.querySelectorAll('.menu-pop .menu-item-label')].map(x=>x.textContent.trim()) })`);
+
+  await ensureViewMenu();
   const checked = await evaluate(`(() => { const it=[...document.querySelectorAll('.menu-pop .menu-item')].find((x)=>x.querySelector('.menu-item-label')?.textContent.trim()==='修剪视图'); return it ? (it.getAttribute('aria-checked') + '|' + it.querySelector('.menu-item-check')?.textContent) : ''; })()`);
-  assert(menuState.pops === 1, `视图菜单可再次展开（${menuState.pops}）`);
   assert(/^true\|✓$/.test(checked.trim()), `修剪视图菜单项处于勾选态（${checked}）`);
   await key('Escape', 27, 'Escape');
   await sleep(300);
   await shot('b91-trim.png');
-  // 关掉修剪视图
-  await evaluate(`(() => { const b=[...document.querySelectorAll('.menubtn')].find((x)=>x.textContent.trim()==='视图'); b.click(); return true; })()`);
-  await sleep(280);
-  await clickMenuItem('修剪视图');
-  await sleep(400);
+  // 关掉修剪视图，粘贴板要回到灰底
+  const menuOk = await ensureViewMenu();
+  const labelsNow = await menuLabels();
+  const closed = await clickMenuItem('修剪视图');
+  assert(closed, `修剪视图可再次点击关闭（menu=${menuOk} 项=${labelsNow.length}）`);
+  await sleep(600);
+  const afterTrimOff = await matProbe();
+  assert(/^23[0-9]/.test(afterTrimOff.dom), `关闭修剪视图后粘贴板回到灰色（${afterTrimOff.dom}）`);
 
   /* ---- 单层轮廓：Ctrl 点图层面板眼睛 ---- */
   await evaluate(`(() => { const t=[...document.querySelectorAll('.dock-tab')].find((x)=>x.getAttribute('title')?.includes('图层') || x.getAttribute('aria-label')?.includes('图层')); t.click(); return true; })()`);
