@@ -408,6 +408,8 @@ export default function EditorShell(props: Props) {
   const [pixelPreview, setPixelPreview] = useState(false);
   /** 修剪视图：只留画板内成品，隐藏粘贴板点阵与画板名 */
   const [trimView, setTrimView] = useState(false);
+  /** 像素网格（Ctrl+Alt+'）：≥500% 时按 1 文档像素画淡灰格 */
+  const [pixelGridOn, setPixelGridOn] = useState(false);
   const [ctxShift, setCtxShift] = useState(0);
   const ctxRef = useRef<HTMLDivElement | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -1717,6 +1719,13 @@ export default function EditorShell(props: Props) {
           else setOutlineMode((v) => !v);
           return;
         }
+        if (k === "'") {
+          e.preventDefault();
+          const next = !pixelGridOn;
+          setPixelGridOn(next);
+          say(next ? "像素网格已开：放大到 500% 以上可见 1 像素方格" : "已关闭像素网格");
+          return;
+        }
         if (k === "s") { e.preventDefault(); if (e.shiftKey) a.saveAs(); else a.save(); return; }
         if (k === ",") {
           e.preventDefault();
@@ -1807,7 +1816,7 @@ export default function EditorShell(props: Props) {
         window.removeEventListener("keydown", onKey);
         window.removeEventListener("keyup", onUp);
       };
-    }, [screenMode, chromeHidden, props.settings.rulers]);
+    }, [screenMode, chromeHidden, props.settings.rulers, pixelGridOn]);
 
   /* ---------------- 菜单 ---------------- */
 
@@ -2056,6 +2065,16 @@ export default function EditorShell(props: Props) {
         { label: "轮廓", key: "Ctrl+Y", checked: outlineMode, run: () => setOutlineMode((v) => !v) },
         { label: "像素预览", key: "Ctrl+Alt+Y", checked: pixelPreview, run: () => setPixelPreview((v) => !v) },
         { label: "修剪视图", checked: trimView, run: () => setTrimView((v) => !v) },
+        {
+          label: "显示像素网格",
+          key: "Ctrl+Alt+'",
+          checked: pixelGridOn,
+          run: () => {
+            const next = !pixelGridOn;
+            setPixelGridOn(next);
+            say(next ? "像素网格已开：放大到 500% 以上可见 1 像素方格" : "已关闭像素网格");
+          },
+        },
         {
           label: outlineIds.length ? `清除单层轮廓（${outlineIds.length} 层）` : "单层轮廓（Ctrl 点图层眼睛）",
           disabled: !outlineIds.length,
@@ -2465,6 +2484,7 @@ export default function EditorShell(props: Props) {
             outlineIds={outlineIds}
             pixel={pixelPreview}
             trim={trimView}
+            pixelGrid={pixelGridOn}
             emptyHint={props.settings.welcomeHints && !props.settings.transparentGrid ? "拖出形状开始；按 P 钢笔，R 矩形，输入文字按 T" : null}
             activeBoardId={board.id}
             onSelect={selectIds}

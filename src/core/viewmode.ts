@@ -54,10 +54,19 @@ export function trimPolicy(): { pasteboardDots: boolean; boardLabels: boolean; c
   return { pasteboardDots: false, boardLabels: false, clipArtwork: true, hideGuides: false };
 }
 
-export function viewModeLabel(o: { outline: boolean; pixel: boolean; trim: boolean }): string | null {
+/** 像素网格最小缩放：一像素小于 5 屏幕像素时网格会糊成一片，不画。 */
+export const PIXEL_GRID_MIN_ZOOM = 5;
+
+/** 像素网格是否可见：手动打开或像素预览时，且放大到 500% 以上。 */
+export function pixelGridOn(zoom: number, enabled: boolean, pixelPreview: boolean): boolean {
+  return (enabled || pixelPreview) && zoom >= PIXEL_GRID_MIN_ZOOM;
+}
+
+export function viewModeLabel(o: { outline: boolean; pixel: boolean; trim: boolean; grid?: boolean }): string | null {
   const on: string[] = [];
   if (o.outline) on.push("轮廓");
   if (o.pixel) on.push("像素预览");
   if (o.trim) on.push("修剪视图");
+  if (o.grid) on.push("像素网格");
   return on.length ? on.join(" · ") : null;
 }

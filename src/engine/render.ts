@@ -7,11 +7,11 @@ import { strokeAlignLoops } from "../core/strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
 import { effectCss } from "../core/effects";
-import { outlineLayers, pixelBufferRect, pixelBufferSize, trimPolicy } from "../core/viewmode";
+import { outlineLayers, pixelBufferRect, pixelBufferSize, pixelGridOn, trimPolicy } from "../core/viewmode";
 import { groupBox } from "./pick";
 import { handleLayout } from "./handles";
 import type { Anchor, AnchorRef, Node, PathNode, PatternDef, Pt, VexaDoc } from "../core/types";
-import { docToScreen, type View } from "./view";
+import { docToScreen, screenToDoc, type View } from "./view";
 
 export type ToolId =
   | "select"
@@ -80,6 +80,8 @@ export interface RenderState {
   pixel?: boolean;
   /** 修剪视图：只留画板内成品，粘贴板点阵与画板名不画（默认关） */
   trim?: boolean;
+  /** 像素网格：≥500% 时按 1 文档像素画淡灰格（默认关，像素预览时自动生效） */
+  pixelGrid?: boolean;
   /** 预览边界：选框按含描边/投影的边界绘制（默认关） */
   previewBounds?: boolean;
 }
@@ -1274,6 +1276,8 @@ export function renderScene(
     }
   }
 
+  if (pixelGridOn(view.zoom, state.pixelGrid === true, pixelPreview)) drawPixelGrid(ctx, doc, view, size);
+
   // 选择框、锚点、框选、悬停同样不越过画板边界，
   // 否则对象被裁掉后只剩一圈手柄浮在粘贴板上，仍像“内容露出来了”。
   ctx.save();
@@ -1284,6 +1288,7 @@ export function renderScene(
   }
   drawOverlay(ctx, doc, state, view);
   ctx.restore();
+
   ctx.restore();
 
   // 画板名（屏幕坐标）；修剪视图只要成品，不画这些辅助标注
@@ -1311,6 +1316,40 @@ export function renderScene(
       ctx.restore();
     }
   }
+}
+
+/** 像素网格：放大到能看见单个像素时，按 1 文档像素画淡灰格子（只在屏幕，不进导出）。 */
+function drawPixelGrid(ctx: CanvasRenderingContext2D, doc: VexaDoc, view: View, size: { w: number; h: number }): void {
+  const rect = pixelBufferRect(doc);
+  if (!rect) return;
+  const a = screenToDoc(view, 0, 0);
+  const b = screenToDoc(view, size.w, size.h);
+  const l = Math.max(rect.x, Math.ceil(a.x));
+  const r = Math.min(rect.x + rect.w, Math.floor(b.x));
+  const t = Math.max(rect.y, Math.ceil(a.y));
+  const bo = Math.min(rect.y + rect.h, Math.floor(b.y));
+  if (!(r > l) || !(bo > t)) return;
+  ctx.save();
+  ctx.beginPath();
+  for (const bd of doc.artboards) ctx.rect(bd.x, bd.y, bd.w, bd.h);
+  ctx.clip();
+  ctx.strokeStyle = "rgba(20,20,30,0.16)";
+  ctx.lineWidth = 1 / view.zoom;
+  ctx.beginPath();
+  const cap = 4000;
+  let n = 0;
+  for (let x = l; x <= r && n < cap; x++, n++) {
+    const sx = x + 0.5 / view.zoom;
+    ctx.moveTo(sx, t);
+    ctx.lineTo(sx, bo);
+  }
+  for (let y = t; y <= bo && n < cap; y++, n++) {
+    const sy = y + 0.5 / view.zoom;
+    ctx.moveTo(l, sy);
+    ctx.lineTo(r, sy);
+  }
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** 命中检测用：把一条路径的子路径拍平成折线。 */
