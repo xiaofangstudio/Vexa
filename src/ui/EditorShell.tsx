@@ -19,6 +19,7 @@ import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
 import { applyEffects, clearEffects, collectEffects, describeEffect, type NodeEffect } from "../core/effects";
+import { warpSelection, type WarpOptions } from "../core/warp";
 import { BOARD_PRESETS, applyBoardPreset, duplicateArtboard, fitBoardToContent, moveArtboard, type DuplicateBoardResult } from "../core/artboards";
 import { allLayerFlag, layerDisplayOrder, nextLayerFlagValue, selectLayerIds } from "../core/layerSelection";
 import { EMPTY_LAYER_FILTER, filterLayerTree, isLayerFilterActive, type LayerFilter } from "../core/layerFilter";
@@ -94,6 +95,7 @@ import DocumentDialog from "./DocumentDialog";
 import PathGridDialog from "./PathGridDialog";
 import RecolorDialog from "./RecolorDialog";
 import EffectDialog from "./EffectDialog";
+import WarpDialog from "./WarpDialog";
 import SwatchesDialog from "./SwatchesDialog";
 import GraphicStylesPanel from "./GraphicStylesPanel";
 import SymbolsPanel from "./SymbolsPanel";
@@ -409,6 +411,7 @@ export default function EditorShell(props: Props) {
   const [recolorOpen, setRecolorOpen] = useState(false);
   const [effectOpen, setEffectOpen] = useState<NodeEffect["kind"] | null>(null);
   const [lastEffect, setLastEffect] = useState<NodeEffect | null>(null);
+  const [warpOpen, setWarpOpen] = useState(false);
   const [swatchesOpen, setSwatchesOpen] = useState(false);
   const [tracePath, setTracePath] = useState<string | null>(props.pendingTrace);
   const [fileName, setFileName] = useState<string | null>(props.initialPath);
@@ -1203,6 +1206,19 @@ export default function EditorShell(props: Props) {
     say(`已清除 ${n} 个对象的效果`);
   }, [effectsInSel.nodes, safeSelected, say, store]);
 
+  const applyWarpSel = useCallback((opt: WarpOptions) => {
+    let res: ReturnType<typeof warpSelection> = { paths: 0, anchors: 0, skipped: 0 };
+    store.commit((d) => {
+      res = warpSelection(d, safeSelected, opt);
+    });
+    if (!res.paths) {
+      say("选区里没有可变形的路径");
+      return;
+    }
+    const tail = res.skipped ? `，跳过 ${res.skipped} 个非路径对象` : "";
+    say(`封套扭曲：${res.paths} 条路径 / ${res.anchors} 个锚点${tail}`);
+  }, [safeSelected, say, store]);
+
   const cleanUpSel = useCallback(() => {
     let res: CleanUpResult = { stray: 0, unpainted: 0, emptyText: 0, removed: [], removedIds: [] };
     store.commit((d) => {
@@ -1925,6 +1941,24 @@ export default function EditorShell(props: Props) {
         { label: "显示全部", key: "Ctrl+Alt+3", run: showAll },
         { label: "", sep: true },
         { label: "描摹选中位图", run: () => setTracePath(""), disabled: !safeSelected.some((id) => doc.nodes[id]?.kind === "image") },
+        { label: "", sep: true },
+        {
+          label: "封套扭曲",
+          disabled: !safeSelected.some((id) => {
+            const n = doc.nodes[id];
+            return n?.kind === "path" || n?.kind === "group";
+          }),
+          children: [
+            {
+              label: "用变形建立…",
+              run: () => setWarpOpen(true),
+              disabled: !safeSelected.some((id) => {
+                const n = doc.nodes[id];
+                return n?.kind === "path" || n?.kind === "group";
+              }),
+            },
+          ],
+        },
       ],
     },
     {
@@ -2584,6 +2618,13 @@ export default function EditorShell(props: Props) {
           count={safeSelected.length}
           onApply={applyEffectSel}
           onClose={() => setEffectOpen(null)}
+        />
+      )}
+      {warpOpen && (
+        <WarpDialog
+          count={safeSelected.length}
+          onApply={applyWarpSel}
+          onClose={() => setWarpOpen(false)}
         />
       )}
       {gridSplitOpen && (
