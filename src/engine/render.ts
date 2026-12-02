@@ -6,6 +6,7 @@ import { widthHandles, widthOutline, widthPreview } from "../core/width";
 import { strokeAlignLoops } from "../core/strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
+import { effectCss } from "../core/effects";
 import { groupBox } from "./pick";
 import { handleLayout } from "./handles";
 import type { Anchor, AnchorRef, Node, PathNode, PatternDef, Pt, VexaDoc } from "../core/types";
@@ -569,6 +570,63 @@ function drawOutline(ctx: CanvasRenderingContext2D, node: Node): void {
   ctx.restore();
 }
 
+const fxLayers: HTMLCanvasElement[] = [];
+let fxLayerIdx = 0;
+
+/** 每帧复位，效果图层的复用游标。 */
+export function resetFxLayers(): void {
+  fxLayerIdx = 0;
+}
+
+function acquireFxLayer(w: number, h: number): HTMLCanvasElement {
+  let cv = fxLayers[fxLayerIdx];
+  if (!cv) {
+    cv = document.createElement("canvas");
+    fxLayers[fxLayerIdx] = cv;
+  }
+  fxLayerIdx++;
+  if (cv.width !== w || cv.height !== h) {
+    cv.width = w;
+    cv.height = h;
+  }
+  return cv;
+}
+
+/**
+ * 带效果的对象先画到同尺寸离屏层，再整层套滤镜复合回来。
+ * 这样投影取的是对象合并后的轮廓，而不是填充、描边各投一次。
+ */
+function drawNodeWithEffects(
+  ctx: CanvasRenderingContext2D,
+  doc: VexaDoc,
+  node: Node,
+  onImage: () => void,
+  view: View | undefined,
+  size: { w: number; h: number } | undefined,
+  hideOutside: boolean,
+  noBrush: boolean,
+): void {
+  const fx = node.effects ?? [];
+  const m = ctx.getTransform();
+  const scale = Math.hypot(m.a, m.b) || 1;
+  const cv = ctx.canvas;
+  const layer = acquireFxLayer(cv.width, cv.height);
+  const lctx = layer.getContext("2d");
+  if (!lctx) return;
+  lctx.setTransform(1, 0, 0, 1, 0, 0);
+  lctx.clearRect(0, 0, layer.width, layer.height);
+  lctx.setTransform(m);
+  drawNode(lctx, doc, node, onImage, view, size, hideOutside, noBrush, true);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  if (node.blend && node.blend !== "normal") ctx.globalCompositeOperation = node.blend;
+  ctx.filter = effectCss(fx, scale);
+  ctx.drawImage(layer, 0, 0);
+  ctx.filter = "none";
+  ctx.restore();
+}
+
 function drawNode(
   ctx: CanvasRenderingContext2D,
   doc: VexaDoc,
@@ -578,6 +636,7 @@ function drawNode(
   size?: { w: number; h: number },
   hideOutside = false,
   noBrush = false,
+  skipFx = false,
 ): void {
   if (!node.visible) return;
   if (view && size && !nodeVisible(doc, node, view, size.w, size.h, hideOutside)) return;
@@ -590,6 +649,10 @@ function drawNode(
       return;
     }
     drawOutline(ctx, node);
+    return;
+  }
+  if (!skipFx && node.effects && node.effects.length) {
+    drawNodeWithEffects(ctx, doc, node, onImage, view, size, hideOutside, noBrush);
     return;
   }
   ctx.save();
@@ -1088,6 +1151,7 @@ export function renderScene(
   drawBackground(ctx, doc, view, state, size, dpr);
 
   cullBoxCache.clear();
+  resetFxLayers();
   ctx.save();
   ctx.translate(view.panX, view.panY);
   ctx.scale(view.zoom, view.zoom);

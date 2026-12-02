@@ -1,5 +1,7 @@
 /** Vexa 文档模型：纯数据，可 JSON 序列化。 */
 
+import type { NodeEffect } from "./effects";
+
 export type Pt = { x: number; y: number };
 
 export type PaintKind = "none" | "solid" | "linear" | "radial" | "pattern";
@@ -225,6 +227,8 @@ export interface PathNode {
   locked: boolean;
   blend?: BlendMode;
   /** 图层颜色标记，仅用于图层面板分组和筛选。 */
+  /** 效果栈：投影 / 高斯模糊，原图稿不被改写。 */
+  effects?: NodeEffect[];
   tag?: LayerTag;
 }
 
@@ -315,6 +319,8 @@ export interface TextNode {
   locked: boolean;
   blend?: BlendMode;
   /** 图层颜色标记，仅用于图层面板分组和筛选。 */
+  /** 效果栈：投影 / 高斯模糊，原图稿不被改写。 */
+  effects?: NodeEffect[];
   tag?: LayerTag;
 }
 
@@ -332,6 +338,8 @@ export interface ImageNode {
   locked: boolean;
   blend?: BlendMode;
   /** 图层颜色标记，仅用于图层面板分组和筛选。 */
+  /** 效果栈：投影 / 高斯模糊，原图稿不被改写。 */
+  effects?: NodeEffect[];
   tag?: LayerTag;
 }
 
@@ -347,6 +355,8 @@ export interface GroupNode {
   /** 剪切蒙版：子节点 id，用它的路径裁切本组其余内容（该子节点本身不绘制）。 */
   clip?: string;
   /** 图层颜色标记，仅用于图层面板分组和筛选。 */
+  /** 效果栈：投影 / 高斯模糊，原图稿不被改写。 */
+  effects?: NodeEffect[];
   tag?: LayerTag;
 }
 
@@ -365,6 +375,8 @@ export interface SymbolNode {
   locked: boolean;
   blend?: BlendMode;
   /** 图层颜色标记，仅用于图层面板分组和筛选。 */
+  /** 效果栈：投影 / 高斯模糊，原图稿不被改写。 */
+  effects?: NodeEffect[];
   tag?: LayerTag;
 }
 

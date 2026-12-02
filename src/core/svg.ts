@@ -5,6 +5,7 @@ import { widthOutline } from "./width";
 import { strokeAlignLoops } from "./strokeAlign";
 import { ARROW_MARKER_SPAN, fitStrokeDash } from "./strokeFit";
 import { brushById, brushPattern, brushStamps, calligraphyStamps } from "./brushes";
+import { svgFilterMarkup } from "./effects";
 import {
   lastLineAlign,
   noPaint,
@@ -223,7 +224,20 @@ function textDecorationSVG(node: TextNode, lay: ReturnType<typeof textLayout>, i
     .join("\n");
 }
 
+/** 效果包装：整棵对象树套一个 filter，投影/模糊按合并后的轮廓算。 */
 function nodeSVG(doc: VexaDoc, node: Node, indent: string, defs: string[], seq: { n: number }, noBrush = false): string {
+  const fx = node.effects ?? [];
+  if (!fx.length) return nodeBodySVG(doc, node, indent, defs, seq, noBrush);
+  const id = `fx${seq.n++}`;
+  const filter = svgFilterMarkup(id, fx);
+  if (!filter) return nodeBodySVG(doc, node, indent, defs, seq, noBrush);
+  const inner = nodeBodySVG(doc, node, indent, defs, seq, noBrush);
+  if (!inner) return "";
+  defs.push(`    ${filter}`);
+  return `${indent}<g filter="url(#${id})">\n${inner}${indent}</g>\n`;
+}
+
+function nodeBodySVG(doc: VexaDoc, node: Node, indent: string, defs: string[], seq: { n: number }, noBrush = false): string {
   if (!node.visible) return "";
   const op = node.opacity < 1 ? ` opacity="${round(node.opacity)}"` : "";
   const blend = node.blend && node.blend !== "normal" ? ` style="mix-blend-mode:${node.blend}"` : "";

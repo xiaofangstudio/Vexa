@@ -150,14 +150,15 @@ node mcp/smoke.mjs                 # MCP 端到端冒烟
 
 ## 发布构建
 
-- 版本：`0.1.0`（第八十八批：选择 > 相同 / 反向）
+- 版本：`0.1.0`（第八十九批：效果（投影 / 高斯模糊））
 - 文件：`release\Vexa.exe`
 - 大小：`7,863,808 B`
-- SHA256：`4095BA7CF1C457437802BD311784AE5D91F64DD7C7E60821CCD82A74C5455279`
-- 构建时间：`2026-12-02 13:18`
+- SHA256：`04121D81FB4ACC475637727AD00C3B333DF0513ED96FECE2A49266BCDD95CA5D`
+- 构建时间：`2026-12-02 13:51`
 - 命令：`npm run tauri:build`（内含 `tsc --noEmit && vite build`）→ 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
 - 安装包：`src-tauri\target\release\bundle\nsis\Vexa_0.1.0_x64-setup.exe`
-- 前端产物：`dist/assets/index-*.js` 735 kB 级；`dist/assets/index-*.css` 87 kB 级
+- 前端产物：`dist/assets/index-*.js` 743 kB 级；`dist/assets/index-*.css` 88 kB 级
+- 效果（投影 / 高斯模糊）验收（第八十九批，2026-12-02）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.effects.mts` 45 项 PASS（两条效果的默认值、颜色转 rgba 与非法回退、滤镜串按设备比例缩放、半径 0 不产出滤镜、SVG `<filter>` 里 `feDropShadow` / `feGaussianBlur` 的偏移与 stdDeviation、同类替换 + 不同类叠加 + 上限两条、批量跳过不存在 id、`collectEffects` 统计、清除后字段删除、导出 SVG 只多一层 `<g filter>` 而路径 `d` 不变、`.vex` 往返保留效果），全部 55 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch89.mjs`）：画红蓝两块矩形并框选红色块后，顶栏出现「效果」菜单（投影… / 高斯模糊… / 应用上次效果 / 清除效果），首次「应用上次效果」禁用；打开「投影…」弹窗标题为「效果」、两个标签、默认位移 6/6 模糊 4，把水平偏移改成 40 后确定，弹窗关闭并提示「已应用投影 40/6 模糊 4 #000000 45%，1 个对象」，画布像素哈希随之变化（`-1751969284:42426 → …`）且投影可见；`Ctrl+Z` 画布精确回到原样、`Ctrl+Shift+Z` 恢复；再次打开弹窗回填 40，Esc 可关；再叠加「高斯模糊 半径 6」后画布再次变化且边缘变软，「应用上次效果」显示「高斯模糊 半径 6」，「清除效果」提示「已清除 1 个对象的效果」且画布回到原样；1200 宽下弹窗 460×361 完整在窗口内、正文 0 横向溢出；无运行时异常。截图 `docs/shots/b89-menu.png`、`b89-dialog.png`、`b89-shadow.png`、`b89-blur.png`、`b89-1200.png`、`b89-final.png`。
 - 选择 > 相同 / 反向验收（第八十八批，2026-12-02）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.selectsame.mts` 35 项 PASS（填充 / 填色和描边 / 描边颜色 / 描边粗细 / 不透明度 / 混合模式 / 字体系列 / 字号 / 图形样式 / 符号实例十个条件的命中集、组内叶子参与比较且组本身不命中、隐藏与锁定对象被跳过、扫描计数、参考组与多参考、空选区与不存在 id 的边界、反选按根层整组计算），全部 54 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch88.mjs`）：画三块矩形（两块 `#D94F3D`、一块 `#3D7BD9`）并框选第一块后，顶栏出现「选择」菜单，四项「全部 / 取消选择 / 反向 / 相同」齐全，相同子菜单 10 项顺序与 Illustrator 一致；点「填充颜色」后选中 2 块并提示「已选中 2 个相同对象」；再点「反向」剩 1 块；`Ctrl+Shift+A` 取消到 0、`Ctrl+A` 回到 3；1200 宽下主菜单与子菜单都在窗口内（右侧 474 / 681，视口 1200）且无横向溢出；无运行时异常。截图 `docs/shots/b88-menu.png`、`b88-same.png`、`b88-inverse.png`、`b88-1200.png`、`b88-final.png`。
 - 重新着色图稿验收（第八十七批，2026-12-02）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.recolor.mts` 69 项 PASS（hex 解析与非法回退出、HSV 往返、和谐规则锚点与吸附、逐色覆盖优先于整体调整、渐变逐色标换色并保留 offset/alpha/midpoint 且同步 `color`、改色解除色板链接、图案填充跳过、组内递归命中、空选区计数 0），全部 53 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch87.mjs`）：画三块红 / 蓝 / 绿矩形并框选后，编辑菜单出现「重新着色图稿…」；弹窗标题正确、色轮 236×236、颜色清单 3 色各带使用次数、和谐规则 7 个（不对齐 / 互补 / 分割互补 / 三角 / 四角 / 邻近 / 单色）、无横向溢出且完整落在窗口内；色相 +120 后三色全变；点「三角」后只有它高亮且色值仍为 6 位十六进制；在色轮上拖动把选中色改成 `#3DD94F`，「设为基色」可用；点「重新着色」后提示「重新着色：3 处填充 / 描边、0 个渐变色标」，图层里逐个读回填充为 `#3AB848 / #1CD932 / #3DD94F`，`Ctrl+Z` 三个颜色精确回到 `#D94F3D / #3D7BD9 / #4FB84F`，`Ctrl+Shift+Z` 回到改后色；1200 宽下弹窗 720px、0 横向溢出；Esc 关窗后焦点回到菜单按钮；无运行时异常。截图 `docs/shots/b87-dialog.png`、`b87-wheel.png`、`b87-applied.png`、`b87-1200.png`、`b87-final.png`。
 - 段落七种对齐与字符字偶距验收（第八十六批，2026-12-01）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.paralign.mts` 45 项 PASS（七种对齐判定、justify 前 n-1 行拉伸到 innerW 且末行 extra=0、justifyRight 末行右缘贴边、justifyAll 每行拉满、两端不改变行数与文本框、单点文字退化到最后一行对齐、字对只按出现的字对收、`AV=-10` 使行宽 32.64→22.64、SVG 命中字对输出逐字 `<tspan dx>` 而左对齐不写 letter-spacing、`.vex` 往返保留七种对齐与 kerning、PDF 21 KB 无排版警告），全部 52 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch86.mjs`）：文字工具拖出区域文字并写入 81 字，字符面板「段落」行 7 个图标按钮标题与 Illustrator 七种一致、默认左对齐亮；点第 4 项后仅它亮，画布上除末行外每行都摊满文本框；点第 7 项末行也被拉满（`b86-justifyall.png` 可见 “u t t h e l a s t o n e .” 铺满）；「字偶距」默认字对 AV、未设置时「清除」禁用且按钮高 26px 不换行，写 -12 后回显 -12 且「清除」可用，换到 Te 数值回 0，清除后归零并重新禁用；文字菜单同样列出七种对齐；1200 宽下段落行与字偶距行 0 横向溢出；无运行时异常。截图 `docs/shots/b86-panel.png`、`b86-justify.png`、`b86-justifyall.png`、`b86-kern.png`、`b86-1200.png`、`b86-final.png`。

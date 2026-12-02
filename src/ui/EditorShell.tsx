@@ -18,6 +18,7 @@ import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, si
 import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
+import { applyEffects, clearEffects, collectEffects, describeEffect, type NodeEffect } from "../core/effects";
 import { BOARD_PRESETS, applyBoardPreset, duplicateArtboard, fitBoardToContent, moveArtboard, type DuplicateBoardResult } from "../core/artboards";
 import { allLayerFlag, layerDisplayOrder, nextLayerFlagValue, selectLayerIds } from "../core/layerSelection";
 import { EMPTY_LAYER_FILTER, filterLayerTree, isLayerFilterActive, type LayerFilter } from "../core/layerFilter";
@@ -92,6 +93,7 @@ import BoardPresetDialog from "./BoardPresetDialog";
 import DocumentDialog from "./DocumentDialog";
 import PathGridDialog from "./PathGridDialog";
 import RecolorDialog from "./RecolorDialog";
+import EffectDialog from "./EffectDialog";
 import SwatchesDialog from "./SwatchesDialog";
 import GraphicStylesPanel from "./GraphicStylesPanel";
 import SymbolsPanel from "./SymbolsPanel";
@@ -405,6 +407,8 @@ export default function EditorShell(props: Props) {
   const [docSettingsOpen, setDocSettingsOpen] = useState(false);
   const [gridSplitOpen, setGridSplitOpen] = useState(false);
   const [recolorOpen, setRecolorOpen] = useState(false);
+  const [effectOpen, setEffectOpen] = useState<NodeEffect["kind"] | null>(null);
+  const [lastEffect, setLastEffect] = useState<NodeEffect | null>(null);
   const [swatchesOpen, setSwatchesOpen] = useState(false);
   const [tracePath, setTracePath] = useState<string | null>(props.pendingTrace);
   const [fileName, setFileName] = useState<string | null>(props.initialPath);
@@ -1175,6 +1179,30 @@ export default function EditorShell(props: Props) {
     }
     return res;
   }, [safeSelected, say, store]);
+  const effectsInSel = useMemo(() => collectEffects(doc, safeSelected), [doc, safeSelected, store.version]);
+
+  const applyEffectSel = useCallback((fx: NodeEffect) => {
+    let applied = 0;
+    store.commit((d) => {
+      applied = applyEffects(d, safeSelected, [fx]).applied;
+    });
+    setLastEffect(fx);
+    say(`已应用${describeEffect(fx)}，${applied} 个对象`);
+  }, [safeSelected, say, store, setLastEffect]);
+
+  const applyLastEffect = useCallback(() => {
+    if (lastEffect) applyEffectSel(lastEffect);
+  }, [lastEffect, applyEffectSel]);
+
+  const clearEffectSel = useCallback(() => {
+    if (!effectsInSel.nodes) return;
+    let n = 0;
+    store.commit((d) => {
+      n = clearEffects(d, safeSelected);
+    });
+    say(`已清除 ${n} 个对象的效果`);
+  }, [effectsInSel.nodes, safeSelected, say, store]);
+
   const cleanUpSel = useCallback(() => {
     let res: CleanUpResult = { stray: 0, unpainted: 0, emptyText: 0, removed: [], removedIds: [] };
     store.commit((d) => {
@@ -1948,6 +1976,20 @@ export default function EditorShell(props: Props) {
       ],
     },
     {
+      label: "效果",
+      items: [
+        { label: "投影…", run: () => setEffectOpen("dropShadow"), disabled: !safeSelected.length },
+        { label: "高斯模糊…", run: () => setEffectOpen("blur"), disabled: !safeSelected.length },
+        { label: "", sep: true },
+        {
+          label: lastEffect ? `应用上次效果：${describeEffect(lastEffect)}` : "应用上次效果",
+          run: applyLastEffect,
+          disabled: !safeSelected.length || !lastEffect,
+        },
+        { label: "清除效果", run: clearEffectSel, disabled: !effectsInSel.nodes },
+      ],
+    },
+    {
       label: zh.menu.view,
       items: [
         { label: "放大", key: "Ctrl +", run: () => zoomBy(1.2) },
@@ -2533,6 +2575,15 @@ export default function EditorShell(props: Props) {
           ids={safeSelected}
           onApply={applyRecolorSel}
           onClose={() => setRecolorOpen(false)}
+        />
+      )}
+      {effectOpen && (
+        <EffectDialog
+          kind={effectOpen}
+          initial={effectsInSel.first}
+          count={safeSelected.length}
+          onApply={applyEffectSel}
+          onClose={() => setEffectOpen(null)}
         />
       )}
       {gridSplitOpen && (
