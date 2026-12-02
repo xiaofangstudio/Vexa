@@ -17,6 +17,7 @@ import {
 import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, simplifyPathNode, type CleanUpResult } from "../core/pathClean";
 import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { applyRecolor, type RecolorResult } from "../core/recolor";
+import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
 import { BOARD_PRESETS, applyBoardPreset, duplicateArtboard, fitBoardToContent, moveArtboard, type DuplicateBoardResult } from "../core/artboards";
 import { allLayerFlag, layerDisplayOrder, nextLayerFlagValue, selectLayerIds } from "../core/layerSelection";
 import { EMPTY_LAYER_FILTER, filterLayerTree, isLayerFilterActive, type LayerFilter } from "../core/layerFilter";
@@ -1143,6 +1144,24 @@ export default function EditorShell(props: Props) {
     return null;
   }, [doc, safeSelected, say, store, setSelected]);
 
+  const deselectAll = useCallback(() => setSelected([]), [setSelected]);
+
+  const selectSameSel = useCallback((key: SameKey) => {
+    const res = selectSame(doc, safeSelected, key);
+    if (!res.ids.length) {
+      say(`没有可比较的${SAME_LABELS.find(([k]) => k === key)?.[1] ?? "属性"}，或没有其他相同对象`);
+      return;
+    }
+    setSelected(res.ids);
+    say(`已选中 ${res.ids.length} 个相同对象`);
+  }, [doc, safeSelected, say, setSelected]);
+
+  const invertSel = useCallback(() => {
+    const next = invertSelection(doc, safeSelected);
+    setSelected(next);
+    say(next.length ? `已反向选择 ${next.length} 个对象` : "反向选择：没有其他对象");
+  }, [doc, safeSelected, say, setSelected]);
+
   const applyRecolorSel = useCallback((map: Record<string, string>): RecolorResult => {
     const ids = safeSelected;
     let res: RecolorResult = { paints: 0, stops: 0 };
@@ -1650,7 +1669,12 @@ export default function EditorShell(props: Props) {
           return;
         }
         if (k === "e") { e.preventDefault(); a.export(); return; }
-        if (k === "a") { e.preventDefault(); a.selectAll(); return; }
+        if (k === "a") {
+          e.preventDefault();
+          if (e.shiftKey) setSelected([]);
+          else a.selectAll();
+          return;
+        }
         if (k === "d") { e.preventDefault(); a.dup(); return; }
         if (k === "b") { e.preventDefault(); if (e.altKey) a.bold(); else a.pasteBack(); return; }
         if (k === "i") { e.preventDefault(); a.italic(); return; }
@@ -1873,6 +1897,24 @@ export default function EditorShell(props: Props) {
         { label: "显示全部", key: "Ctrl+Alt+3", run: showAll },
         { label: "", sep: true },
         { label: "描摹选中位图", run: () => setTracePath(""), disabled: !safeSelected.some((id) => doc.nodes[id]?.kind === "image") },
+      ],
+    },
+    {
+      label: "选择",
+      items: [
+        { label: "全部", key: "Ctrl+A", run: () => setSelected(doc.root.slice()) },
+        { label: "取消选择", key: "Ctrl+Shift+A", run: deselectAll, disabled: !safeSelected.length },
+        { label: "反向", run: invertSel, disabled: !doc.root.length },
+        { label: "", sep: true },
+        {
+          label: "相同",
+          disabled: !safeSelected.length,
+          children: SAME_LABELS.map(([k, label]) => ({
+            label,
+            run: () => selectSameSel(k),
+            disabled: !safeSelected.length,
+          })),
+        },
       ],
     },
     {

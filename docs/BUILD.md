@@ -150,14 +150,15 @@ node mcp/smoke.mjs                 # MCP 端到端冒烟
 
 ## 发布构建
 
-- 版本：`0.1.0`（第八十七批：重新着色图稿 Recolor Artwork）
+- 版本：`0.1.0`（第八十八批：选择 > 相同 / 反向）
 - 文件：`release\Vexa.exe`
-- 大小：`7,860,736 B`
-- SHA256：`06FAD224D2C3AFCFEFCCE3EF3DFC099E8DC062607713D0E6BDE71AD02A2CF301`
-- 构建时间：`2026-12-02 07:33`
+- 大小：`7,863,808 B`
+- SHA256：`4095BA7CF1C457437802BD311784AE5D91F64DD7C7E60821CCD82A74C5455279`
+- 构建时间：`2026-12-02 13:18`
 - 命令：`npm run tauri:build`（内含 `tsc --noEmit && vite build`）→ 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
 - 安装包：`src-tauri\target\release\bundle\nsis\Vexa_0.1.0_x64-setup.exe`
-- 前端产物：`dist/assets/index-*.js` 732 kB 级；`dist/assets/index-*.css` 87 kB 级
+- 前端产物：`dist/assets/index-*.js` 735 kB 级；`dist/assets/index-*.css` 87 kB 级
+- 选择 > 相同 / 反向验收（第八十八批，2026-12-02）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.selectsame.mts` 35 项 PASS（填充 / 填色和描边 / 描边颜色 / 描边粗细 / 不透明度 / 混合模式 / 字体系列 / 字号 / 图形样式 / 符号实例十个条件的命中集、组内叶子参与比较且组本身不命中、隐藏与锁定对象被跳过、扫描计数、参考组与多参考、空选区与不存在 id 的边界、反选按根层整组计算），全部 54 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch88.mjs`）：画三块矩形（两块 `#D94F3D`、一块 `#3D7BD9`）并框选第一块后，顶栏出现「选择」菜单，四项「全部 / 取消选择 / 反向 / 相同」齐全，相同子菜单 10 项顺序与 Illustrator 一致；点「填充颜色」后选中 2 块并提示「已选中 2 个相同对象」；再点「反向」剩 1 块；`Ctrl+Shift+A` 取消到 0、`Ctrl+A` 回到 3；1200 宽下主菜单与子菜单都在窗口内（右侧 474 / 681，视口 1200）且无横向溢出；无运行时异常。截图 `docs/shots/b88-menu.png`、`b88-same.png`、`b88-inverse.png`、`b88-1200.png`、`b88-final.png`。
 - 重新着色图稿验收（第八十七批，2026-12-02）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.recolor.mts` 69 项 PASS（hex 解析与非法回退出、HSV 往返、和谐规则锚点与吸附、逐色覆盖优先于整体调整、渐变逐色标换色并保留 offset/alpha/midpoint 且同步 `color`、改色解除色板链接、图案填充跳过、组内递归命中、空选区计数 0），全部 53 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch87.mjs`）：画三块红 / 蓝 / 绿矩形并框选后，编辑菜单出现「重新着色图稿…」；弹窗标题正确、色轮 236×236、颜色清单 3 色各带使用次数、和谐规则 7 个（不对齐 / 互补 / 分割互补 / 三角 / 四角 / 邻近 / 单色）、无横向溢出且完整落在窗口内；色相 +120 后三色全变；点「三角」后只有它高亮且色值仍为 6 位十六进制；在色轮上拖动把选中色改成 `#3DD94F`，「设为基色」可用；点「重新着色」后提示「重新着色：3 处填充 / 描边、0 个渐变色标」，图层里逐个读回填充为 `#3AB848 / #1CD932 / #3DD94F`，`Ctrl+Z` 三个颜色精确回到 `#D94F3D / #3D7BD9 / #4FB84F`，`Ctrl+Shift+Z` 回到改后色；1200 宽下弹窗 720px、0 横向溢出；Esc 关窗后焦点回到菜单按钮；无运行时异常。截图 `docs/shots/b87-dialog.png`、`b87-wheel.png`、`b87-applied.png`、`b87-1200.png`、`b87-final.png`。
 - 段落七种对齐与字符字偶距验收（第八十六批，2026-12-01）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.paralign.mts` 45 项 PASS（七种对齐判定、justify 前 n-1 行拉伸到 innerW 且末行 extra=0、justifyRight 末行右缘贴边、justifyAll 每行拉满、两端不改变行数与文本框、单点文字退化到最后一行对齐、字对只按出现的字对收、`AV=-10` 使行宽 32.64→22.64、SVG 命中字对输出逐字 `<tspan dx>` 而左对齐不写 letter-spacing、`.vex` 往返保留七种对齐与 kerning、PDF 21 KB 无排版警告），全部 52 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch86.mjs`）：文字工具拖出区域文字并写入 81 字，字符面板「段落」行 7 个图标按钮标题与 Illustrator 七种一致、默认左对齐亮；点第 4 项后仅它亮，画布上除末行外每行都摊满文本框；点第 7 项末行也被拉满（`b86-justifyall.png` 可见 “u t t h e l a s t o n e .” 铺满）；「字偶距」默认字对 AV、未设置时「清除」禁用且按钮高 26px 不换行，写 -12 后回显 -12 且「清除」可用，换到 Te 数值回 0，清除后归零并重新禁用；文字菜单同样列出七种对齐；1200 宽下段落行与字偶距行 0 横向溢出；无运行时异常。截图 `docs/shots/b86-panel.png`、`b86-justify.png`、`b86-justifyall.png`、`b86-kern.png`、`b86-1200.png`、`b86-final.png`。
 - 分割为网格与下方对象分割验收（第八十五批，2026-12-01）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.pathgrid.mts` 39 项 PASS（2×2 / 3×2 加间距 / 1×1 尺寸、格宽格高与列行起点、保留原路径只清填色、间距过大报错且不动原图、锁定路径跳过、下方切割生成「相交 / 其余」两块且相交块等于刀的范围、不相交不切、刀上方对象不受影响），全部 51 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch85.mjs`）：两个叠放矩形执行「下方对象分割」提示“切开 1 条路径，生成 2 块”、对象数 2→3；「分割为网格…」弹出标题“分割为网格”的弹窗，行/列/间距/保留原路径四个控件齐全、默认 2×2；填 0 行提交被拦下并显示“行数需为 1–200 的整数”、弹窗不关闭；改 3 行 3 列间距 6 后提示“已分割为网格：新建 9 块”、对象数 4→12、弹窗关闭；1200 宽下弹窗与面板 0 横向溢出；无运行时异常。截图 `docs/shots/b85-divide.png`、`b85-dialog.png`、`b85-grid.png`、`b85-1200.png`、`b85-final.png`。
