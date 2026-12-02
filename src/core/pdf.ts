@@ -5,6 +5,7 @@ import { AREA_INSET, nodeBox, pathTextLayout, textBox, textDecorationLines, text
 import { gradLine, radialGeom, renderGradStops, stopAlpha, strokePaint, strokeSolidColor } from "./paint";
 import { lastLineAlign, type Artboard, type GradStop, type Node, type Paint, type PathNode, type Stroke, type TextNode, type VexaDoc } from "./types";
 import { widthOutline } from "./width";
+import { warpedGeometry } from "./effects";
 import { strokeAlignLoops } from "./strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "./strokeFit";
 import { brushById, brushPattern, brushStamps, calligraphyStamps } from "./brushes";
@@ -555,7 +556,7 @@ class PdfBuilder {
     const alpha = inheritedAlpha * (node.opacity ?? 1);
     const blend = node.blend ?? inheritedBlend;
     if (node.kind === "path") {
-      this.drawPath(c, node, alpha, blend, noBrush);
+      this.drawPath(c, warpedGeometry(node) as PathNode, alpha, blend, noBrush);
       return;
     }
     if (node.kind === "text") {

@@ -2,7 +2,9 @@
  * 效果（Effect）：Illustrator「效果」菜单里非破坏性的外观效果。
  * 数据挂到节点上，画布、SVG 都按同一份参数渲染；原路径与填充描边不被改写。
  */
-import type { Node, VexaDoc } from "./types";
+import type { Node, PathNode, VexaDoc } from "./types";
+import { WARP_LABELS, warpNodeGeometry, type WarpOptions, type WarpStyle } from "./warp";
+import { defaultWarp } from "./warp";
 
 export interface DropShadowEffect {
   kind: "dropShadow";
@@ -24,11 +26,24 @@ export interface BlurEffect {
   radius: number;
 }
 
-export type NodeEffect = DropShadowEffect | BlurEffect;
+/** 效果 > 变形：非破坏的封套变形，参数挂在对象上，随时可改、可清除。 */
+export interface WarpEffect {
+  kind: "warp";
+  style: WarpStyle;
+  /** 弯曲 -100..100 */
+  bend: number;
+  /** 水平扭曲 -100..100 */
+  distH: number;
+  /** 垂直扭曲 -100..100 */
+  distV: number;
+}
+
+export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect;
 
 export const EFFECT_LABELS: [NodeEffect["kind"], string][] = [
   ["dropShadow", "投影"],
   ["blur", "高斯模糊"],
+  ["warp", "变形"],
 ];
 
 /** 一个节点最多挂两条效果，与外观栈上限一致。 */
@@ -43,7 +58,32 @@ export function defaultBlur(): BlurEffect {
 }
 
 export function defaultEffect(kind: NodeEffect["kind"]): NodeEffect {
-  return kind === "blur" ? defaultBlur() : defaultDropShadow();
+  if (kind === "blur") return defaultBlur();
+  if (kind === "warp") return defaultWarpEffect();
+  return defaultDropShadow();
+}
+
+/** 效果 > 变形的默认值：弧形 50%，与 Illustrator 弹窗一致。 */
+export function defaultWarpEffect(): WarpEffect {
+  const o = defaultWarp();
+  return { kind: "warp", style: o.style, bend: o.bend, distH: o.distH, distV: o.distV };
+}
+
+export function isWarpEffect(fx: NodeEffect): fx is WarpEffect {
+  return fx.kind === "warp";
+}
+
+/** 取节点上的变形效果（最多一条）。 */
+export function warpEffectOf(node: { effects?: NodeEffect[] }): WarpEffect | null {
+  return (node.effects ?? []).find(isWarpEffect) ?? null;
+}
+
+/** 画布 / 导出共用的几何：有变形效果就返回折好的副本，否则原节点。 */
+export function warpedGeometry<T extends Node>(node: T): T {
+  if (node.kind !== "path") return node;
+  const fx = warpEffectOf(node);
+  if (!fx) return node;
+  return warpNodeGeometry(node as unknown as PathNode, fx as unknown as WarpOptions) as unknown as T;
 }
 
 export function effectsOf(node: { effects?: NodeEffect[] }): NodeEffect[] {
@@ -79,6 +119,7 @@ export function effectCss(list: NodeEffect[], scale = 1): string {
   const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
   const parts: string[] = [];
   for (const fx of list) {
+    if (fx.kind === "warp") continue; // 变形改几何，不走滤镜
     if (fx.kind === "blur") {
       const r = clampNum(fx.radius, 0, 400, 4);
       if (r > 0) parts.push(`blur(${round(r * s)}px)`);
@@ -98,6 +139,7 @@ export function svgFilterMarkup(id: string, list: NodeEffect[]): string {
   const pad = 100;
   let body = "";
   for (const fx of list) {
+    if (fx.kind === "warp") continue; // 几何变形，不是滤镜
     if (fx.kind === "blur") {
       const r = clampNum(fx.radius, 0, 400, 4);
       if (r <= 0) continue;
@@ -120,6 +162,10 @@ function normHex(hex: string): string {
 
 /** 一项效果的简短说明，用在菜单与提示里。 */
 export function describeEffect(fx: NodeEffect): string {
+  if (fx.kind === "warp") {
+    const name = WARP_LABELS.find(([s]) => s === fx.style)?.[1] ?? fx.style;
+    return `变形 ${name} 弯曲 ${round(fx.bend)}${fx.distH ? ` 水平 ${round(fx.distH)}` : ""}${fx.distV ? ` 垂直 ${round(fx.distV)}` : ""}`;
+  }
   if (fx.kind === "blur") return `高斯模糊 半径 ${round(fx.radius)}`;
   return `投影 ${round(fx.dx)}/${round(fx.dy)} 模糊 ${round(fx.blur)} ${normHex(fx.color).toUpperCase()} ${Math.round(clampNum(fx.opacity, 0, 1, 0.45) * 100)}%`;
 }

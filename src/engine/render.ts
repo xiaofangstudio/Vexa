@@ -6,7 +6,7 @@ import { widthHandles, widthOutline, widthPreview } from "../core/width";
 import { strokeAlignLoops } from "../core/strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
-import { effectCss } from "../core/effects";
+import { effectCss, warpedGeometry } from "../core/effects";
 import { outlineLayers, pixelBufferRect, pixelBufferSize, pixelGridOn, trimPolicy } from "../core/viewmode";
 import { groupBox } from "./pick";
 import { handleLayout } from "./handles";
@@ -685,6 +685,8 @@ function drawNode(
   forceOutline = false,
 ): void {
   if (!node.visible) return;
+  // 效果 > 变形：非破坏，画的时候才把几何折一次，原锚点不动
+  node = warpedGeometry(node) as Node;
   if (view && size && !nodeVisible(doc, node, view, size.w, size.h, hideOutside)) return;
   const ol = forceOutline || outlineMode || outlineIdSet.has(node.id);
   if (ol) {

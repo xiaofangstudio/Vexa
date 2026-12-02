@@ -5,7 +5,7 @@ import { widthOutline } from "./width";
 import { strokeAlignLoops } from "./strokeAlign";
 import { ARROW_MARKER_SPAN, fitStrokeDash } from "./strokeFit";
 import { brushById, brushPattern, brushStamps, calligraphyStamps } from "./brushes";
-import { svgFilterMarkup } from "./effects";
+import { svgFilterMarkup, warpedGeometry } from "./effects";
 import {
   lastLineAlign,
   noPaint,
@@ -239,6 +239,8 @@ function nodeSVG(doc: VexaDoc, node: Node, indent: string, defs: string[], seq: 
 
 function nodeBodySVG(doc: VexaDoc, node: Node, indent: string, defs: string[], seq: { n: number }, noBrush = false): string {
   if (!node.visible) return "";
+  // 效果 > 变形：导出时按同一份参数折几何，屏幕与文件一致（原路径不被改写）
+  node = warpedGeometry(node) as Node;
   const op = node.opacity < 1 ? ` opacity="${round(node.opacity)}"` : "";
   const blend = node.blend && node.blend !== "normal" ? ` style="mix-blend-mode:${node.blend}"` : "";
   if (node.kind === "path") {

@@ -291,6 +291,13 @@ function warpAnchor(a: Anchor, box: Box, opt: WarpOptions): Anchor {
   };
 }
 
+/** 非破坏变形：按节点自身包围盒把子路径折成变形后的样子，原节点不动（效果 > 变形用）。 */
+export function warpNodeGeometry(node: PathNode, opt: WarpOptions): PathNode {
+  const box = nodeBox(node);
+  if (!box || isIdentityWarp(opt)) return node;
+  return { ...node, subpaths: node.subpaths.map((sp) => warpSubpath(sp, box, opt)) };
+}
+
 /** 用选区整体的包围盒做一次变形，写入选中路径的锚点与手柄。 */
 export function warpSelection(doc: VexaDoc, ids: string[], opt: WarpOptions): WarpResult {
   const paths: PathNode[] = [];

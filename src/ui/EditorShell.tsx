@@ -18,7 +18,7 @@ import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, si
 import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
-import { applyEffects, clearEffects, collectEffects, describeEffect, type NodeEffect } from "../core/effects";
+import { applyEffects, clearEffects, collectEffects, describeEffect, warpEffectOf, type NodeEffect } from "../core/effects";
 import { warpSelection, type WarpOptions } from "../core/warp";
 import { BOARD_PRESETS, applyBoardPreset, duplicateArtboard, fitBoardToContent, moveArtboard, type DuplicateBoardResult } from "../core/artboards";
 import { allLayerFlag, layerDisplayOrder, nextLayerFlagValue, selectLayerIds } from "../core/layerSelection";
@@ -96,6 +96,7 @@ import PathGridDialog from "./PathGridDialog";
 import RecolorDialog from "./RecolorDialog";
 import EffectDialog from "./EffectDialog";
 import WarpDialog from "./WarpDialog";
+import WarpEffectDialog from "./WarpEffectDialog";
 import SwatchesDialog from "./SwatchesDialog";
 import GraphicStylesPanel from "./GraphicStylesPanel";
 import SymbolsPanel from "./SymbolsPanel";
@@ -421,6 +422,8 @@ export default function EditorShell(props: Props) {
   const [effectOpen, setEffectOpen] = useState<NodeEffect["kind"] | null>(null);
   const [lastEffect, setLastEffect] = useState<NodeEffect | null>(null);
   const [warpOpen, setWarpOpen] = useState(false);
+  /** 效果 > 变形（非破坏）弹窗 */
+  const [warpEffectOpen, setWarpEffectOpen] = useState(false);
   const [swatchesOpen, setSwatchesOpen] = useState(false);
   const [tracePath, setTracePath] = useState<string | null>(props.pendingTrace);
   const [fileName, setFileName] = useState<string | null>(props.initialPath);
@@ -1192,6 +1195,12 @@ export default function EditorShell(props: Props) {
     return res;
   }, [safeSelected, say, store]);
   const effectsInSel = useMemo(() => collectEffects(doc, safeSelected), [doc, safeSelected, store.version]);
+  /** 单对象已有变形效果时回填弹窗；多选默认弧形 50 */
+  const warpInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? warpEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
 
   const applyEffectSel = useCallback((fx: NodeEffect) => {
     let applied = 0;
@@ -2035,6 +2044,7 @@ export default function EditorShell(props: Props) {
       items: [
         { label: "投影…", run: () => setEffectOpen("dropShadow"), disabled: !safeSelected.length },
         { label: "高斯模糊…", run: () => setEffectOpen("blur"), disabled: !safeSelected.length },
+        { label: "变形…", run: () => setWarpEffectOpen(true), disabled: !safeSelected.length },
         { label: "", sep: true },
         {
           label: lastEffect ? `应用上次效果：${describeEffect(lastEffect)}` : "应用上次效果",
@@ -2669,6 +2679,14 @@ export default function EditorShell(props: Props) {
           count={safeSelected.length}
           onApply={applyWarpSel}
           onClose={() => setWarpOpen(false)}
+        />
+      )}
+      {warpEffectOpen && (
+        <WarpEffectDialog
+          count={Math.max(1, effectsInSel.nodes || safeSelected.length)}
+          initial={warpInitial}
+          onApply={(fx) => applyEffectSel(fx)}
+          onClose={() => setWarpEffectOpen(false)}
         />
       )}
       {gridSplitOpen && (
