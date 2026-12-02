@@ -7,6 +7,7 @@ import { strokeAlignLoops } from "../core/strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
 import { effectCss } from "../core/effects";
+import { outlineLayers, pixelBufferRect, pixelBufferSize, trimPolicy } from "../core/viewmode";
 import { groupBox } from "./pick";
 import { handleLayout } from "./handles";
 import type { Anchor, AnchorRef, Node, PathNode, PatternDef, Pt, VexaDoc } from "../core/types";
@@ -73,6 +74,12 @@ export interface RenderState {
   transparentGrid?: boolean;
   /** 轮廓模式：只画几何线，不画填充/描边/效果/图像（默认关） */
   outline?: boolean;
+  /** 单层轮廓：这些图层（顶层节点 id）只画几何线，其余照常预览 */
+  outlineIds?: string[];
+  /** 像素预览：先按 1 文档像素出图，再最近邻放大（默认关） */
+  pixel?: boolean;
+  /** 修剪视图：只留画板内成品，粘贴板点阵与画板名不画（默认关） */
+  trim?: boolean;
   /** 预览边界：选框按含描边/投影的边界绘制（默认关） */
   previewBounds?: boolean;
 }
@@ -112,13 +119,13 @@ function css(name: string, fallback: string): string {
   return v || fallback;
 }
 
-function drawPasteboard(ctx: CanvasRenderingContext2D, w: number, h: number, view: View): void {
+function drawPasteboard(ctx: CanvasRenderingContext2D, w: number, h: number, view: View, dots = true): void {
   ctx.fillStyle = css("--canvas-bg", "#ececf0");
   ctx.fillRect(0, 0, w, h);
   // 点阵跟着画布走，缩放到 40% 以下就隐去，避免糊成一片
   const step = 24;
   const dot = css("--mat-dot", "rgba(24,24,32,0.12)");
-  if (view.zoom > 0.4) {
+  if (dots && view.zoom > 0.4) {
     ctx.fillStyle = dot;
     const ox = ((view.panX % step) + step) % step;
     const oy = ((view.panY % step) + step) % step;
@@ -205,14 +212,16 @@ function nodeVisible(
   return screenIntersects(b, view, w, h, pad + 8);
 }
 
-function drawBoards(ctx: CanvasRenderingContext2D, doc: VexaDoc, view: View, activeBoardId?: string, transparentGrid = false): void {
+function drawBoards(ctx: CanvasRenderingContext2D, doc: VexaDoc, view: View, activeBoardId?: string, transparentGrid = false, trim = false): void {
   const paper = css("--paper", "#fff");
   const accent = css("--accent", "#0f76d6");
   for (const b of doc.artboards) {
     ctx.save();
-    ctx.shadowColor = "rgba(20,20,30,0.10)";
-    ctx.shadowBlur = 18 / view.zoom;
-    ctx.shadowOffsetY = 6 / view.zoom;
+    if (!trim) {
+      ctx.shadowColor = "rgba(20,20,30,0.10)";
+      ctx.shadowBlur = 18 / view.zoom;
+      ctx.shadowOffsetY = 6 / view.zoom;
+    }
     if (transparentGrid) {
       // 透明网格：屏幕尺度上的 8px 棋盘格，随缩放保持大小恒定。
       const cell = 8 / view.zoom;
@@ -236,6 +245,13 @@ function drawBoards(ctx: CanvasRenderingContext2D, doc: VexaDoc, view: View, act
       ctx.fillRect(b.x, b.y, b.w, b.h);
     }
     ctx.restore();
+    if (trim) {
+      // 修剪视图只留一圈极淡的纸边，提示画板到哪里为止，不抢戏
+      ctx.strokeStyle = "rgba(20,20,30,0.10)";
+      ctx.lineWidth = 1 / view.zoom;
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+      continue;
+    }
     const active = b.id === activeBoardId;
     ctx.strokeStyle = active ? accent : "rgba(20,20,30,0.10)";
     ctx.lineWidth = (active ? 1.4 : 1) / view.zoom;
@@ -243,9 +259,9 @@ function drawBoards(ctx: CanvasRenderingContext2D, doc: VexaDoc, view: View, act
   }
 }
 
-function backgroundKey(doc: VexaDoc, view: View, size: { w: number; h: number }, dpr: number, showGrid: boolean, activeBoardId?: string, transparentGrid = false): string {
+function backgroundKey(doc: VexaDoc, view: View, size: { w: number; h: number }, dpr: number, showGrid: boolean, activeBoardId?: string, transparentGrid = false, trim = false): string {
   const boards = doc.artboards.map((b) => `${b.id},${b.x},${b.y},${b.w},${b.h},${b.bg ?? ""}`).join(";");
-  return `${size.w}x${size.h}@${dpr}|${view.zoom}|${view.panX}|${view.panY}|${showGrid ? 1 : 0}|${activeBoardId ?? ""}|${transparentGrid ? 1 : 0}|${document.documentElement.dataset.theme ?? ""}|${boards}`;
+  return `${size.w}x${size.h}@${dpr}|${view.zoom}|${view.panX}|${view.panY}|${showGrid ? 1 : 0}|${activeBoardId ?? ""}|${transparentGrid ? 1 : 0}|${trim ? 1 : 0}|${document.documentElement.dataset.theme ?? ""}|${boards}`;
 }
 
 /** 粘贴板点阵 + 画板纸面 + 网格只在视口/文档变化时重画，对象拖动时直接贴图。 */
@@ -258,27 +274,38 @@ function drawBackground(
   dpr: number,
 ): void {
   const showGrid = state.showGrid !== false;
+  const trim = state.trim === true;
+  const dots = !trim && trimPolicy().pasteboardDots;
+  /** 修剪视图：粘贴板整块收成纸白，像看打印成品一样，不再有灰色垫板和点阵 */
+  const paintMat = (target: CanvasRenderingContext2D) => {
+    if (trim) {
+      target.fillStyle = css("--paper", "#ffffff");
+      target.fillRect(0, 0, size.w, size.h);
+    } else {
+      drawPasteboard(target, size.w, size.h, view, dots);
+    }
+  };
   if (state.cacheBackground === false) {
-    drawPasteboard(ctx, size.w, size.h, view);
+    paintMat(ctx);
     ctx.save();
     ctx.translate(view.panX, view.panY);
     ctx.scale(view.zoom, view.zoom);
-    drawBoards(ctx, doc, view, state.activeBoardId, state.transparentGrid === true);
+    drawBoards(ctx, doc, view, state.activeBoardId, state.transparentGrid === true, trim);
     if (showGrid) drawBoardGrid(ctx, doc, view);
     ctx.restore();
     return;
   }
-  const key = backgroundKey(doc, view, size, dpr, showGrid, state.activeBoardId, state.transparentGrid === true);
+  const key = backgroundKey(doc, view, size, dpr, showGrid, state.activeBoardId, state.transparentGrid === true, trim);
   if (!bgCache || bgCache.key !== key) {
     const off = document.createElement("canvas");
     off.width = Math.max(1, Math.round(size.w * dpr));
     off.height = Math.max(1, Math.round(size.h * dpr));
     const octx = ctxFor(off, dpr);
-    drawPasteboard(octx, size.w, size.h, view);
+    paintMat(octx);
     octx.save();
     octx.translate(view.panX, view.panY);
     octx.scale(view.zoom, view.zoom);
-    drawBoards(octx, doc, view, state.activeBoardId, state.transparentGrid === true);
+    drawBoards(octx, doc, view, state.activeBoardId, state.transparentGrid === true, trim);
     if (showGrid) drawBoardGrid(octx, doc, view);
     octx.restore();
     bgCache = { key, canvas: off };
@@ -535,6 +562,10 @@ function drawAppearance(ctx: CanvasRenderingContext2D, doc: VexaDoc, node: PathN
 
 /** 轮廓模式（View > Outline）：只画几何线，不画填充、描边样式、效果、图片内容。 */
 let outlineMode = false;
+/** 单层轮廓：这些 id 的图层只画几何线，其他层照常预览。 */
+let outlineIdSet: Set<string> = new Set();
+/** 像素预览：整块画板按 1 文档像素出图，再最近邻放大。 */
+let pixelPreview = false;
 
 function drawOutline(ctx: CanvasRenderingContext2D, node: Node): void {
   ctx.save();
@@ -568,6 +599,18 @@ function drawOutline(ctx: CanvasRenderingContext2D, node: Node): void {
     ctx.stroke();
   }
   ctx.restore();
+}
+
+/** 像素预览离屏层：单张复用，尺寸变了才重建。 */
+let pixelBuf: HTMLCanvasElement | null = null;
+
+function acquirePixelBuf(w: number, h: number): HTMLCanvasElement {
+  if (!pixelBuf) pixelBuf = document.createElement("canvas");
+  if (pixelBuf.width !== w || pixelBuf.height !== h) {
+    pixelBuf.width = w;
+    pixelBuf.height = h;
+  }
+  return pixelBuf;
 }
 
 const fxLayers: HTMLCanvasElement[] = [];
@@ -637,14 +680,16 @@ function drawNode(
   hideOutside = false,
   noBrush = false,
   skipFx = false,
+  forceOutline = false,
 ): void {
   if (!node.visible) return;
   if (view && size && !nodeVisible(doc, node, view, size.w, size.h, hideOutside)) return;
-  if (outlineMode) {
+  const ol = forceOutline || outlineMode || outlineIdSet.has(node.id);
+  if (ol) {
     if (node.kind === "group") {
       for (const id of node.children) {
         const child = doc.nodes[id];
-        if (child) drawNode(ctx, doc, child, onImage, view, size, hideOutside, true);
+        if (child) drawNode(ctx, doc, child, onImage, view, size, hideOutside, true, false, true);
       }
       return;
     }
@@ -1147,6 +1192,9 @@ export function renderScene(
 ): void {
   const ctx = ctxFor(cv, dpr);
   outlineMode = state.outline === true;
+  outlineIdSet = new Set(outlineLayers(state.outlineIds ?? []));
+  pixelPreview = state.pixel === true;
+  const trim = state.trim === true;
   ctx.clearRect(0, 0, size.w, size.h);
   drawBackground(ctx, doc, view, state, size, dpr);
 
@@ -1155,26 +1203,58 @@ export function renderScene(
   ctx.save();
   ctx.translate(view.panX, view.panY);
   ctx.scale(view.zoom, view.zoom);
-  const hideOutside = state.hideOutsideBoards !== false && doc.artboards.length > 0;
-
-  // 画板外内容裁掉，避免对象跑到灰色粘贴板上仍显示
-  ctx.save();
-  if (hideOutside) {
-    ctx.beginPath();
-    for (const b of doc.artboards) ctx.rect(b.x, b.y, b.w, b.h);
-    ctx.clip();
-  }
+  const hideOutside = (state.hideOutsideBoards !== false || trim) && doc.artboards.length > 0;
 
   const onImage = () => {
     renderScene(cv, doc, view, state, dpr, size);
   };
   const cullView = state.cull === false ? undefined : view;
   const cullSize = state.cull === false ? undefined : size;
-  for (const id of doc.root) {
-    const n = doc.nodes[id];
-    if (n) drawNode(ctx, doc, n, onImage, cullView, cullSize, hideOutside);
+
+  // 像素预览：先把全部对象按 1 文档像素画进离屏层，再最近邻放大贴回来。
+  // 这样放大后看到的是真正的像素方块，缩小时也按成品分辨率抗锯齿。
+  const rect = pixelPreview ? pixelBufferRect(doc) : null;
+  const bufSize = rect ? pixelBufferSize(rect) : null;
+  let pixelDone = false;
+  if (rect && bufSize) {
+    const buf = acquirePixelBuf(bufSize.w, bufSize.h);
+    const bctx = buf.getContext("2d");
+    if (bctx) {
+      bctx.setTransform(1, 0, 0, 1, 0, 0);
+      bctx.clearRect(0, 0, bufSize.w, bufSize.h);
+      bctx.imageSmoothingEnabled = false;
+      bctx.setTransform(1, 0, 0, 1, -rect.x, -rect.y);
+      bctx.save();
+      bctx.beginPath();
+      for (const b of doc.artboards) bctx.rect(b.x, b.y, b.w, b.h);
+      bctx.clip();
+      for (const id of doc.root) {
+        const n = doc.nodes[id];
+        if (n) drawNode(bctx, doc, n, onImage, undefined, undefined, true);
+      }
+      bctx.restore();
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(buf, rect.x, rect.y, rect.w, rect.h);
+      ctx.restore();
+      pixelDone = true;
+    }
   }
-  ctx.restore();
+
+  if (!pixelDone) {
+    // 画板外内容裁掉，避免对象跑到灰色粘贴板上仍显示
+    ctx.save();
+    if (hideOutside) {
+      ctx.beginPath();
+      for (const b of doc.artboards) ctx.rect(b.x, b.y, b.w, b.h);
+      ctx.clip();
+    }
+    for (const id of doc.root) {
+      const n = doc.nodes[id];
+      if (n) drawNode(ctx, doc, n, onImage, cullView, cullSize, hideOutside);
+    }
+    ctx.restore();
+  }
 
   const accent = css("--accent", "#0f76d6");
 
@@ -1206,15 +1286,17 @@ export function renderScene(
   ctx.restore();
   ctx.restore();
 
-  // 画板名（屏幕坐标）
-  ctx.save();
-  ctx.font = `500 11px ${css("--font-ui", "Segoe UI")}`;
-  ctx.fillStyle = css("--text-3", "#8f8f9c");
-  for (const b of doc.artboards) {
-    const p = docToScreen(view, b.x, b.y);
-    ctx.fillText(b.name, p.x, p.y - 8);
+  // 画板名（屏幕坐标）；修剪视图只要成品，不画这些辅助标注
+  if (!trim) {
+    ctx.save();
+    ctx.font = `500 11px ${css("--font-ui", "Segoe UI")}`;
+    ctx.fillStyle = css("--text-3", "#8f8f9c");
+    for (const b of doc.artboards) {
+      const p = docToScreen(view, b.x, b.y);
+      ctx.fillText(b.name, p.x, p.y - 8);
+    }
+    ctx.restore();
   }
-  ctx.restore();
 
   // 空画板提示（屏幕坐标，居中在画板上）
   if (state.emptyHint && doc.root.length === 0) {

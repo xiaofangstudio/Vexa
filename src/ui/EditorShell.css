@@ -1754,6 +1754,31 @@
   opacity: .45;
 }
 
+/* 单层轮廓：眼睛变空心方框，行尾挂一枚小标签，别让人以为对象坏了 */
+.layer-row.is-outline .layer-eye {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: var(--r-xs);
+}
+
+.layer-row.is-outline .layer-name {
+  color: var(--text-3);
+}
+
+.layer-row.is-outline::after {
+  content: "轮廓";
+  margin-left: auto;
+  flex: 0 0 auto;
+  padding: 0 5px;
+  height: 15px;
+  line-height: 15px;
+  border-radius: 3px;
+  font-size: 9.5px;
+  letter-spacing: .02em;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
 .layer-row.is-drop-before::before {
   content: "";
   position: absolute;

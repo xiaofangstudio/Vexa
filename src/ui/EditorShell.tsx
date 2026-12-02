@@ -107,6 +107,7 @@ import { expandAppearance } from "../core/expandAppearance";
 import { nextScreenMode, screenModeLabel, type ScreenMode } from "../core/screenMode";
 import { patternById } from "../core/patterns";
 import { brushById } from "../core/brushes";
+import { toggleOutlineLayer } from "../core/viewmode";
 import "./EditorShell.css";
 import { BLEND_LABELS } from "./blendLabels";
 
@@ -401,6 +402,12 @@ export default function EditorShell(props: Props) {
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
   /** 轮廓模式：只画几何线（View > Outline，Ctrl+Y） */
   const [outlineMode, setOutlineMode] = useState(false);
+  /** 单层轮廓：Ctrl 点图层面板眼睛，只让这几层走轮廓 */
+  const [outlineIds, setOutlineIds] = useState<string[]>([]);
+  /** 像素预览（Ctrl+Alt+Y）：按成品像素出图，放大能看到方块 */
+  const [pixelPreview, setPixelPreview] = useState(false);
+  /** 修剪视图：只留画板内成品，隐藏粘贴板点阵与画板名 */
+  const [trimView, setTrimView] = useState(false);
   const [ctxShift, setCtxShift] = useState(0);
   const ctxRef = useRef<HTMLDivElement | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -1704,7 +1711,12 @@ export default function EditorShell(props: Props) {
         }
         if (k === "f") { e.preventDefault(); a.pasteFront(); return; }
         if (k === "z") { e.preventDefault(); if (e.shiftKey) a.redo(); else a.undo(); return; }
-        if (k === "y") { e.preventDefault(); setOutlineMode((v) => !v); return; }
+        if (k === "y") {
+          e.preventDefault();
+          if (e.altKey) setPixelPreview((v) => !v);
+          else setOutlineMode((v) => !v);
+          return;
+        }
         if (k === "s") { e.preventDefault(); if (e.shiftKey) a.saveAs(); else a.save(); return; }
         if (k === ",") {
           e.preventDefault();
@@ -2042,6 +2054,13 @@ export default function EditorShell(props: Props) {
         { label: "吸附到网格", checked: props.settings.snap, run: () => props.onSettingsChange({ snap: !props.settings.snap }) },
         { label: "显示画板标尺", key: "Ctrl+R", checked: props.settings.rulers, run: () => props.onSettingsChange({ rulers: !props.settings.rulers }) },
         { label: "轮廓", key: "Ctrl+Y", checked: outlineMode, run: () => setOutlineMode((v) => !v) },
+        { label: "像素预览", key: "Ctrl+Alt+Y", checked: pixelPreview, run: () => setPixelPreview((v) => !v) },
+        { label: "修剪视图", checked: trimView, run: () => setTrimView((v) => !v) },
+        {
+          label: outlineIds.length ? `清除单层轮廓（${outlineIds.length} 层）` : "单层轮廓（Ctrl 点图层眼睛）",
+          disabled: !outlineIds.length,
+          run: () => { setOutlineIds([]); say("已恢复所有图层的预览显示"); },
+        },
         { label: "", sep: true },
         { label: props.theme === "light" ? "切换到深色" : "切换到浅色", run: props.onToggleTheme },
       ],
@@ -2443,6 +2462,9 @@ export default function EditorShell(props: Props) {
             scaleStrokes={props.settings.scaleStrokes}
             previewBounds={props.settings.previewBounds}
             outline={outlineMode}
+            outlineIds={outlineIds}
+            pixel={pixelPreview}
+            trim={trimView}
             emptyHint={props.settings.welcomeHints && !props.settings.transparentGrid ? "拖出形状开始；按 P 钢笔，R 矩形，输入文字按 T" : null}
             activeBoardId={board.id}
             onSelect={selectIds}
@@ -2478,6 +2500,8 @@ export default function EditorShell(props: Props) {
           onArrange={arrange}
           onInscribedCircle={addInscribedCircleSel}
           onOutlineText={() => void outlineTextSel()}
+          outlineIds={outlineIds}
+          onToggleOutline={(id) => setOutlineIds((cur) => toggleOutlineLayer(cur, id))}
           collapsed={!dockOpen}
           onCollapse={() => setDockOpen(false)}
           onSwatches={() => setSwatchesOpen(true)}
@@ -2684,6 +2708,9 @@ interface DockProps {
   onArrange: (mode: ArrangeMode) => void;
   onInscribedCircle: () => void;
   onOutlineText: () => void;
+  /** 单层轮廓的图层 id（视图状态，不进文档） */
+  outlineIds: string[];
+  onToggleOutline: (id: string) => void;
   collapsed: boolean;
   onCollapse: () => void;
   onSwatches: () => void;
@@ -2724,7 +2751,7 @@ function AlignIcon({ last, stretch }: { last: "l" | "c" | "r" | "full"; stretch:
     </svg>
   );
 }
-function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBoardIndex, onAlign, onDistribute, onBool, onPathfinder, onArrange, onInscribedCircle, onOutlineText, collapsed, onCollapse, onSwatches, settings, onSettingsChange, onEditArtboards, onDocSettings, onPreferences, onGroup, onMask, onReleaseMask }: DockProps) {
+function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBoardIndex, onAlign, onDistribute, onBool, onPathfinder, onArrange, onInscribedCircle, onOutlineText, outlineIds, onToggleOutline, collapsed, onCollapse, onSwatches, settings, onSettingsChange, onEditArtboards, onDocSettings, onPreferences, onGroup, onMask, onReleaseMask }: DockProps) {
   const single = ids.length === 1 ? doc.nodes[ids[0]] : undefined;
   const fillStops = single && (single.kind === "path" || single.kind === "text") && (single.fill.kind === "linear" || single.fill.kind === "radial")
     ? paintStops(single.fill)
@@ -3013,6 +3040,7 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
             + (dragLayer === id ? " is-dragging" : "")
             + (dropHint?.id === id ? ` is-drop-${dropHint.zone}` : "")
             + (locateFlash === id ? " is-flash" : "")
+            + (outlineIds.includes(id) ? " is-outline" : "")
           }
           style={{ paddingLeft: 5 + depth * 14 }}
           draggable
@@ -3066,10 +3094,16 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
           )}
           <button
             className="layer-eye"
-            title={`${n.visible ? zh.dock.hide : zh.dock.show}（Alt 点：只显示这一层）`}
+            title={`${n.visible ? zh.dock.hide : zh.dock.show}（Alt 点：只显示这一层；Ctrl 点：只把这一层显示成轮廓）`}
             aria-label={n.visible ? zh.dock.hide : zh.dock.show}
             onClick={(e) => {
               e.stopPropagation();
+              if (e.ctrlKey || e.metaKey) {
+                const on = !outlineIds.includes(id);
+                onToggleOutline(id);
+                onToast(on ? `“${n.name}”只显示轮廓，其余层照常预览` : `“${n.name}”恢复预览显示`);
+                return;
+              }
               if (e.altKey) {
                 let res = { soloed: false, changed: 0 };
                 store.commit((d) => { res = soloLayer(d, id); });
