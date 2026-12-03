@@ -20,6 +20,7 @@ import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
 import { applyEffects, clearEffects, collectEffects, describeEffect, warpEffectOf, warpedGeometry, type NodeEffect } from "../core/effects";
 import { warpSelection, type WarpOptions } from "../core/warp";
+import { DEFAULT_BLEND_STEPS, blendInfoOf, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, type BlendOutcome } from "../core/blend";
 import { BOARD_PRESETS, applyBoardPreset, duplicateArtboard, fitBoardToContent, moveArtboard, type DuplicateBoardResult } from "../core/artboards";
 import { allLayerFlag, layerDisplayOrder, nextLayerFlagValue, selectLayerIds } from "../core/layerSelection";
 import { EMPTY_LAYER_FILTER, filterLayerTree, isLayerFilterActive, type LayerFilter } from "../core/layerFilter";
@@ -97,6 +98,7 @@ import RecolorDialog from "./RecolorDialog";
 import EffectDialog from "./EffectDialog";
 import WarpDialog from "./WarpDialog";
 import WarpEffectDialog from "./WarpEffectDialog";
+import BlendDialog from "./BlendDialog";
 import SwatchesDialog from "./SwatchesDialog";
 import GraphicStylesPanel from "./GraphicStylesPanel";
 import SymbolsPanel from "./SymbolsPanel";
@@ -424,6 +426,8 @@ export default function EditorShell(props: Props) {
   const [warpOpen, setWarpOpen] = useState(false);
   /** 效果 > 变形（非破坏）弹窗 */
   const [warpEffectOpen, setWarpEffectOpen] = useState(false);
+  /** 对象 > 混合弹窗：make 建立、edit 改步数 */
+  const [blendOpen, setBlendOpen] = useState<"make" | "edit" | null>(null);
   const [swatchesOpen, setSwatchesOpen] = useState(false);
   const [tracePath, setTracePath] = useState<string | null>(props.pendingTrace);
   const [fileName, setFileName] = useState<string | null>(props.initialPath);
@@ -1163,6 +1167,48 @@ export default function EditorShell(props: Props) {
     return null;
   }, [doc, safeSelected, say, store, setSelected]);
 
+  /** 选区里的混合组（对象 > 混合 的结果），用于「混合选项 / 释放混合」。 */
+  const blendGroupId = useMemo(
+    () => safeSelected.find((id) => isBlendGroup(doc.nodes[id])) ?? null,
+    [doc, safeSelected, store.version],
+  );
+  const blendInfo = useMemo(() => blendInfoOf(blendGroupId ? doc.nodes[blendGroupId] : undefined), [doc, blendGroupId, store.version]);
+  /** 正好两个路径对象才能建混合（其余情况在核心层再校验层级与结构）。 */
+  const canBlend = safeSelected.length === 2 && safeSelected.every((id) => doc.nodes[id]?.kind === "path" && !doc.nodes[id]?.locked);
+
+  const applyBlendSel = useCallback((steps: number) => {
+    let res: BlendOutcome = { group: null, created: [], steps };
+    const editing = blendGroupId;
+    store.commit((d) => {
+      res = editing ? rebuildBlend(d, editing, steps) : makeBlend(d, safeSelected, { steps });
+    });
+    if (res.error) {
+      say(res.error);
+      return;
+    }
+    if (editing) {
+      say(`混合步数改为 ${res.steps} 个过渡`);
+      setSelected([editing]);
+    } else {
+      say(`已建立混合：${res.steps} 个过渡，两端原对象未改`);
+      if (res.group) setSelected([res.group]);
+    }
+  }, [blendGroupId, safeSelected, say, setSelected, store]);
+
+  const releaseBlendSel = useCallback(() => {
+    const groups = safeSelected.filter((id) => isBlendGroup(doc.nodes[id]));
+    if (!groups.length) return;
+    let freed: string[] = [];
+    let removed = 0;
+    store.commit((d) => {
+      const r = releaseBlend(d, groups);
+      freed = r.freed;
+      removed = r.removed;
+    });
+    setSelected(freed);
+    say(`已释放混合：移除 ${removed} 个过渡对象，恢复 ${freed.length} 个原对象`);
+  }, [doc, safeSelected, say, setSelected, store]);
+
   const deselectAll = useCallback(() => setSelected([]), [setSelected]);
 
   const selectSameSel = useCallback((key: SameKey) => {
@@ -1889,6 +1935,15 @@ export default function EditorShell(props: Props) {
         { label: "取消编组", key: "Ctrl+Shift+G", run: ungroupSel, disabled: !hasGroup },
         { label: "建立剪切蒙版", key: "Ctrl+7", run: makeMask, disabled: safeSelected.length < 2 },
         { label: "释放剪切蒙版", key: "Ctrl+Alt+7", run: releaseMask, disabled: !safeSelected.some((id) => { const n = doc.nodes[id]; return n?.kind === "group" && !!n.clip; }) },
+        {
+          label: "混合",
+          disabled: !canBlend && !blendGroupId,
+          children: [
+            { label: "建立混合…", run: () => setBlendOpen("make"), disabled: !canBlend },
+            { label: blendInfo ? `混合选项…（当前 ${blendInfo.steps} 个过渡）` : "混合选项…", run: () => setBlendOpen("edit"), disabled: !blendGroupId },
+            { label: "释放混合", run: releaseBlendSel, disabled: !blendGroupId },
+          ],
+        },
         { label: "", sep: true },
         { label: "左对齐", run: () => alignSel("left"), disabled: selNone },
         { label: "水平居中", run: () => alignSel("hcenter"), disabled: selNone },
@@ -2687,6 +2742,15 @@ export default function EditorShell(props: Props) {
           initial={warpInitial}
           onApply={(fx) => applyEffectSel(fx)}
           onClose={() => setWarpEffectOpen(false)}
+        />
+      )}
+      {blendOpen && (
+        <BlendDialog
+          mode={blendOpen}
+          count={blendOpen === "edit" ? (blendInfo?.steps ?? DEFAULT_BLEND_STEPS) : Math.max(2, safeSelected.length)}
+          initial={blendOpen === "edit" ? (blendInfo?.steps ?? DEFAULT_BLEND_STEPS) : DEFAULT_BLEND_STEPS}
+          onApply={(steps) => applyBlendSel(steps)}
+          onClose={() => setBlendOpen(null)}
         />
       )}
       {gridSplitOpen && (

@@ -354,6 +354,8 @@ export interface GroupNode {
   blend?: BlendMode;
   /** 剪切蒙版：子节点 id，用它的路径裁切本组其余内容（该子节点本身不绘制）。 */
   clip?: string;
+  /** 混合组步数：存在即表示本组是「对象 > 混合」的结果，子对象首尾是两个原对象、中间是过渡。 */
+  blendSteps?: number;
   /** 图层颜色标记，仅用于图层面板分组和筛选。 */
   /** 效果栈：投影 / 高斯模糊，原图稿不被改写。 */
   effects?: NodeEffect[];
