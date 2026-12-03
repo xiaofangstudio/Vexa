@@ -1,13 +1,14 @@
 /** 拾取：按叠放顺序从最上层往下命中。 */
 import { flatten, hitPath, hitNode, nodeBox, pointInPolys, unionBox, type Box } from "../core/geom";
 import type { Node, Pt, VexaDoc } from "../core/types";
+import { warpedGeometry } from "../core/effects";
 
 /** 组的 clip 之外不应响应点击，否则底层整张画布会把组内文字全部挡住。 */
 function outsideClip(doc: VexaDoc, group: Node, p: Pt): boolean {
   if (group.kind !== "group" || !group.clip) return false;
   const clip = doc.nodes[group.clip];
   if (!clip || clip.kind !== "path") return false;
-  const polys = clip.subpaths.map((s) => flatten(s));
+  const polys = warpedGeometry(clip).subpaths.map((s) => flatten(s));
   if (pointInPolys(polys, p)) return false;
   if (hitPath(clip, p, 1.5)) return false;
   return true;
@@ -24,7 +25,7 @@ function pickIn(doc: VexaDoc, ids: string[], p: Pt, tol: number, deep: boolean):
       if (hit) return deep ? hit : n.id;
       continue;
     }
-    if (hitNode(n, p)) return n.id;
+    if (hitNode(warpedGeometry(n), p)) return n.id;
   }
   return null;
 }
@@ -42,7 +43,7 @@ export function boxSelect(doc: VexaDoc, box: Box): string[] {
   for (const id of doc.root) {
     const n: Node | undefined = doc.nodes[id];
     if (!n || !n.visible || n.locked) continue;
-    const b = n.kind === "group" ? groupBox(doc, n) : nodeBox(n);
+    const b = n.kind === "group" ? groupBox(doc, n) : nodeBox(warpedGeometry(n));
     if (b && intersects(box, b)) out.push(id);
   }
   return out;
@@ -54,7 +55,7 @@ export function groupBox(doc: VexaDoc, group: Node): Box | null {
   for (const c of group.children) {
     const n = doc.nodes[c];
     if (!n) continue;
-    box = unionBox(box, n.kind === "group" ? groupBox(doc, n) ?? nodeBox(n) : nodeBox(n));
+    box = unionBox(box, n.kind === "group" ? groupBox(doc, n) ?? nodeBox(n) : nodeBox(warpedGeometry(n)));
   }
   return box;
 }

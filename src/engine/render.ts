@@ -195,7 +195,7 @@ function nodeVisible(
 ): boolean {
   let b = cullBoxCache.get(node.id);
   if (b === undefined) {
-    b = node.kind === "group" ? groupBox(doc, node) : nodeBox(node);
+    b = node.kind === "group" ? groupBox(doc, node) : nodeBox(warpedGeometry(node));
     cullBoxCache.set(node.id, b);
   }
   if (!b) return node.kind !== "group";
@@ -910,7 +910,7 @@ function drawOverlay(
   let box: Box | null = null;
   let inflate = 0;
   for (const n of selected) {
-    const b = n.kind === "group" ? groupBox(doc, n) : nodeBox(n);
+    const b = n.kind === "group" ? groupBox(doc, n) : nodeBox(warpedGeometry(n));
     if (b) box = unionBox(box, b);
     if (n.kind === "path" && n.stroke.kind !== "none" && n.stroke.width > 0) {
       inflate = Math.max(inflate, n.stroke.width / 2);
@@ -1175,7 +1175,7 @@ function drawOverlay(
   if (state.hoverId && !state.selected.includes(state.hoverId)) {
     const n = doc.nodes[state.hoverId];
     if (n) {
-      const b = n.kind === "group" ? groupBox(doc, n) : nodeBox(n);
+      const b = n.kind === "group" ? groupBox(doc, n) : nodeBox(warpedGeometry(n));
       if (!b) return;
       ctx.save();
       ctx.strokeStyle = "rgba(15,118,214,0.55)";

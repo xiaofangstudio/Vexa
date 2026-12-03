@@ -18,7 +18,7 @@ import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, si
 import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
-import { applyEffects, clearEffects, collectEffects, describeEffect, warpEffectOf, type NodeEffect } from "../core/effects";
+import { applyEffects, clearEffects, collectEffects, describeEffect, warpEffectOf, warpedGeometry, type NodeEffect } from "../core/effects";
 import { warpSelection, type WarpOptions } from "../core/warp";
 import { BOARD_PRESETS, applyBoardPreset, duplicateArtboard, fitBoardToContent, moveArtboard, type DuplicateBoardResult } from "../core/artboards";
 import { allLayerFlag, layerDisplayOrder, nextLayerFlagValue, selectLayerIds } from "../core/layerSelection";
@@ -291,7 +291,7 @@ function bboxOf(doc: VexaDoc, ids: string[]) {
   for (const id of ids) {
     const n = doc.nodes[id];
     if (!n) continue;
-    const b = n.kind === "group" ? groupBox(doc, n) : nodeBox(n);
+    const b = n.kind === "group" ? groupBox(doc, n) : nodeBox(warpedGeometry(n));
     if (b) box = unionBox(box, b);
   }
   return box;
