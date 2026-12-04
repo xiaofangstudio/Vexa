@@ -112,7 +112,7 @@ ok("过渡填充色在红蓝之间（红分量递减、蓝分量递增）", (() 
 
 /* 6. 改步数 */
 const oldIds = made.created.slice();
-const rebuilt = rebuildBlend(doc, made.group!, 4);
+const rebuilt = rebuildBlend(doc, made.group!, { steps: 4 });
 ok("改步数为 4 后重建出 4 个过渡", rebuilt.steps === 4 && rebuilt.created.length === 4);
 ok("旧过渡对象全部被删掉", oldIds.every((id) => !doc.nodes[id]));
 const g2 = doc.nodes[made.group!];
@@ -154,3 +154,4 @@ ok(".vex 往返保留 blendSteps", !!g3 && g3.kind === "group" && g3.blendSteps 
 ok(".vex 往返保留过渡对象", made3.created.every((id) => !!round.nodes[id]) && !!g3 && g3.children.length === 5);
 
 console.log(`\n${pass} 项全部通过`);
+

@@ -20,7 +20,7 @@ import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
 import { applyEffects, clearEffects, collectEffects, describeEffect, warpEffectOf, warpedGeometry, type NodeEffect } from "../core/effects";
 import { warpSelection, type WarpOptions } from "../core/warp";
-import { DEFAULT_BLEND_STEPS, blendInfoOf, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, type BlendOutcome } from "../core/blend";
+import { BLEND_SPACING_LABELS, DEFAULT_BLEND_DISTANCE, DEFAULT_BLEND_STEPS, blendInfoOf, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, resolveBlendSteps, type BlendOutcome, type BlendSpacing } from "../core/blend";
 import { BOARD_PRESETS, applyBoardPreset, duplicateArtboard, fitBoardToContent, moveArtboard, type DuplicateBoardResult } from "../core/artboards";
 import { allLayerFlag, layerDisplayOrder, nextLayerFlagValue, selectLayerIds } from "../core/layerSelection";
 import { EMPTY_LAYER_FILTER, filterLayerTree, isLayerFilterActive, type LayerFilter } from "../core/layerFilter";
@@ -98,7 +98,7 @@ import RecolorDialog from "./RecolorDialog";
 import EffectDialog from "./EffectDialog";
 import WarpDialog from "./WarpDialog";
 import WarpEffectDialog from "./WarpEffectDialog";
-import BlendDialog from "./BlendDialog";
+import BlendDialog, { type BlendSettings } from "./BlendDialog";
 import SwatchesDialog from "./SwatchesDialog";
 import GraphicStylesPanel from "./GraphicStylesPanel";
 import SymbolsPanel from "./SymbolsPanel";
@@ -1176,24 +1176,42 @@ export default function EditorShell(props: Props) {
   /** 正好两个路径对象才能建混合（其余情况在核心层再校验层级与结构）。 */
   const canBlend = safeSelected.length === 2 && safeSelected.every((id) => doc.nodes[id]?.kind === "path" && !doc.nodes[id]?.locked);
 
-  const applyBlendSel = useCallback((steps: number) => {
-    let res: BlendOutcome = { group: null, created: [], steps };
+  const applyBlendSel = useCallback((v: BlendSettings) => {
+    let res: BlendOutcome = { group: null, created: [], steps: v.steps };
     const editing = blendGroupId;
     store.commit((d) => {
-      res = editing ? rebuildBlend(d, editing, steps) : makeBlend(d, safeSelected, { steps });
+      res = editing
+        ? rebuildBlend(d, editing, { spacing: v.spacing, steps: v.steps, distance: v.distance })
+        : makeBlend(d, safeSelected, { spacing: v.spacing, steps: v.steps, distance: v.distance });
     });
     if (res.error) {
       say(res.error);
       return;
     }
+    const how = v.spacing === "distance"
+      ? `按距离 ${Math.round(v.distance)} 自动 ${res.steps} 个过渡`
+      : v.spacing === "smooth"
+        ? `平滑颜色自动 ${res.steps} 个过渡`
+        : `${res.steps} 个过渡`;
     if (editing) {
-      say(`混合步数改为 ${res.steps} 个过渡`);
+      say(`混合间距改为${BLEND_SPACING_LABELS[v.spacing]}：${how}`);
       setSelected([editing]);
     } else {
-      say(`已建立混合：${res.steps} 个过渡，两端原对象未改`);
+      say(`已建立混合：${how}，两端原对象未改`);
       if (res.group) setSelected([res.group]);
     }
   }, [blendGroupId, safeSelected, say, setSelected, store]);
+
+  /** 间距预览：给弹窗按两端现状折算过渡数量（与核心同一套规则）。 */
+  const previewBlendSteps = useCallback((spacing: BlendSpacing, distance: number) => {
+    const ids = blendGroupId
+      ? [doc.nodes[blendGroupId]?.kind === "group" ? (doc.nodes[blendGroupId] as GroupNode).children[0] : "", doc.nodes[blendGroupId]?.kind === "group" ? (doc.nodes[blendGroupId] as GroupNode).children[(doc.nodes[blendGroupId] as GroupNode).children.length - 1] : ""]
+      : safeSelected;
+    const a = doc.nodes[ids[0]];
+    const b = doc.nodes[ids[1]];
+    if (!a || !b || a.kind !== "path" || b.kind !== "path") return DEFAULT_BLEND_STEPS;
+    return resolveBlendSteps(a, b, { spacing, distance }).steps;
+  }, [blendGroupId, doc, safeSelected, store.version]);
 
   const releaseBlendSel = useCallback(() => {
     const groups = safeSelected.filter((id) => isBlendGroup(doc.nodes[id]));
@@ -1940,7 +1958,7 @@ export default function EditorShell(props: Props) {
           disabled: !canBlend && !blendGroupId,
           children: [
             { label: "建立混合…", run: () => setBlendOpen("make"), disabled: !canBlend },
-            { label: blendInfo ? `混合选项…（当前 ${blendInfo.steps} 个过渡）` : "混合选项…", run: () => setBlendOpen("edit"), disabled: !blendGroupId },
+            { label: blendInfo ? `混合选项…（${BLEND_SPACING_LABELS[blendInfo.spacing]} · 当前 ${blendInfo.steps} 个过渡）` : "混合选项…", run: () => setBlendOpen("edit"), disabled: !blendGroupId },
             { label: "释放混合", run: releaseBlendSel, disabled: !blendGroupId },
           ],
         },
@@ -2748,8 +2766,13 @@ export default function EditorShell(props: Props) {
         <BlendDialog
           mode={blendOpen}
           count={blendOpen === "edit" ? (blendInfo?.steps ?? DEFAULT_BLEND_STEPS) : Math.max(2, safeSelected.length)}
-          initial={blendOpen === "edit" ? (blendInfo?.steps ?? DEFAULT_BLEND_STEPS) : DEFAULT_BLEND_STEPS}
-          onApply={(steps) => applyBlendSel(steps)}
+          initial={{
+            steps: blendOpen === "edit" ? (blendInfo?.steps ?? DEFAULT_BLEND_STEPS) : DEFAULT_BLEND_STEPS,
+            spacing: blendOpen === "edit" ? (blendInfo?.spacing ?? "steps") : "steps",
+            distance: blendOpen === "edit" ? (blendInfo?.distance ?? DEFAULT_BLEND_DISTANCE) : DEFAULT_BLEND_DISTANCE,
+          }}
+          preview={previewBlendSteps}
+          onApply={(v) => applyBlendSel(v)}
           onClose={() => setBlendOpen(null)}
         />
       )}

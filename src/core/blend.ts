@@ -12,10 +12,19 @@ import { anchorAt, type Anchor, type Node as DocNode, type Paint, type PathNode,
 export const DEFAULT_BLEND_STEPS = 12;
 export const MIN_BLEND_STEPS = 1;
 export const MAX_BLEND_STEPS = 200;
+/** 「指定的距离」默认间距（文档单位 px），与 Illustrator 一样由用户改。 */
+export const DEFAULT_BLEND_DISTANCE = 40;
+export const MIN_BLEND_DISTANCE = 1;
+export const MAX_BLEND_DISTANCE = 2000;
 
 export const clampBlendSteps = (v: number): number => {
   if (!Number.isFinite(v)) return DEFAULT_BLEND_STEPS;
   return Math.max(MIN_BLEND_STEPS, Math.min(MAX_BLEND_STEPS, Math.round(v)));
+};
+
+export const clampBlendDistance = (v: number | undefined): number => {
+  if (v === undefined || !Number.isFinite(v) || v <= 0) return DEFAULT_BLEND_DISTANCE;
+  return Math.max(MIN_BLEND_DISTANCE, Math.min(MAX_BLEND_DISTANCE, Math.round(v)));
 };
 
 /* ---------------- 颜色 ---------------- */
@@ -199,8 +208,84 @@ export function blendSubpaths(a: PathNode, b: PathNode, t: number): SubPath[] {
 
 /* ---------------- 混合的建立 / 重建 / 释放 ---------------- */
 
+/** 过渡的间距方式：指定步数 / 指定距离 / 平滑颜色（自动步数）。 */
+export type BlendSpacing = "steps" | "distance" | "smooth";
+
 export interface BlendOptions {
-  steps: number;
+  steps?: number;
+  spacing?: BlendSpacing;
+  distance?: number;
+}
+
+/** 按结构配对两组锚点（结构不同就两边一起重采样），供「距离 / 平滑颜色」算间距用。 */
+function pairedAnchors(a: PathNode, b: PathNode): { p: Pt; q: Pt }[] {
+  const out: { p: Pt; q: Pt }[] = [];
+  if (sameStructure(a, b)) {
+    a.subpaths.forEach((s, i) => {
+      const other = b.subpaths[i];
+      s.anchors.forEach((p, k) => out.push({ p, q: other.anchors[k] }));
+    });
+    return out;
+  }
+  const count = resampleCount(a, b);
+  a.subpaths.forEach((s, i) => {
+    const pa = resampleSubpath(s, count);
+    const pb = resampleSubpath(b.subpaths[i], count);
+    pa.forEach((p, k) => out.push({ p, q: pb[k] }));
+  });
+  return out;
+}
+
+/** 两个原对象对应锚点之间的平均位移，作为「指定距离」的分母。 */
+export function blendMeanDistance(a: PathNode, b: PathNode): number {
+  const pairs = pairedAnchors(a, b);
+  if (!pairs.length) return 0;
+  let sum = 0;
+  for (const { p, q } of pairs) sum += Math.hypot(q.x - p.x, q.y - p.y);
+  return sum / pairs.length;
+}
+
+/** 两端在颜色上的最大差异（RGB 各通道 + 透明度），0–255 量级。 */
+export function blendColorDistance(a: PathNode, b: PathNode): number {
+  let worst = 0;
+  const ca = a.fill.kind === "solid" ? parseColor(a.fill.color) : null;
+  const cb = b.fill.kind === "solid" ? parseColor(b.fill.color) : null;
+  if (ca && cb) {
+    worst = Math.max(worst, Math.abs(ca.r - cb.r), Math.abs(ca.g - cb.g), Math.abs(ca.b - cb.b), Math.abs(ca.a - cb.a) * 255);
+  }
+  const sa = a.stroke.kind === "solid" ? parseColor(a.stroke.color) : null;
+  const sb = b.stroke.kind === "solid" ? parseColor(b.stroke.color) : null;
+  if (sa && sb) {
+    worst = Math.max(worst, Math.abs(sa.r - sb.r), Math.abs(sa.g - sb.g), Math.abs(sa.b - sb.b), Math.abs(sa.a - sb.a) * 255);
+  }
+  worst = Math.max(worst, Math.abs(a.opacity - b.opacity) * 255);
+  return worst;
+}
+
+/** 指定距离 → 步数：平均位移除以间距，再减 1（N 个过渡把区间分成 N+1 段）。 */
+export function stepsForDistance(a: PathNode, b: PathNode, distance: number): number {
+  const gap = clampBlendDistance(distance);
+  return clampBlendSteps(Math.round(blendMeanDistance(a, b) / gap) - 1);
+}
+
+/** 平滑颜色 → 步数：每步颜色差控制在 6 级以内，至少 2 步、最多 200 步。 */
+export function stepsForSmooth(a: PathNode, b: PathNode): number {
+  return clampBlendSteps(Math.max(2, Math.round(blendColorDistance(a, b) / 6)));
+}
+
+/** 把（间距方式, 步数, 距离）折算成实际要生成的过渡数量。 */
+export function resolveBlendSteps(
+  a: PathNode,
+  b: PathNode,
+  opts?: BlendOptions,
+): { steps: number; spacing: BlendSpacing; distance?: number } {
+  const spacing: BlendSpacing = opts?.spacing ?? "steps";
+  if (spacing === "distance") {
+    const distance = clampBlendDistance(opts?.distance);
+    return { steps: stepsForDistance(a, b, distance), spacing, distance };
+  }
+  if (spacing === "smooth") return { steps: stepsForSmooth(a, b), spacing };
+  return { steps: clampBlendSteps(opts?.steps ?? DEFAULT_BLEND_STEPS), spacing: "steps" };
 }
 
 export interface BlendOutcome {
@@ -209,6 +294,7 @@ export interface BlendOutcome {
   /** 这一轮新建的过渡对象。 */
   created: string[];
   steps: number;
+  spacing?: BlendSpacing;
   error?: string;
 }
 
@@ -229,17 +315,18 @@ function makeStepNode(doc: VexaDoc, a: PathNode, b: PathNode, t: number, label: 
 }
 
 /** 在两个对象之间建立混合；成功返回混合组 id 与过渡对象 id 列表。 */
-export function makeBlend(doc: VexaDoc, ids: string[], opts?: Partial<BlendOptions>): BlendOutcome {
-  const steps = clampBlendSteps(opts?.steps ?? DEFAULT_BLEND_STEPS);
-  if (ids.length !== 2) return { group: null, created: [], steps, error: "混合需要正好两个对象（请先选中两个形状）" };
+export function makeBlend(doc: VexaDoc, ids: string[], opts?: BlendOptions): BlendOutcome {
+  if (ids.length !== 2) return { group: null, created: [], steps: clampBlendSteps(opts?.steps ?? DEFAULT_BLEND_STEPS), error: "混合需要正好两个对象（请先选中两个形状）" };
   const a = doc.nodes[ids[0]];
   const b = doc.nodes[ids[1]];
-  if (!a || !b) return { group: null, created: [], steps, error: "选中的对象已不存在" };
-  if (!isPath(a) || !isPath(b)) return { group: null, created: [], steps, error: "混合目前只支持路径对象（文字、位图、编组不参与）" };
-  if (a.locked || b.locked) return { group: null, created: [], steps, error: "选中的对象被锁定" };
+  if (!a || !b) return { group: null, created: [], steps: clampBlendSteps(opts?.steps ?? DEFAULT_BLEND_STEPS), error: "选中的对象已不存在" };
+  if (!isPath(a) || !isPath(b)) return { group: null, created: [], steps: clampBlendSteps(opts?.steps ?? DEFAULT_BLEND_STEPS), error: "混合目前只支持路径对象（文字、位图、编组不参与）" };
+  if (a.locked || b.locked) return { group: null, created: [], steps: clampBlendSteps(opts?.steps ?? DEFAULT_BLEND_STEPS), error: "选中的对象被锁定" };
   if (a.subpaths.length !== b.subpaths.length) {
-    return { group: null, created: [], steps, error: `两条路径的子路径数量不一致（${a.subpaths.length} vs ${b.subpaths.length}），先统一结构再混合` };
+    return { group: null, created: [], steps: clampBlendSteps(opts?.steps ?? DEFAULT_BLEND_STEPS), error: `两条路径的子路径数量不一致（${a.subpaths.length} vs ${b.subpaths.length}），先统一结构再混合` };
   }
+  const resolved = resolveBlendSteps(a, b, opts);
+  const steps = resolved.steps;
   const layer = groupNodes(doc, ids);
   if (!layer) return { group: null, created: [], steps, error: "两个对象必须在同一层级" };
 
@@ -248,9 +335,11 @@ export function makeBlend(doc: VexaDoc, ids: string[], opts?: Partial<BlendOptio
   if (g && g.kind === "group") {
     g.name = "混合";
     g.blendSteps = steps;
+    g.blendSpacing = resolved.spacing === "steps" ? undefined : resolved.spacing;
+    g.blendDistance = resolved.spacing === "distance" ? resolved.distance : undefined;
     g.children = [a.id, ...created, b.id];
   }
-  return { group: layer, created, steps };
+  return { group: layer, created, steps, spacing: resolved.spacing };
 }
 
 function buildSteps(doc: VexaDoc, a: PathNode, b: PathNode, steps: number): string[] {
@@ -264,19 +353,22 @@ function buildSteps(doc: VexaDoc, a: PathNode, b: PathNode, steps: number): stri
   return created;
 }
 
-/** 重设已有混合组的步数：删掉旧过渡，按新步数在原对象之间重新生成。 */
-export function rebuildBlend(doc: VexaDoc, groupId: string, steps: number): BlendOutcome {
+/** 重设已有混合组的间距：删掉旧过渡，按新的步数 / 距离 / 平滑颜色重新生成。 */
+export function rebuildBlend(doc: VexaDoc, groupId: string, opts: BlendOptions = {}): BlendOutcome {
   const g = doc.nodes[groupId];
-  const next = clampBlendSteps(steps);
-  if (!g || g.kind !== "group" || !g.blendSteps) return { group: null, created: [], steps: next, error: "选中的不是混合对象" };
+  if (!g || g.kind !== "group" || !g.blendSteps) return { group: null, created: [], steps: clampBlendSteps(opts.steps ?? DEFAULT_BLEND_STEPS), error: "选中的不是混合对象" };
   const head = doc.nodes[g.children[0]];
   const tail = doc.nodes[g.children[g.children.length - 1]];
-  if (!isPath(head) || !isPath(tail)) return { group: null, created: [], steps: next, error: "混合的两个原对象已丢失" };
+  if (!isPath(head) || !isPath(tail)) return { group: null, created: [], steps: clampBlendSteps(opts.steps ?? DEFAULT_BLEND_STEPS), error: "混合的两个原对象已丢失" };
+  const resolved = resolveBlendSteps(head, tail, opts);
+  const next = resolved.steps;
   for (const id of g.children.slice(1, -1)) delete doc.nodes[id];
   const created = buildSteps(doc, head, tail, next);
   g.children = [head.id, ...created, tail.id];
   g.blendSteps = next;
-  return { group: groupId, created, steps: next };
+  g.blendSpacing = resolved.spacing === "steps" ? undefined : resolved.spacing;
+  g.blendDistance = resolved.spacing === "distance" ? resolved.distance : undefined;
+  return { group: groupId, created, steps: next, spacing: resolved.spacing };
 }
 
 /** 释放混合：删掉过渡对象，把两个原对象放回原层级；返回被释放的对象 id。 */
@@ -334,11 +426,19 @@ export function isBlendGroup(n: DocNode | undefined): boolean {
   return !!n && n.kind === "group" && typeof n.blendSteps === "number" && n.blendSteps > 0;
 }
 
-/** 混合组的步数与原对象数量。 */
-export function blendInfoOf(n: DocNode | undefined): { steps: number; objects: number } | null {
+/** 混合组的步数与原对象数量（间距方式随结果一起给出）。 */
+export function blendInfoOf(n: DocNode | undefined): { steps: number; objects: number; spacing: BlendSpacing; distance: number } | null {
   if (!n || n.kind !== "group" || !isBlendGroup(n)) return null;
-  return { steps: n.blendSteps ?? 0, objects: 2 };
+  const spacing: BlendSpacing = n.blendSpacing === "distance" || n.blendSpacing === "smooth" ? n.blendSpacing : "steps";
+  return { steps: n.blendSteps ?? 0, objects: 2, spacing, distance: clampBlendDistance(n.blendDistance) };
 }
+
+/** 间距方式的中文名，菜单与提示共用。 */
+export const BLEND_SPACING_LABELS: Record<BlendSpacing, string> = {
+  steps: "指定的步数",
+  distance: "指定的距离",
+  smooth: "平滑颜色",
+};
 
 /**
  * 让混合「活」起来：按两个原对象当前的几何与颜色，把中间过渡原地重算一遍。
@@ -356,6 +456,21 @@ export function refreshBlends(doc: VexaDoc): number {
     const tail = doc.nodes[ids[ids.length - 1]];
     if (!isPath(head) || !isPath(tail) || head.id === tail.id) continue;
     const steps = n.blendSteps;
+    const auto = n.blendSpacing === "distance" || n.blendSpacing === "smooth";
+    // 「指定距离 / 平滑颜色」的过渡数量本身取决于两端现状：先按新几何 / 新颜色折算一次
+    if (auto) {
+      const next = n.blendSpacing === "distance"
+        ? stepsForDistance(head, tail, clampBlendDistance(n.blendDistance))
+        : stepsForSmooth(head, tail);
+      if (next !== steps) {
+        for (const id of ids.slice(1, -1)) delete doc.nodes[id];
+        const created = buildSteps(doc, head, tail, next);
+        n.children = [head.id, ...created, tail.id];
+        n.blendSteps = next;
+        updated += created.length;
+        continue;
+      }
+    }
     const mids = ids.slice(1, -1).map((id) => doc.nodes[id]).filter(isPath);
     // 原对象结构被改到「锚点数对不上」时，步数不变但需要重采样；数量不一致就整体重建
     if (mids.length !== steps) {

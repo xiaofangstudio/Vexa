@@ -356,6 +356,10 @@ export interface GroupNode {
   clip?: string;
   /** 混合组步数：存在即表示本组是「对象 > 混合」的结果，子对象首尾是两个原对象、中间是过渡。 */
   blendSteps?: number;
+  /** 混合间距：缺省按「指定的步数」；distance = 指定的距离，smooth = 平滑颜色（自动步数）。 */
+  blendSpacing?: "distance" | "smooth";
+  /** 「指定的距离」模式下的间距（文档单位 px）。 */
+  blendDistance?: number;
   /** 图层颜色标记，仅用于图层面板分组和筛选。 */
   /** 效果栈：投影 / 高斯模糊，原图稿不被改写。 */
   effects?: NodeEffect[];
