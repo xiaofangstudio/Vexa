@@ -338,12 +338,12 @@
   background: var(--accent);
 }
 
-.tool-btn::after {
-  content: attr(data-tip);
-  position: absolute;
-  left: calc(100% + 9px);
-  top: 50%;
-  z-index: 80;
+/* 工具提示改由 Shell 里的 .hover-tip 统一渲染：
+   原来的 ::after 是绝对定位在滚动容器里，会被 .rail-groups 的横向 overflow 切掉一半。 */
+
+.hover-tip {
+  position: fixed;
+  z-index: 140;
   padding: 5px 9px;
   font-size: 11px;
   line-height: 1.2;
@@ -352,16 +352,8 @@
   border-radius: var(--r-xs);
   box-shadow: var(--shadow-sm);
   white-space: nowrap;
-  opacity: 0;
   pointer-events: none;
-  transform: translate(-4px, -50%);
-  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
-}
-
-.tool-btn:hover::after,
-.tool-btn:focus-visible::after {
-  opacity: 1;
-  transform: translate(0, -50%);
+  transform: translateY(-50%);
 }
 
 .rail-foot {
@@ -457,17 +449,28 @@
 }
 
 /* 选项栏 */
+/* 选项栏：窗口窄时整条折行，绝不把右侧的「网格 / 吸附 / 标尺」或形状参数裁掉 */
 .ed-optbar {
   flex: none;
-  height: 50px;
+  min-height: 50px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-3);
-  padding: 0 var(--sp-4);
+  align-content: center;
+  gap: 6px var(--sp-3);
+  padding: 5px var(--sp-4);
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
-  overflow: hidden;
+}
+
+.ed-optbar > * {
+  flex: 0 0 auto;
+}
+
+.ed-optbar > .spacer {
+  flex: 1 1 auto;
+  min-width: 8px;
 }
 
 .opt-tool-chip {
@@ -617,6 +620,8 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  /* 选项栏折行时，快捷开关整体贴右，不会跟着挤到左边 */
+  margin-left: auto;
 }
 
 .opt-toggle {

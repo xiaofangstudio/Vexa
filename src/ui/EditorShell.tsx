@@ -429,6 +429,57 @@ export default function EditorShell(props: Props) {
   /** 对象 > 混合弹窗：make 建立、edit 改步数 */
   const [blendOpen, setBlendOpen] = useState<"make" | "edit" | null>(null);
   const [swatchesOpen, setSwatchesOpen] = useState(false);
+  /** 悬停提示：工具轨等被 overflow 裁剪的区域改由这一层统一渲染（原先的 ::after 会被滚动容器切掉） */
+  const [hoverTip, setHoverTip] = useState<{ text: string; left?: number; right?: number; top: number } | null>(null);
+
+  useEffect(() => {
+    let last: HTMLElement | null = null;
+    const pick = (target: EventTarget | null): HTMLElement | null => {
+      const el = target as HTMLElement | null;
+      if (!el || typeof el.closest !== "function") return null;
+      return el.closest("[data-tip]") as HTMLElement | null;
+    };
+    const onOver = (e: PointerEvent) => {
+      const el = pick(e.target);
+      if (el === last) return;
+      last = el;
+      if (!el) {
+        setHoverTip(null);
+        return;
+      }
+      const text = (el.getAttribute("data-tip") || "").trim();
+      if (!text) {
+        setHoverTip(null);
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      // 工具轨里的按钮只是窄格，提示要对齐整条轨的右缘，否则会压在按钮上
+      const rail = el.closest(".ed-rail");
+      const anchor = rail ? rail.getBoundingClientRect() : r;
+      // 右侧放不下就翻到左边，永远不出窗口
+      const flip = anchor.right + 200 > window.innerWidth;
+      setHoverTip({
+        text,
+        left: flip ? undefined : Math.round(anchor.right + 9),
+        right: flip ? window.innerWidth - anchor.left + 9 : undefined,
+        top: Math.round(r.top + r.height / 2),
+      });
+    };
+    const hide = () => {
+      last = null;
+      setHoverTip(null);
+    };
+    document.addEventListener("pointerover", onOver);
+    document.addEventListener("pointerdown", hide);
+    window.addEventListener("scroll", hide, true);
+    window.addEventListener("blur", hide);
+    return () => {
+      document.removeEventListener("pointerover", onOver);
+      document.removeEventListener("pointerdown", hide);
+      window.removeEventListener("scroll", hide, true);
+      window.removeEventListener("blur", hide);
+    };
+  }, []);
   const [tracePath, setTracePath] = useState<string | null>(props.pendingTrace);
   const [fileName, setFileName] = useState<string | null>(props.initialPath);
   const [savedVersion, setSavedVersion] = useState(0);
@@ -2766,6 +2817,15 @@ export default function EditorShell(props: Props) {
         </div>
       )}
       {toast && <div className="toast">{toast}</div>}
+      {hoverTip && (
+        <div
+          className="hover-tip"
+          style={{ left: hoverTip.left, right: hoverTip.right, top: hoverTip.top }}
+          role="tooltip"
+        >
+          {hoverTip.text}
+        </div>
+      )}
       {about && <AboutDialog onClose={() => setAbout(false)} />}
       {docSettingsOpen && (
         <DocumentDialog

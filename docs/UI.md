@@ -9,13 +9,19 @@
 |---|---|---|
 | 顶栏 `.ed-top` | 44px | 品牌 / 7 个主菜单 / 撤销重做 / 缩放 / 主题 / 面板 / 设置 / 导出 |
 | 文档标签 `.ed-tabs` | 34px | 当前文档标签 + 右侧画板切换器 |
-| 选项栏 `.ed-optbar` | 50px | 当前工具 chip、上下文参数、网格/吸附开关、操作提示 |
+| 选项栏 `.ed-optbar` | 50px（`min-height`，窄窗折行） | 当前工具 chip、上下文参数、网格/吸附开关、操作提示 |
 | 工具轨 `.ed-rail` | 88px | 双列分组，7 个分组标签；按钮 34×34，间距 4 |
 | 右侧面板坞 `.ed-dock` | 304px | 属性 / 图层 / 样式 / 符号 / 图案 / 画笔 / 外观七页，可收起；标签条 42px |
 | 状态栏 `.ed-status` | 30px | 工程名 + 保存状态 / 坐标 / 选中与对象数 / 缩放 / 版本 |
 
 `tokens.css` 的 `--h-bar`、`--h-tabs`、`--h-status`、`--w-rail`、`--w-dock` 与上表同步；
 紧凑密度仍保持可用尺寸。
+
+## 布局溢出治理（第九十九批）
+
+- 选项栏不再用 `overflow:hidden` 硬裁：`.ed-optbar` 改 `min-height:50px + flex-wrap:wrap + align-content:center`，直接子项 `flex:0 0 auto`，中间 `.spacer` 占 `flex:1 1 auto; min-width:8px`。窗口变窄时右侧的「网格 / 吸附 / 标尺」与形状参数（角数、内径比等）会整组折到第二行，而不是被切掉；`.opt-quick` 带 `margin-left:auto`，折行后仍贴右。
+- `.ed-rail` 的 `.rail-groups` 有 `overflow-y:auto`，横向也变成滚动容器，原来画在按钮伪元素里的悬停提示会被切掉半个字。现在删掉 `.tool-btn::after`，改成独立浮层 `.hover-tip`（`position:fixed; z-index:140`）：`EditorShell` 用 `pointerover` 委托读按钮的 `[data-tip]`，按按钮位置定位；来自工具轨的提示一律对齐 `.ed-rail` 的右缘而不是按钮自身（按钮只有 34px，对齐按钮仍会压在轨内），右侧放不下再翻到左边，`pointerdown / scroll / blur` 时清空。
+- 巡检脚本 `tools/cdp-audit-layout.mjs`（`shot.ps1 -CdpScript` 调起）覆盖：4 种选区状态（空选 / 单选 / 编组 / 逐个工具）× 5 档宽度（1600 / 1366 / 1200 / 1100 / 1024）扫 `.ed-top/.ed-tabs/.ed-optbar/.ed-status/.ed-dock/.ed-rail` 的 `container-overflow`、`past-right`、`past-left`、`text-clipped`；再扫全部菜单与子菜单（1600 / 1200 / 1024）、文档设置与导出弹窗（1200 / 1024）、悬停提示是否被轨裁掉、混合子菜单最长文案（带步数）与混合弹窗；最后断言同一时刻只有一层 `.modal` 与一层 `.modal-mask`。当前 0 处问题。
 
 ## 导航
 
