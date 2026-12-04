@@ -20,7 +20,7 @@ import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
 import { applyEffects, clearEffects, collectEffects, describeEffect, warpEffectOf, warpedGeometry, type NodeEffect } from "../core/effects";
 import { warpSelection, type WarpOptions } from "../core/warp";
-import { BLEND_SPACING_LABELS, DEFAULT_BLEND_DISTANCE, DEFAULT_BLEND_STEPS, blendInfoOf, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, resolveBlendSteps, type BlendOutcome, type BlendSpacing } from "../core/blend";
+import { BLEND_SPACING_LABELS, DEFAULT_BLEND_DISTANCE, DEFAULT_BLEND_STEPS, blendInfoOf, blendSpineInfo, clearBlendSpine, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, resolveBlendSteps, reverseBlendStack, setBlendSpine, type BlendOutcome, type BlendSpacing } from "../core/blend";
 import { BOARD_PRESETS, applyBoardPreset, duplicateArtboard, fitBoardToContent, moveArtboard, type DuplicateBoardResult } from "../core/artboards";
 import { allLayerFlag, layerDisplayOrder, nextLayerFlagValue, selectLayerIds } from "../core/layerSelection";
 import { EMPTY_LAYER_FILTER, filterLayerTree, isLayerFilterActive, type LayerFilter } from "../core/layerFilter";
@@ -1227,6 +1227,48 @@ export default function EditorShell(props: Props) {
     say(`已释放混合：移除 ${removed} 个过渡对象，恢复 ${freed.length} 个原对象`);
   }, [doc, safeSelected, say, setSelected, store]);
 
+  /** 混合轴：选中「一个混合组 + 一条路径」时可用。 */
+  const blendSpineSel = useMemo(() => {
+    if (safeSelected.length !== 2) return null;
+    const gid = safeSelected.find((id) => isBlendGroup(doc.nodes[id]));
+    const pid = safeSelected.find((id) => id !== gid && doc.nodes[id]?.kind === "path");
+    return gid && pid ? { group: gid, path: pid } : null;
+  }, [doc, safeSelected, store.version]);
+  const blendSpine = useMemo(() => blendSpineInfo(blendGroupId ? doc.nodes[blendGroupId] : undefined), [doc, blendGroupId, store.version]);
+
+  const replaceBlendSpineSel = useCallback(() => {
+    if (!blendSpineSel) return;
+    let res: { ok: boolean; length?: number; error?: string } = { ok: false };
+    store.commit((d) => {
+      res = setBlendSpine(d, blendSpineSel.group, blendSpineSel.path);
+    });
+    if (!res.ok) {
+      say(res.error ?? "替换混合轴失败");
+      return;
+    }
+    setSelected([blendSpineSel.group]);
+    say(`已替换混合轴：过渡沿这条路径排布（轴长 ${res.length ?? 0} px），原路径已被混合吸收`);
+  }, [blendSpineSel, say, setSelected, store]);
+
+  const clearBlendSpineSel = useCallback(() => {
+    if (!blendGroupId) return;
+    let done = false;
+    store.commit((d) => {
+      done = clearBlendSpine(d, blendGroupId);
+    });
+    say(done ? "已取消自定义混合轴，回到两端直连" : "这个混合本来就没有自定义轴");
+  }, [blendGroupId, say, store]);
+
+  const reverseBlendStackSel = useCallback(() => {
+    const groups = safeSelected.filter((id) => isBlendGroup(doc.nodes[id]));
+    if (!groups.length) return;
+    let done = 0;
+    store.commit((d) => {
+      done = reverseBlendStack(d, groups);
+    });
+    say(`已反向堆叠 ${done} 个混合：前后顺序对调，过渡几何不变`);
+  }, [doc, safeSelected, say, store]);
+
   const deselectAll = useCallback(() => setSelected([]), [setSelected]);
 
   const selectSameSel = useCallback((key: SameKey) => {
@@ -1960,6 +2002,9 @@ export default function EditorShell(props: Props) {
             { label: "建立混合…", run: () => setBlendOpen("make"), disabled: !canBlend },
             { label: blendInfo ? `混合选项…（${BLEND_SPACING_LABELS[blendInfo.spacing]} · 当前 ${blendInfo.steps} 个过渡）` : "混合选项…", run: () => setBlendOpen("edit"), disabled: !blendGroupId },
             { label: "释放混合", run: releaseBlendSel, disabled: !blendGroupId },
+            { label: blendSpineSel ? "替换混合轴" : "替换混合轴（需再选一条路径）", run: replaceBlendSpineSel, disabled: !blendSpineSel },
+            { label: "反向堆叠", run: reverseBlendStackSel, disabled: !blendGroupId },
+            { label: blendSpine?.custom ? `取消自定义混合轴（${blendSpine.length} px）` : "取消自定义混合轴", run: clearBlendSpineSel, disabled: !blendSpine?.custom },
           ],
         },
         { label: "", sep: true },

@@ -206,6 +206,144 @@ export function blendSubpaths(a: PathNode, b: PathNode, t: number): SubPath[] {
   });
 }
 
+/* ---------------- 混合轴（替换混合轴） ---------------- */
+
+/** 子路径集合的锚点质心；过渡沿轴摆放时用它算位移。 */
+function centroidOf(subs: SubPath[]): Pt {
+  let sx = 0;
+  let sy = 0;
+  let n = 0;
+  for (const s of subs) {
+    for (const a of s.anchors) {
+      sx += a.x;
+      sy += a.y;
+      n++;
+    }
+  }
+  return n ? { x: sx / n, y: sy / n } : { x: 0, y: 0 };
+}
+
+/** 轴路径折线采样：按子路径顺序拼接，闭合子路径补回起点。 */
+function spineSamples(spine: SubPath[]): { pts: Pt[]; total: number } {
+  const pts: Pt[] = [];
+  for (const s of spine) {
+    const poly = flatten(s, 24);
+    if (poly.length < 2) continue;
+    for (const p of poly) {
+      const last = pts[pts.length - 1];
+      if (!last || dist(last, p) > 1e-9) pts.push(p);
+    }
+    if (s.closed) {
+      const first = poly[0];
+      const last = pts[pts.length - 1];
+      if (dist(last, first) > 1e-9) pts.push(first);
+    }
+  }
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += dist(pts[i - 1], pts[i]);
+  return { pts, total };
+}
+
+/** 混合轴长度（没有自定义轴时为 0）。 */
+export function blendSpineLength(spine: SubPath[] | undefined): number {
+  return spine && spine.length ? spineSamples(spine).total : 0;
+}
+
+/** 取混合轴上弧长比例 t（0–1）处的点。 */
+export function spinePointAt(spine: SubPath[], t: number): Pt | null {
+  const { pts, total } = spineSamples(spine);
+  if (!pts.length) return null;
+  if (pts.length === 1 || total < 1e-9) return pts[0];
+  const target = Math.max(0, Math.min(1, t)) * total;
+  let acc = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const seg = dist(pts[i - 1], pts[i]);
+    if (acc + seg >= target) {
+      const k = seg > 1e-9 ? (target - acc) / seg : 0;
+      return lerpPt(pts[i - 1], pts[i], k);
+    }
+    acc += seg;
+  }
+  return pts[pts.length - 1];
+}
+
+/** 整体平移一组子路径（过渡沿轴摆放用，形状与朝向不变）。 */
+export function translateSubpaths(subs: SubPath[], dx: number, dy: number): SubPath[] {
+  if (!dx && !dy) return subs;
+  return subs.map((s) => ({
+    ...s,
+    anchors: s.anchors.map((a) => ({
+      ...a,
+      x: a.x + dx,
+      y: a.y + dy,
+      hIn: a.hIn ? { x: a.hIn.x + dx, y: a.hIn.y + dy } : a.hIn,
+      hOut: a.hOut ? { x: a.hOut.x + dx, y: a.hOut.y + dy } : a.hOut,
+    })),
+  }));
+}
+
+/** t 处的过渡几何：有自定义混合轴时把过渡整体挪到轴上（质心落在弧长 t 处）。 */
+export function stepGeometry(a: PathNode, b: PathNode, t: number, spine?: SubPath[]): SubPath[] {
+  const subs = blendSubpaths(a, b, t);
+  if (!spine || !spine.length) return subs;
+  const on = spinePointAt(spine, t);
+  if (!on) return subs;
+  const ca = centroidOf(a.subpaths);
+  const cb = centroidOf(b.subpaths);
+  const straight = lerpPt(ca, cb, t);
+  return translateSubpaths(subs, on.x - straight.x, on.y - straight.y);
+}
+
+/** 把一条路径设成混合组的混合轴：路径被吸收（不再单独存在），几何存进组成员的 `blendSpine`。 */
+export function setBlendSpine(doc: VexaDoc, groupId: string, pathId: string): { ok: boolean; length?: number; error?: string } {
+  const g = doc.nodes[groupId];
+  if (!isBlendGroup(g) || g.kind !== "group") return { ok: false, error: "请同时选中一个混合对象和一条路径" };
+  const p = doc.nodes[pathId];
+  if (!p || p.kind !== "path") return { ok: false, error: "混合轴必须是一条路径" };
+  if (p.locked) return { ok: false, error: "作为混合轴的路径被锁定" };
+  if (g.children.includes(pathId)) return { ok: false, error: "混合轴不能是混合自身的原对象" };
+  const spine = p.subpaths.map((s) => ({ closed: s.closed, anchors: s.anchors.map((a) => ({ ...a })) }));
+  if (!blendSpineLength(spine)) return { ok: false, error: "这条路径长度为 0，无法作为混合轴" };
+  // 路径被混合吸收：先从它所在的层级里摘掉
+  const host = findHostList(doc, pathId);
+  if (host) {
+    const at = host.indexOf(pathId);
+    if (at >= 0) host.splice(at, 1);
+  }
+  delete doc.nodes[pathId];
+  g.blendSpine = spine;
+  refreshBlends(doc);
+  return { ok: true, length: Math.round(blendSpineLength(spine)) };
+}
+
+/** 取消自定义混合轴，回到两端直连。 */
+export function clearBlendSpine(doc: VexaDoc, groupId: string): boolean {
+  const g = doc.nodes[groupId];
+  if (!isBlendGroup(g) || g.kind !== "group" || !g.blendSpine) return false;
+  delete g.blendSpine;
+  refreshBlends(doc);
+  return true;
+}
+
+/** 混合轴信息：有没有自定义轴、长度多少。 */
+export function blendSpineInfo(n: DocNode | undefined): { custom: boolean; length: number } | null {
+  if (!n || n.kind !== "group" || !isBlendGroup(n)) return null;
+  const custom = !!n.blendSpine && n.blendSpine.length > 0;
+  return { custom, length: custom ? Math.round(blendSpineLength(n.blendSpine)) : 0 };
+}
+
+/** 反向堆叠：把混合组的 children 倒序，前后遮挡关系翻转（几何不变）。 */
+export function reverseBlendStack(doc: VexaDoc, ids: string[]): number {
+  let done = 0;
+  for (const id of ids) {
+    const g = doc.nodes[id];
+    if (!isBlendGroup(g) || g.kind !== "group") continue;
+    g.children = [...g.children].reverse();
+    done++;
+  }
+  return done;
+}
+
 /* ---------------- 混合的建立 / 重建 / 释放 ---------------- */
 
 /** 过渡的间距方式：指定步数 / 指定距离 / 平滑颜色（自动步数）。 */
@@ -300,12 +438,12 @@ export interface BlendOutcome {
 
 const isPath = (n: DocNode | undefined): n is PathNode => !!n && n.kind === "path";
 
-function makeStepNode(doc: VexaDoc, a: PathNode, b: PathNode, t: number, label: string): PathNode {
+function makeStepNode(doc: VexaDoc, a: PathNode, b: PathNode, t: number, label: string, spine?: SubPath[]): PathNode {
   return {
     kind: "path",
     id: newId(doc, "b"),
     name: label,
-    subpaths: blendSubpaths(a, b, t),
+    subpaths: stepGeometry(a, b, t, spine),
     fill: lerpPaint(a.fill, b.fill, t),
     stroke: lerpStroke(a.stroke, b.stroke, t),
     opacity: a.opacity + (b.opacity - a.opacity) * t,
@@ -342,10 +480,11 @@ export function makeBlend(doc: VexaDoc, ids: string[], opts?: BlendOptions): Ble
   return { group: layer, created, steps, spacing: resolved.spacing };
 }
 
-function buildSteps(doc: VexaDoc, a: PathNode, b: PathNode, steps: number): string[] {
+function buildSteps(doc: VexaDoc, a: PathNode, b: PathNode, steps: number, spine?: SubPath[]): string[] {
   const created: string[] = [];
   for (let i = 1; i <= steps; i++) {
-    const node = makeStepNode(doc, a, b, i / (steps + 1), `混合 ${i}`);
+    const t = i / (steps + 1);
+    const node = makeStepNode(doc, a, b, t, `混合 ${i}`, spine);
     // 过渡对象只挂在混合组的 children 里，不进根层（addNode 会往 root 里加一份）
     doc.nodes[node.id] = node;
     created.push(node.id);
@@ -363,7 +502,7 @@ export function rebuildBlend(doc: VexaDoc, groupId: string, opts: BlendOptions =
   const resolved = resolveBlendSteps(head, tail, opts);
   const next = resolved.steps;
   for (const id of g.children.slice(1, -1)) delete doc.nodes[id];
-  const created = buildSteps(doc, head, tail, next);
+  const created = buildSteps(doc, head, tail, next, g.blendSpine);
   g.children = [head.id, ...created, tail.id];
   g.blendSteps = next;
   g.blendSpacing = resolved.spacing === "steps" ? undefined : resolved.spacing;
@@ -464,7 +603,7 @@ export function refreshBlends(doc: VexaDoc): number {
         : stepsForSmooth(head, tail);
       if (next !== steps) {
         for (const id of ids.slice(1, -1)) delete doc.nodes[id];
-        const created = buildSteps(doc, head, tail, next);
+        const created = buildSteps(doc, head, tail, next, n.blendSpine);
         n.children = [head.id, ...created, tail.id];
         n.blendSteps = next;
         updated += created.length;
@@ -475,7 +614,7 @@ export function refreshBlends(doc: VexaDoc): number {
     // 原对象结构被改到「锚点数对不上」时，步数不变但需要重采样；数量不一致就整体重建
     if (mids.length !== steps) {
       for (const old of mids) delete doc.nodes[old.id];
-      const created = buildSteps(doc, head, tail, steps);
+      const created = buildSteps(doc, head, tail, steps, n.blendSpine);
       n.children = [head.id, ...created, tail.id];
       updated += created.length;
       continue;
@@ -483,7 +622,7 @@ export function refreshBlends(doc: VexaDoc): number {
     for (let i = 0; i < mids.length; i++) {
       const t = (i + 1) / (steps + 1);
       const node = mids[i];
-      node.subpaths = blendSubpaths(head, tail, t);
+      node.subpaths = stepGeometry(head, tail, t, n.blendSpine);
       node.fill = lerpPaint(head.fill, tail.fill, t);
       node.stroke = lerpStroke(head.stroke, tail.stroke, t);
       node.opacity = head.opacity + (tail.opacity - head.opacity) * t;

@@ -360,6 +360,8 @@ export interface GroupNode {
   blendSpacing?: "distance" | "smooth";
   /** 「指定的距离」模式下的间距（文档单位 px）。 */
   blendDistance?: number;
+  /** 自定义混合轴：替换混合轴后把原路径的几何存下来（原路径对象被混合吸收，不再单独存在）；缺省按两端直连。 */
+  blendSpine?: SubPath[];
   /** 图层颜色标记，仅用于图层面板分组和筛选。 */
   /** 效果栈：投影 / 高斯模糊，原图稿不被改写。 */
   effects?: NodeEffect[];
