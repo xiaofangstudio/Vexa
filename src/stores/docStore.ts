@@ -4,6 +4,7 @@
  * 撤销栈存 JSON 快照，栈深 200，任何一次 commit 都进栈。
  */
 import { useCallback, useRef, useState } from "react";
+import { refreshBlends } from "../core/blend";
 import type { VexaDoc } from "../core/types";
 
 export interface DocStore {
@@ -58,6 +59,7 @@ export function useDocStore(initial: VexaDoc): DocStore {
       if (undoRef.current.length > 200) undoRef.current.shift();
       redoRef.current = [];
       fn(docRef.current);
+      refreshBlends(docRef.current);
       bump();
     },
     [snapshot, bump],
@@ -66,6 +68,8 @@ export function useDocStore(initial: VexaDoc): DocStore {
   const live = useCallback(
     (fn: (doc: VexaDoc) => void) => {
       fn(docRef.current);
+      // 混合是活对象：原对象一动，中间过渡就跟着重算（不进撤销栈，拖拽中每帧都算）
+      refreshBlends(docRef.current);
       // 关键：拖拽 / 连续输入不增加 UI 版本，只通知画布重绘，
       // 避免 EditorShell、Dock、菜单和图层树每帧重建。
       notifyCanvas();
@@ -75,6 +79,8 @@ export function useDocStore(initial: VexaDoc): DocStore {
 
   const finish = useCallback(
     (before: string) => {
+      // 拖拽结束补一次，保证入栈快照里存的是重算后的过渡
+      refreshBlends(docRef.current);
       if (JSON.stringify(docRef.current) === before) return;
       undoRef.current.push(before);
       if (undoRef.current.length > 200) undoRef.current.shift();

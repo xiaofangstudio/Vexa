@@ -339,3 +339,43 @@ export function blendInfoOf(n: DocNode | undefined): { steps: number; objects: n
   if (!n || n.kind !== "group" || !isBlendGroup(n)) return null;
   return { steps: n.blendSteps ?? 0, objects: 2 };
 }
+
+/**
+ * 让混合「活」起来：按两个原对象当前的几何与颜色，把中间过渡原地重算一遍。
+ *
+ * 每次文档变动（拖动、缩放、改锚点、改颜色）后调用；过渡对象沿用原来的 id，
+ * 所以选中状态、图层位置、撤销栈都不受影响。返回被重算的过渡对象数量。
+ */
+export function refreshBlends(doc: VexaDoc): number {
+  let updated = 0;
+  for (const n of Object.values(doc.nodes)) {
+    if (n.kind !== "group" || !n.blendSteps || n.blendSteps <= 0) continue;
+    const ids = n.children;
+    if (ids.length < 3) continue;
+    const head = doc.nodes[ids[0]];
+    const tail = doc.nodes[ids[ids.length - 1]];
+    if (!isPath(head) || !isPath(tail) || head.id === tail.id) continue;
+    const steps = n.blendSteps;
+    const mids = ids.slice(1, -1).map((id) => doc.nodes[id]).filter(isPath);
+    // 原对象结构被改到「锚点数对不上」时，步数不变但需要重采样；数量不一致就整体重建
+    if (mids.length !== steps) {
+      for (const old of mids) delete doc.nodes[old.id];
+      const created = buildSteps(doc, head, tail, steps);
+      n.children = [head.id, ...created, tail.id];
+      updated += created.length;
+      continue;
+    }
+    for (let i = 0; i < mids.length; i++) {
+      const t = (i + 1) / (steps + 1);
+      const node = mids[i];
+      node.subpaths = blendSubpaths(head, tail, t);
+      node.fill = lerpPaint(head.fill, tail.fill, t);
+      node.stroke = lerpStroke(head.stroke, tail.stroke, t);
+      node.opacity = head.opacity + (tail.opacity - head.opacity) * t;
+      const visible = head.visible && tail.visible;
+      node.visible = visible;
+      updated++;
+    }
+  }
+  return updated;
+}
