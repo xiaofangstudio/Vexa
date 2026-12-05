@@ -103,6 +103,7 @@ type Drag =
   | { kind: "resize"; before: string; ids: string[]; startBox: Box; anchor: Pt; handle: HandleId }
   | { kind: "skew"; before: string; ids: string[]; startBox: Box; handle: HandleId; center: Pt; start: Pt; axis: "x" | "y"; sign: 1 | -1; appliedTan: number }
   | { kind: "rotate"; before: string; ids: string[]; center: Pt; startAngle: number; applied: number }
+  | { kind: "scale"; before: string; ids: string[]; anchor: Pt; start: Pt; box: Box; appliedX: number; appliedY: number }
   | { kind: "pen"; before: string }
   | { kind: "line"; before: string; id: string; start: Pt }
   | { kind: "pencil"; before: string; id: string; points: Pt[]; last: Pt }
@@ -146,6 +147,8 @@ export default function CanvasView(props: Props) {
   const gradientHoverRef = useRef<RenderState["gradientHover"]>(null);
   const anchorSelRef = useRef<AnchorRef[]>([]);
   const circlePendingRef = useRef<{ first: Pt; fromCenter: boolean } | null>(null);
+  /** 缩放工具参考点：Alt+点按设定，切工具或换选区后回到选区中心 */
+  const scaleAnchorRef = useRef<Pt | null>(null);
   const guidesRef = useRef<RenderState["snapGuides"]>([]);
   const propsRef = useRef(props);
    const rafRef = useRef(0);
@@ -158,6 +161,17 @@ export default function CanvasView(props: Props) {
     if (tool !== "circle") circlePendingRef.current = null;
   }, [tool]);
 
+  useEffect(() => {
+    scaleAnchorRef.current = null;
+  }, [tool, selected.join(",")]);
+
+  useEffect(() => {
+    const w = wrapRef.current;
+    if (!w) return;
+    if (tool === "scale") w.style.cursor = selected.length ? "nwse-resize" : "crosshair";
+    else if (w.style.cursor === "nwse-resize" || w.style.cursor === "crosshair") w.style.cursor = "";
+  }, [tool, selected.length]);
+
 
   const drawNow = useCallback(() => {
     const cv = canvasRef.current;
@@ -167,6 +181,7 @@ export default function CanvasView(props: Props) {
     const state: RenderState = {
       selected: p.selected,
       tool: p.tool,
+      scaleAnchor: p.tool === "scale" ? scaleAnchorRef.current : null,
       pen: penRef.current,
       marquee: marqueeRef.current,
       hoverId: hoverRef.current,
@@ -528,6 +543,30 @@ export default function CanvasView(props: Props) {
       applyView(zoomAt(viewRef.current, s.x, s.y, viewRef.current.zoom * z));
       commitView();
       return;
+    }
+
+    // 缩放工具：选区非空时拖拽绕参考点缩放；Alt+点按先设参考点（不拖动）
+    if (prev.tool === "scale" && prev.selected.length) {
+      const box = boxOfIds(prev.selected);
+      if (box) {
+        if (e.altKey) {
+          scaleAnchorRef.current = { x: p.x, y: p.y };
+          draw();
+          return;
+        }
+        const anchor = scaleAnchorRef.current ?? { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+        dragRef.current = {
+          kind: "scale",
+          before: store.snapshot(),
+          ids: prev.selected,
+          anchor,
+          start: p,
+          box,
+          appliedX: 1,
+          appliedY: 1,
+        };
+        return;
+      }
     }
 
     if (prev.tool === "pen") {
@@ -1031,6 +1070,11 @@ export default function CanvasView(props: Props) {
         draw();
         return;
       }
+      if (current.tool === "scale") {
+        if (wrapRef.current) wrapRef.current.style.cursor = current.selected.length ? "nwse-resize" : "crosshair";
+        draw();
+        return;
+      }
       if (current.tool === "artboard") {
         const active = current.doc.artboards.find((b) => b.id === current.activeBoardId) ?? current.doc.artboards[0];
         let cursor = "crosshair";
@@ -1417,6 +1461,31 @@ export default function CanvasView(props: Props) {
       return;
     }
 
+    if (drag.kind === "scale") {
+      const a = drag.anchor;
+      const d0 = Math.hypot(drag.start.x - a.x, drag.start.y - a.y);
+      if (d0 < 1e-6) return;
+      let tx = drag.start.x === a.x ? 1 : (p.x - a.x) / (drag.start.x - a.x);
+      let ty = drag.start.y === a.y ? 1 : (p.y - a.y) / (drag.start.y - a.y);
+      if (e.shiftKey) {
+        const s = Math.hypot(p.x - a.x, p.y - a.y) / d0;
+        tx = s;
+        ty = s;
+      }
+      tx = Math.abs(tx) < 0.01 ? Math.sign(tx || 1) * 0.01 : tx;
+      ty = Math.abs(ty) < 0.01 ? Math.sign(ty || 1) * 0.01 : ty;
+      const fx = tx / drag.appliedX;
+      const fy = ty / drag.appliedY;
+      if (Math.abs(fx - 1) < 1e-5 && Math.abs(fy - 1) < 1e-5) return;
+      const cur = boxOfIds(drag.ids);
+      if (!cur) return;
+      drag.appliedX = tx;
+      drag.appliedY = ty;
+      store.live((d) => scaleNodes(d, drag.ids, cur, fx, fy, a, { scaleStrokes: propsRef.current.scaleStrokes === true }));
+      draw();
+      return;
+    }
+
     if (drag.kind === "skew") {
       const half = Math.max(1, drag.axis === "x" ? drag.startBox.h / 2 : drag.startBox.w / 2);
       const delta = drag.axis === "x" ? p.x - drag.start.x : p.y - drag.start.y;
@@ -1751,7 +1820,7 @@ export default function CanvasView(props: Props) {
       return;
     }
 
-    if (drag.kind === "move" || drag.kind === "anchor" || drag.kind === "resize" || drag.kind === "rotate" || drag.kind === "skew") {
+    if (drag.kind === "move" || drag.kind === "anchor" || drag.kind === "resize" || drag.kind === "rotate" || drag.kind === "skew" || drag.kind === "scale") {
       store.finish(drag.before);
       return;
     }

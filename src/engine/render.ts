@@ -31,6 +31,7 @@ export type ToolId =
   | "circle"
   | "polygon"
   | "star"
+  | "scale"
   | "text"
   | "artboard"
   | "hand"
@@ -49,6 +50,8 @@ export interface RenderState {
   pen: PenState | null;
   marquee: Box | null;
   hoverId: string | null;
+  /** 缩放工具的参考点（文档坐标）；null 表示默认取选区中心 */
+  scaleAnchor?: Pt | null;
   snapGuides: Array<{ x1: number; y1: number; x2: number; y2: number }>;
   /** 点阵网格，默认开 */
   showGrid?: boolean;
@@ -961,6 +964,27 @@ function drawOverlay(
         ctx.strokeRect(p.x - hs / 2, p.y - hs / 2, hs, hs);
       }
     }
+    ctx.restore();
+  }
+
+  // 缩放工具：画出参考点（十字 + 空心方），默认落在选区中心
+  if (state.tool === "scale" && box) {
+    const anchor = state.scaleAnchor ?? { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+    ctx.save();
+    ctx.strokeStyle = accent;
+    ctx.fillStyle = css("--paper", "#fff");
+    ctx.lineWidth = 1.2 / view.zoom;
+    ctx.beginPath();
+    ctx.arc(anchor.x, anchor.y, 4.2 / view.zoom, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    const arm = 8 / view.zoom;
+    ctx.beginPath();
+    ctx.moveTo(anchor.x - arm, anchor.y);
+    ctx.lineTo(anchor.x + arm, anchor.y);
+    ctx.moveTo(anchor.x, anchor.y - arm);
+    ctx.lineTo(anchor.x, anchor.y + arm);
+    ctx.stroke();
     ctx.restore();
   }
 

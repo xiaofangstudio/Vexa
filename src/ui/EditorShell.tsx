@@ -55,6 +55,7 @@ import { loadOutlineFace, outlineText, replaceTextWithOutlines } from "../core/t
 import { offsetPathNode, outlineStrokeNode, smoothPathNode } from "../core/pathfx";
 import { inscribedCircleOf } from "../core/inscribed";
 import { describeTransformEach, transformEach, type TransformEachOptions } from "../core/transformEach";
+import { describeScale, scaleSelection as scaleSelAbout, type ScaleOptions } from "../core/scaleSelection";
 import { convertTextMode, nodeBox, unionBox } from "../core/geom";
 import { groupBox } from "../engine/pick";
 import { noPaint, noStroke, solid, BLEND_MODES, LAYER_TAGS, type AnchorRef, type Artboard, type BlendMode, type GradStop, type GroupNode, type LayerTag, type Node, type Paint, type PathNode, type Pt, type Stroke, type SubPath, type TextNode, type VexaDoc, type Swatch, type SwatchKind, type TextAlign } from "../core/types";
@@ -100,6 +101,7 @@ import EffectDialog from "./EffectDialog";
 import WarpDialog from "./WarpDialog";
 import WarpEffectDialog from "./WarpEffectDialog";
 import TransformEachDialog from "./TransformEachDialog";
+import ScaleDialog from "./ScaleDialog";
 import BlendDialog, { type BlendSettings } from "./BlendDialog";
 import SwatchesDialog from "./SwatchesDialog";
 import GraphicStylesPanel from "./GraphicStylesPanel";
@@ -149,7 +151,8 @@ const TOOLS: Array<{ id: ToolId; icon: IconName; label: string; key: string }> =
   { id: "ellipse", icon: "ellipse", label: zh.tool.ellipse, key: "L" },
   { id: "circle", icon: "circle", label: zh.tool.circle, key: "⇧L" },
   { id: "polygon", icon: "polygon", label: zh.tool.polygon, key: "Y" },
-  { id: "star", icon: "star", label: zh.tool.star, key: "S" },
+  { id: "star", icon: "star", label: zh.tool.star, key: "⇧S" },
+  { id: "scale", icon: "scale", label: zh.tool.scale, key: "S" },
   { id: "text", icon: "text", label: zh.tool.text, key: "T" },
   { id: "artboard", icon: "artboard", label: zh.tool.artboard, key: "⇧O" },
   { id: "hand", icon: "hand", label: zh.tool.hand, key: "H" },
@@ -163,6 +166,7 @@ const TOOL_GROUPS: Array<{ label: string; ids: ToolId[] }> = [
   { label: "修形", ids: ["eraser", "scissors", "smooth"] },
   { label: "颜色", ids: ["eyedropper", "gradient"] },
   { label: "形状", ids: ["rect", "roundrect", "ellipse", "circle", "polygon", "star", "text"] },
+  { label: "变换", ids: ["scale"] },
   { label: "画板", ids: ["artboard"] },
   { label: "视图", ids: ["hand", "zoom"] },
 ];
@@ -433,7 +437,8 @@ export default function EditorShell(props: Props) {
   const [blendOpen, setBlendOpen] = useState<"make" | "edit" | null>(null);
   const [swatchesOpen, setSwatchesOpen] = useState(false);
   const [xformOpen, setXformOpen] = useState(false);
-  type LastXform = { kind: "each"; opts: TransformEachOptions } | { kind: "rotate"; deg: number } | { kind: "flip"; axis: "h" | "v" };
+  const [scaleOpen, setScaleOpen] = useState(false);
+  type LastXform = { kind: "each"; opts: TransformEachOptions } | { kind: "scale"; opts: ScaleOptions } | { kind: "rotate"; deg: number } | { kind: "flip"; axis: "h" | "v" };
   const [lastXform, setLastXform] = useState<LastXform | null>(null);
   /** 悬停提示：工具轨等被 overflow 裁剪的区域改由这一层统一渲染（原先的 ::after 会被滚动容器切掉） */
   const [hoverTip, setHoverTip] = useState<{ text: string; left?: number; right?: number; top: number } | null>(null);
@@ -1481,6 +1486,22 @@ export default function EditorShell(props: Props) {
     [safeSelected, store, say],
   );
 
+  /** 对象 > 变换 > 缩放…：整选区绕九宫格参考点缩放，可带副本。 */
+  const applyScale = useCallback(
+    (opts: ScaleOptions) => {
+      if (!safeSelected.length) return;
+      let res = { scaled: 0, copies: 0 };
+      store.commit((d) => {
+        const r = scaleSelAbout(d, safeSelected, opts);
+        res = { scaled: r.scaled, copies: r.copies };
+        if (r.lastIds.length) setSelected(r.lastIds);
+      });
+      setLastXform({ kind: "scale", opts });
+      say(`缩放：${describeScale(opts)}，${res.scaled} 个对象${res.copies ? `、${res.copies} 个副本` : ""}`);
+    },
+    [safeSelected, store, say],
+  );
+
   /** 再次变换（Ctrl+D）：把上一次的旋转 / 翻转 / 分别变换按同样参数再做一遍。 */
   const repeatTransform = useCallback(() => {
     if (!safeSelected.length) return;
@@ -1494,10 +1515,12 @@ export default function EditorShell(props: Props) {
     } else if (lastXform.kind === "flip") {
       store.commit((d) => flipNodes(d, safeSelected, lastXform.axis));
       say(`再次变换：${lastXform.axis === "h" ? "水平" : "垂直"}翻转`);
+    } else if (lastXform.kind === "scale") {
+      applyScale(lastXform.opts);
     } else {
       applyTransformEach(lastXform.opts);
     }
-  }, [lastXform, safeSelected, store, say, applyTransformEach]);
+  }, [lastXform, safeSelected, store, say, applyTransformEach, applyScale]);
 
   const groupSel = useCallback(() => {
     if (!canGroup(doc, safeSelected)) {
@@ -1991,7 +2014,7 @@ export default function EditorShell(props: Props) {
         case "u": setTool("roundrect"); break;
         case "l": setTool(e.shiftKey ? "circle" : "ellipse"); break;
         case "y": setTool("polygon"); break;
-        case "s": setTool("star"); break;
+        case "s": setTool(e.shiftKey ? "star" : "scale"); break;
         case "t": setTool("text"); break;
         case "h": setTool("hand"); break;
         case "z": setTool("zoom"); break;
@@ -2065,7 +2088,7 @@ export default function EditorShell(props: Props) {
         { label: "重做", key: "Ctrl+Y", run: store.redo, disabled: !store.canRedo },
         { label: "", sep: true },
         { label: "复制对象（再制）", key: "Ctrl+Shift+D", run: duplicate, disabled: !safeSelected.length },
-        { label: lastXform ? "再次变换" : "再次变换（先做一次旋转 / 翻转 / 分别变换）", key: "Ctrl+D", run: repeatTransform, disabled: selNone || !lastXform },
+        { label: lastXform ? "再次变换" : "再次变换（先做一次旋转 / 翻转 / 缩放 / 分别变换）", key: "Ctrl+D", run: repeatTransform, disabled: selNone || !lastXform },
         { label: "复制", key: "Ctrl+C", run: () => doCopy(false), disabled: !safeSelected.length },
         { label: "剪切", key: "Ctrl+X", run: () => doCopy(true), disabled: !safeSelected.length },
         { label: "粘贴", key: "Ctrl+V", run: () => doPaste() },
@@ -2126,6 +2149,7 @@ export default function EditorShell(props: Props) {
         { label: "逆时针旋转 90°", run: () => rotateSel(-90), disabled: selNone },
         { label: "水平翻转", run: () => flipSel("h"), disabled: selNone },
         { label: "垂直翻转", run: () => flipSel("v"), disabled: selNone },
+        { label: "缩放…", run: () => setScaleOpen(true), disabled: selNone },
         { label: "分别变换…", run: () => setXformOpen(true), disabled: selNone },
         { label: lastXform ? `再次变换（${lastXform.kind === "rotate" ? `旋转 ${lastXform.deg}°` : lastXform.kind === "flip" ? `${lastXform.axis === "h" ? "水平" : "垂直"}翻转` : describeTransformEach(lastXform.opts)}）` : "再次变换", key: "Ctrl+D", run: repeatTransform, disabled: selNone || !lastXform },
         { label: "", sep: true },
@@ -2455,6 +2479,9 @@ export default function EditorShell(props: Props) {
                         type="button"
                         className={"tool-btn" + (tool === t.id ? " is-on" : "")}
                         onClick={() => setTool(t.id)}
+                        onDoubleClick={() => {
+                          if (t.id === "scale" && safeSelected.length) setScaleOpen(true);
+                        }}
                         aria-label={`${t.label}（${t.key}）`}
                         data-tip={`${t.label}  ${t.key}`}
                       >
@@ -2495,7 +2522,7 @@ export default function EditorShell(props: Props) {
               <kbd>{currentTool.key}</kbd>
             </div>
             <span className="opt-sep" />
-            {tool === "select" || tool === "direct" ? (
+            {tool === "select" || tool === "direct" || tool === "scale" ? (
               <div className="opt-selection">
                 <span className="faint">已选</span>
                 <span className="num opt-sel-count">{safeSelected.length}</span>
@@ -2940,6 +2967,14 @@ export default function EditorShell(props: Props) {
           initial={lastXform?.kind === "each" ? lastXform.opts : undefined}
           onApply={applyTransformEach}
           onClose={() => setXformOpen(false)}
+        />
+      )}
+      {scaleOpen && (
+        <ScaleDialog
+          count={safeSelected.length}
+          initial={lastXform?.kind === "scale" ? lastXform.opts : undefined}
+          onApply={applyScale}
+          onClose={() => setScaleOpen(false)}
         />
       )}
       {swatchesOpen && (

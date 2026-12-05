@@ -1,0 +1,74 @@
+/* 缩放窗口：九宫格参考点 + 等比 / 非等比百分比 + 副本。 */
+.scale-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.scale-ref {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.scale-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 22px);
+  grid-template-rows: repeat(3, 22px);
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+}
+
+.scale-grid button {
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+  padding: 0;
+  cursor: pointer;
+}
+
+.scale-grid button:hover {
+  border-color: var(--accent);
+}
+
+.scale-grid button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.scale-ref-note {
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--text-dim);
+  margin: 0;
+}
+
+.scale-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text);
+  min-height: 30px;
+  flex: 0 0 auto;
+}
+
+.scale-check input {
+  margin: 0;
+}
+
+/* 数字框收窄，别把一行撑成两米宽 */
+.scale-modal .xform-field {
+  flex: 0 0 132px;
+}
+
+.scale-modal .scale-copies {
+  flex: 0 0 96px;
+}
+
+.scale-modal .xform-input input {
+  width: 100%;
+}

@@ -17,6 +17,7 @@ export type IconName =
   | "roundrect"
   | "polygon"
   | "star"
+  | "scale"
   | "ellipse"
   | "circle"
   | "text"
@@ -155,6 +156,13 @@ const paths: Record<IconName, React.ReactNode> = {
   roundrect: <rect x="2.6" y="3.6" width="10.8" height="8.8" rx="3.4" fill="none" stroke="currentColor" strokeWidth="1.3" />,
   polygon: <path d="M8 2.4 13.4 6.7 11.4 13 4.6 13 2.6 6.7z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />,
   star: <path d="m8 2.2 1.75 3.9 4.25.42-3.2 2.86 1 4.14L8 11.4l-3.8 2.12 1-4.14L2 6.52l4.25-.42z" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />,
+  scale: (
+    <>
+      <path d="M6.4 2.9H2.9v3.5M9.6 13.1h3.5V9.6" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+      <rect x="5.1" y="5.1" width="5.8" height="5.8" rx="0.6" fill="none" stroke="currentColor" strokeWidth="1.25" />
+      <path d="M2.9 2.9 5.1 5.1M13.1 13.1l-2.2-2.2" stroke="currentColor" strokeWidth="0.9" opacity="0.55" />
+    </>
+  ),
   ellipse: <ellipse cx="8" cy="8" rx="5.5" ry="4.6" fill="none" stroke="currentColor" strokeWidth="1.3" />,
   circle: <circle cx="8" cy="8" r="5.4" fill="none" stroke="currentColor" strokeWidth="1.3" />,
   text: (
