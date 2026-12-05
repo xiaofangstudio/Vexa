@@ -59,6 +59,7 @@ import { describeTransformEach, transformEach, type TransformEachOptions } from 
 import { describeScale, scaleSelection as scaleSelAbout, type ScaleOptions } from "../core/scaleSelection";
 import { describeMove, describeReflect, describeRotate, moveSelection, reflectSelection, rotateSelection, type MoveOptions, type ReflectOptions, type RotateOptions } from "../core/transformOps";
 import { ALIGN_LABELS as ALIGN_NAMES, alignSelectionTo, alignTarget, boxOf, spreadBySpacing, spreadItems, type AlignTargetMode, type SpreadAxis } from "../core/alignPanel";
+import { publishCursor } from "../core/infoBus";
 import { CONVERT_SHAPE_LABELS, describeConvertShape, type ConvertShapeKind } from "../core/convertShape";
 import type { TransformEffectOptions } from "../core/transformEffect";
 import { convertTextMode, nodeBox, unionBox } from "../core/geom";
@@ -109,6 +110,8 @@ import DistortDialog from "./DistortDialog";
 import ConvertShapeDialog from "./ConvertShapeDialog";
 import TransformEffectDialog from "./TransformEffectDialog";
 import AlignPanel from "./AlignPanel";
+import InfoPanel from "./InfoPanel";
+import DocInfoPanel from "./DocInfoPanel";
 import TransformEachDialog from "./TransformEachDialog";
 import ScaleDialog from "./ScaleDialog";
 import { MoveDialog, ReflectDialog, RotateDialog } from "./TransformDialog";
@@ -460,6 +463,10 @@ export default function EditorShell(props: Props) {
   const [reflectOpen, setReflectOpen] = useState(false);
   /** 窗口 > 对齐面板（Shift+F7） */
   const [alignOpen, setAlignOpen] = useState(false);
+  /** 窗口 > 信息面板（F8） */
+  const [infoOpen, setInfoOpen] = useState(false);
+  /** 窗口 > 文档信息面板 */
+  const [docInfoOpen, setDocInfoOpen] = useState(false);
   const [alignTargetMode, setAlignTargetMode] = useState<AlignTargetMode>("selection");
   /** 关键对象：其余对象对齐到它，它自己不动 */
   const [alignKeyId, setAlignKeyId] = useState<string | null>(null);
@@ -551,9 +558,10 @@ export default function EditorShell(props: Props) {
     if (cursorRafRef.current) return;
     cursorRafRef.current = requestAnimationFrame(() => {
       cursorRafRef.current = 0;
+      const q = cursorValueRef.current;
+      publishCursor(q);
       const el = cursorTextRef.current;
       if (!el) return;
-      const q = cursorValueRef.current;
       el.textContent = q ? `X ${Math.round(q.x)}　Y ${Math.round(q.y)}` : "";
       el.style.visibility = q ? "visible" : "hidden";
     });
@@ -2099,6 +2107,11 @@ export default function EditorShell(props: Props) {
         setAlignOpen((v) => !v);
         return;
       }
+      if (e.key === "F8" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setInfoOpen((v) => !v);
+        return;
+      }
       if (e.ctrlKey || e.metaKey) {
         const k = e.key.toLowerCase();
         if (k === "o" && e.shiftKey) { e.preventDefault(); a.outlineText(); return; }
@@ -2562,6 +2575,8 @@ export default function EditorShell(props: Props) {
         { label: "打开外观面板", run: () => { setTab("appearance"); setDockOpen(true); } },
         { label: "文档色板…", run: () => setSwatchesOpen(true) },
         { label: "对齐面板", key: "Shift+F7", checked: alignOpen, run: () => setAlignOpen((v) => !v) },
+        { label: "信息面板", key: "F8", checked: infoOpen, run: () => setInfoOpen((v) => !v) },
+        { label: "文档信息面板", checked: docInfoOpen, run: () => setDocInfoOpen((v) => !v) },
         { label: "", sep: true },
         { label: "恢复默认工作区", run: () => { setTab("props"); setDockOpen(true); fit(); } },
       ],
@@ -3200,6 +3215,19 @@ export default function EditorShell(props: Props) {
           onGap={setAlignGap}
           onClose={() => setAlignOpen(false)}
         />
+      )}
+      {infoOpen && (
+        <InfoPanel
+          doc={doc}
+          selected={safeSelected}
+          board={board}
+          unit={props.settings.unit}
+          zoomPct={zoomPct}
+          onClose={() => setInfoOpen(false)}
+        />
+      )}
+      {docInfoOpen && (
+        <DocInfoPanel doc={doc} version={store.version} onClose={() => setDocInfoOpen(false)} />
       )}
       {blendOpen && (
         <BlendDialog

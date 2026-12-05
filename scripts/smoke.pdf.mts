@@ -105,7 +105,9 @@ doc.nodes.p3 = st;
 doc.root.push("p3");
 
 const result = await exportPDF(doc, { fontLoader, images: false });
-fs.writeFileSync("docs/shots/v17-smoke.pdf", result.bytes);
+const tmpDir = "scripts/.smoke-tmp";
+fs.mkdirSync(tmpDir, { recursive: true });
+fs.writeFileSync(`${tmpDir}/v17-smoke.pdf`, result.bytes);
 console.log("pdf bytes:", result.bytes.length, "warnings:", result.warnings.length, result.warnings.join(" | "));
 console.log("header:", new TextDecoder().decode(result.bytes.subarray(0, 8)));
 
@@ -123,7 +125,7 @@ const box2 = page2.getViewport({ scale: 1 });
 console.log("page2 viewport:", Math.round(box2.width), Math.round(box2.height));
 
 const { createCanvas } = await import("@napi-rs/canvas");
-for (const [p, file, scale] of [[page, "docs/shots/v17-pdf-p1.png", 2], [page2, "docs/shots/v17-pdf-p2.png", 2]] as const) {
+for (const [p, file, scale] of [[page, `${tmpDir}/v17-pdf-p1.png`, 2], [page2, `${tmpDir}/v17-pdf-p2.png`, 2]] as const) {
   const vp = p.getViewport({ scale });
   const canvas = createCanvas(Math.round(vp.width), Math.round(vp.height));
   const ctx = canvas.getContext("2d");
@@ -134,3 +136,4 @@ for (const [p, file, scale] of [[page, "docs/shots/v17-pdf-p1.png", 2], [page2, 
   console.log("rendered:", file, canvas.width, canvas.height);
 }
 await task.destroy();
+fs.rmSync(tmpDir, { recursive: true, force: true });

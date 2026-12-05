@@ -14,3 +14,6 @@ release/
 .smoke/
 .workbuddy/
 
+
+docs/shots/
+scripts/.smoke-tmp/

@@ -1,0 +1,125 @@
+/* 文档信息面板：整齐的两列，字体/颜色用小 chip，窄宽不溢出。 */
+
+.docinfo-win .win-body {
+  padding: 0;
+}
+
+.docinfo-body {
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.di-sec {
+  padding: 6px 0 7px;
+  border-top: 1px solid var(--line, rgba(128, 128, 128, 0.18));
+}
+
+.di-sec:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+
+.di-head {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--fg-dim, #8a8f98);
+  margin-bottom: 3px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.di-count {
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: rgba(128, 128, 128, 0.16);
+  color: var(--fg, inherit);
+}
+
+.di-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 19px;
+}
+
+/* 两列并排：左列 k/v，右列 k/v，窄面板也能放下 */
+.di-grid2 {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(34px, 1fr) minmax(0, auto) minmax(34px, 1fr);
+  column-gap: 8px;
+  align-items: center;
+}
+
+.di-grid2 .di-v {
+  margin-left: 0;
+  text-align: right;
+}
+
+.di-k {
+  font-size: 11px;
+  color: var(--fg-dim, #8a8f98);
+  white-space: nowrap;
+}
+
+.di-v {
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+}
+
+.di-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.di-chip {
+  max-width: 100%;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(128, 128, 128, 0.14);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.di-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.di-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+}
+
+.di-more {
+  font-size: 10.5px;
+  color: var(--fg-dim, #8a8f98);
+}
+
+.di-empty {
+  font-size: 11px;
+  color: var(--fg-dim, #8a8f98);
+}
+
+.di-foot {
+  font-size: 10.5px;
+  color: var(--fg-dim, #8a8f98);
+  opacity: 0.8;
+  padding-top: 6px;
+  border-top: 1px solid var(--line, rgba(128, 128, 128, 0.18));
+}
