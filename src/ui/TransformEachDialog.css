@@ -1,0 +1,75 @@
+/* 分别变换窗口：沿用 .win 外壳，内部按三组小表单排。 */
+.xform-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.xform-group {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: var(--sp-3);
+  margin: 0;
+  background: var(--surface-2);
+}
+
+.xform-group legend {
+  padding: 0 6px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.xform-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.xform-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  flex: 1 1 120px;
+}
+
+.xform-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.xform-input input {
+  width: 100%;
+  min-width: 0;
+}
+
+.xform-input em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.xform-link {
+  height: 28px;
+  padding: 0 10px;
+  flex: 0 0 auto;
+}
+
+.xform-summary {
+  margin-right: auto;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xform-note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}

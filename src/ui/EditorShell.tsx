@@ -54,6 +54,7 @@ import { loadSystemFont } from "../engine/fonts";
 import { loadOutlineFace, outlineText, replaceTextWithOutlines } from "../core/textOutline";
 import { offsetPathNode, outlineStrokeNode, smoothPathNode } from "../core/pathfx";
 import { inscribedCircleOf } from "../core/inscribed";
+import { describeTransformEach, transformEach, type TransformEachOptions } from "../core/transformEach";
 import { convertTextMode, nodeBox, unionBox } from "../core/geom";
 import { groupBox } from "../engine/pick";
 import { noPaint, noStroke, solid, BLEND_MODES, LAYER_TAGS, type AnchorRef, type Artboard, type BlendMode, type GradStop, type GroupNode, type LayerTag, type Node, type Paint, type PathNode, type Pt, type Stroke, type SubPath, type TextNode, type VexaDoc, type Swatch, type SwatchKind, type TextAlign } from "../core/types";
@@ -98,6 +99,7 @@ import RecolorDialog from "./RecolorDialog";
 import EffectDialog from "./EffectDialog";
 import WarpDialog from "./WarpDialog";
 import WarpEffectDialog from "./WarpEffectDialog";
+import TransformEachDialog from "./TransformEachDialog";
 import BlendDialog, { type BlendSettings } from "./BlendDialog";
 import SwatchesDialog from "./SwatchesDialog";
 import GraphicStylesPanel from "./GraphicStylesPanel";
@@ -430,6 +432,9 @@ export default function EditorShell(props: Props) {
   /** 对象 > 混合弹窗：make 建立、edit 改步数 */
   const [blendOpen, setBlendOpen] = useState<"make" | "edit" | null>(null);
   const [swatchesOpen, setSwatchesOpen] = useState(false);
+  const [xformOpen, setXformOpen] = useState(false);
+  type LastXform = { kind: "each"; opts: TransformEachOptions } | { kind: "rotate"; deg: number } | { kind: "flip"; axis: "h" | "v" };
+  const [lastXform, setLastXform] = useState<LastXform | null>(null);
   /** 悬停提示：工具轨等被 overflow 裁剪的区域改由这一层统一渲染（原先的 ::after 会被滚动容器切掉） */
   const [hoverTip, setHoverTip] = useState<{ text: string; left?: number; right?: number; top: number } | null>(null);
 
@@ -1446,6 +1451,7 @@ export default function EditorShell(props: Props) {
     (deg: number) => {
       if (!safeSelected.length) return;
       store.commit((d) => rotateNodes(d, safeSelected, deg));
+      setLastXform({ kind: "rotate", deg });
     },
     [safeSelected, store],
   );
@@ -1454,9 +1460,44 @@ export default function EditorShell(props: Props) {
     (axis: "h" | "v") => {
       if (!safeSelected.length) return;
       store.commit((d) => flipNodes(d, safeSelected, axis));
+      setLastXform({ kind: "flip", axis });
     },
     [safeSelected, store],
   );
+
+  /** 分别变换：每个对象各自绕自己中心缩放 / 旋转 + 位移，可带副本。 */
+  const applyTransformEach = useCallback(
+    (opts: TransformEachOptions) => {
+      if (!safeSelected.length) return;
+      let res = { changed: 0, copies: 0 };
+      store.commit((d) => {
+        const r = transformEach(d, safeSelected, opts);
+        res = { changed: r.changed, copies: r.copies };
+        if (r.lastIds.length) setSelected(r.lastIds);
+      });
+      setLastXform({ kind: "each", opts });
+      say(`分别变换：${describeTransformEach(opts)}，${res.changed} 个对象${res.copies ? `、${res.copies} 个副本` : ""}`);
+    },
+    [safeSelected, store, say],
+  );
+
+  /** 再次变换（Ctrl+D）：把上一次的旋转 / 翻转 / 分别变换按同样参数再做一遍。 */
+  const repeatTransform = useCallback(() => {
+    if (!safeSelected.length) return;
+    if (!lastXform) {
+      say("还没有可重复的变换：先旋转、翻转或用一次「分别变换」");
+      return;
+    }
+    if (lastXform.kind === "rotate") {
+      store.commit((d) => rotateNodes(d, safeSelected, lastXform.deg));
+      say(`再次变换：旋转 ${lastXform.deg}°`);
+    } else if (lastXform.kind === "flip") {
+      store.commit((d) => flipNodes(d, safeSelected, lastXform.axis));
+      say(`再次变换：${lastXform.axis === "h" ? "水平" : "垂直"}翻转`);
+    } else {
+      applyTransformEach(lastXform.opts);
+    }
+  }, [lastXform, safeSelected, store, say, applyTransformEach]);
 
   const groupSel = useCallback(() => {
     if (!canGroup(doc, safeSelected)) {
@@ -1810,6 +1851,7 @@ export default function EditorShell(props: Props) {
     redo: store.redo,
     del: deleteSelected,
     dup: duplicate,
+    repeatTransform,
     copy: () => doCopy(false),
     cut: () => doCopy(true),
     paste: doPaste,
@@ -1907,7 +1949,7 @@ export default function EditorShell(props: Props) {
           else a.selectAll();
           return;
         }
-        if (k === "d") { e.preventDefault(); a.dup(); return; }
+        if (k === "d") { e.preventDefault(); if (e.shiftKey) a.dup(); else a.repeatTransform(); return; }
         if (k === "b") { e.preventDefault(); if (e.altKey) a.bold(); else a.pasteBack(); return; }
         if (k === "i") { e.preventDefault(); a.italic(); return; }
         if (k === "c") { e.preventDefault(); a.copy(); return; }
@@ -2022,7 +2064,8 @@ export default function EditorShell(props: Props) {
         { label: "撤销", key: "Ctrl+Z", run: store.undo, disabled: !store.canUndo },
         { label: "重做", key: "Ctrl+Y", run: store.redo, disabled: !store.canRedo },
         { label: "", sep: true },
-        { label: "复制对象", key: "Ctrl+D", run: duplicate, disabled: !safeSelected.length },
+        { label: "复制对象（再制）", key: "Ctrl+Shift+D", run: duplicate, disabled: !safeSelected.length },
+        { label: lastXform ? "再次变换" : "再次变换（先做一次旋转 / 翻转 / 分别变换）", key: "Ctrl+D", run: repeatTransform, disabled: selNone || !lastXform },
         { label: "复制", key: "Ctrl+C", run: () => doCopy(false), disabled: !safeSelected.length },
         { label: "剪切", key: "Ctrl+X", run: () => doCopy(true), disabled: !safeSelected.length },
         { label: "粘贴", key: "Ctrl+V", run: () => doPaste() },
@@ -2083,6 +2126,8 @@ export default function EditorShell(props: Props) {
         { label: "逆时针旋转 90°", run: () => rotateSel(-90), disabled: selNone },
         { label: "水平翻转", run: () => flipSel("h"), disabled: selNone },
         { label: "垂直翻转", run: () => flipSel("v"), disabled: selNone },
+        { label: "分别变换…", run: () => setXformOpen(true), disabled: selNone },
+        { label: lastXform ? `再次变换（${lastXform.kind === "rotate" ? `旋转 ${lastXform.deg}°` : lastXform.kind === "flip" ? `${lastXform.axis === "h" ? "水平" : "垂直"}翻转` : describeTransformEach(lastXform.opts)}）` : "再次变换", key: "Ctrl+D", run: repeatTransform, disabled: selNone || !lastXform },
         { label: "", sep: true },
         { label: "路径查找器 · 联集", run: () => boolSel("union"), disabled: !hasPaths },
         { label: "路径查找器 · 交集", run: () => boolSel("intersect"), disabled: !hasPaths },
@@ -2889,8 +2934,16 @@ export default function EditorShell(props: Props) {
           onClose={() => setGridSplitOpen(false)}
         />
       )}
+      {xformOpen && (
+        <TransformEachDialog
+          count={safeSelected.length}
+          initial={lastXform?.kind === "each" ? lastXform.opts : undefined}
+          onApply={applyTransformEach}
+          onClose={() => setXformOpen(false)}
+        />
+      )}
       {swatchesOpen && (
-        <SwatchesDialog
+      <SwatchesDialog
           doc={store.doc}
           onAdd={addDocSwatch}
           onUpdate={updateDocSwatch}
