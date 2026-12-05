@@ -39,7 +39,7 @@
 | 组内整体拖动 / 变换 | — | `translateNode` 递归组子节点 | 拖动组整体移动 |
 | 圆角矩形 / 多边形 / 星形 | 形状工具 | `src/core/shapes.ts`（半径、边数、角数、内径比可调） | 拖拽实时生成，参数在选项栏 |
 | 方向键微移（1px / Shift 10px） | 键盘 | `nudge` | 实机 |
-| 工具栏扩展到 11 个工具 | 工具轨 | 选择/直接选择/钢笔/矩形/圆角矩形/椭圆/多边形/星形/文字/抓手/缩放 | 截图 `docs/shots/editor-tools.png` |
+| 工具栏扩展到 11 个工具 | 工具轨 | 选择/直接选择/钢笔/矩形/圆角矩形/椭圆/多边形/星形/文字/抓手/缩放 | 截图 |
 
 ## 1.2 第二批已对齐（欢迎页 / 设置 / MCP / 更多功能）
 
@@ -47,7 +47,7 @@
 |---|---|---|---|
 | 线性渐变填充（两色 + 角度） | 渐变填充 | `Paint.kind = "linear"` + `src/core/paint.ts`（画布与 SVG 共用端点计算）；属性面板可切实色 / 渐变 / 无，调起止色与角度 | 面板切渐变 → 画布即时变化；导出 SVG 含 `<linearGradient>`（MCP 冒烟实测 true） |
 | 描边虚线样式 | 描边样式 | `Stroke.dash` 已是工程字段，本轮补 UI：实线 / 虚线 / 点线 / 点划四档 + 自定义数组 | 面板切档后画布与 SVG `stroke-dasharray` 同步 |
-| 画板辅助网格 | 网格显示 | `render.ts` 的 `drawBoardGrid`：16px 细线，只画在画板上，缩放 <70% 自动隐藏；默认关闭 | 设置里开关，画布即时生效（截图 `editor-grid.png`） |
+| 画板辅助网格 | 网格显示 | `render.ts` 的 `drawBoardGrid`：16px 细线，只画在画板上，缩放 <70% 自动隐藏；默认关闭 | 设置里开关，画布即时生效 |
 | 轮廓模式与变换参考点 | Outline Mode / Transform Reference Point | 第八十三批：`视图 > 轮廓`（Ctrl+Y）整篇只画几何线，画布像素级生效；变换面板顶部 3×3 参考点定位器 + 链条锁定，W/H 按参考点缩放（`refPointOf` + `scaleNodes(origin)`），中心参考点默认对齐 Illustrator | 单层轮廓（Ctrl 点眼睛）、轮廓其他层、叠印/像素预览未做；参考点只作用于数值输入，拖手柄仍按对角缩放 |
 | 虚线对齐与箭头对齐 | Dashed Line Alignment / Arrow Align | 第八十二批：`src/core/strokeFit.ts` 按路径总长把划/隙等比微调到整数个周期（显示、SVG、PDF 三处同源），虚线行右侧两枚图标切换“对齐”与“保持精确”；箭头新增“尖端落在端点 / 尖端伸出端点”，画布、SVG marker refX、PDF 箭头三处同时平移 | 对齐按整条路径总长拟合，多子路径时不对每条子路径单独分配（Illustrator 按拐角逐段分）；缩放虚线（Scale Dashes）未做 |
 | 对象 > 路径（局部） | Object > Path | 第八十四批：`src/core/pathClean.ts`。添加锚点（相邻锚点中点插点，曲线用 de Casteljau 对半分割，形状不变）、简化（Douglas–Peucker，1/2/5px 三档，闭合路径把收尾段一起判定）、移除多余锚点（只删共线且无手柄的点）、平均（水平 / 垂直 / 两者，锚点连同手柄整体平移，Alt+Ctrl+J）、清理（孤立单点、无填充描边且无外观效果的物件、空文本，同步从根与组里摘掉） | Illustrator 的简化有“曲线精度/角度阈值”弹窗、清理有六项复选框弹窗，Vexa 用固定档位菜单代替。第八十五批补上「分割为网格」（`src/core/pathGrid.ts` + 弹窗：行/列/间距/保留原路径，栅格来自选中路径外框）与「下方对象分割」（选中路径当刀，把下方相交路径用布尔切成「相交 / 其余」两块，刀保留、刀上方的对象不动） |
@@ -56,7 +56,7 @@
 | 自动保存 | 自动保存 | 设置项 `autoSave`（0/30/120/300 秒）；只在已有保存路径且版本变化时静默写盘 | 改图后等待间隔，`Ctrl+S` 计数不变但文件 mtime 更新 |
 | 设置面板 | 首选项 | `src/ui/SettingsDialog.tsx` 四个分页：通用 / 画布 / 保存与导出 / 本地 MCP；localStorage 持久化，界面即时生效 | `Ctrl+,` 或顶栏滑杆图标打开；重启后保留 |
 | 界面密度 | UI 缩放 | `density` 写 `html[data-density]`，令牌覆盖控件高度、侧栏宽与间距 | 切紧凑后工具栏与面板间距收窄 |
-| 欢迎页呼吸感 | 启动页 | `StartPage.tsx/css` 重排：1240px 容器、56px 顶栏、hero 独立段 + 能力标签、6 个预设三列、预览 112px、右列"最近 / 导入"两张独立卡片、44px 底栏快捷键（窗口较矮时整页可滚动） | 截图 `docs/shots/welcome-v2.png` |
+| 欢迎页呼吸感 | 启动页 | `StartPage.tsx/css` 重排：1240px 容器、56px 顶栏、hero 独立段 + 能力标签、6 个预设三列、预览 112px、右列"最近 / 导入"两张独立卡片、44px 底栏快捷键（窗口较矮时整页可滚动） | 截图 |
 | 本地 MCP 桥 | `crates/mcp`（本机 stdio） | `mcp/vexa-mcp.mjs`：11 个工具（capabilities/read/create/add_shape/add_text/set_paint/transform/arrange/delete/export_svg/validate），zod + 官方 SDK，路径限 `VEXA_MCP_ROOT` | `node mcp/vexa-mcp.mjs --selftest` 全过；`node mcp/smoke.mjs` 端到端 11 工具 / 3 对象 / SVG 1.4 KB / 校验 0 问题 |
 | 复制 / 剪切 / 粘贴 | 编辑菜单 | 内部剪贴板（`Ctrl+C` / `Ctrl+X` / `Ctrl+V`）：整棵子树深拷贝、重新分配 id、粘贴偏移 16px；组会连子节点一起粘 | 复制一个对象后 `Ctrl+V`，对象数 1 → 2，选中新副本 |
 
@@ -70,7 +70,7 @@
 | 旋转手柄 | 自由变换旋转 | 顶边上方圆形手柄，绕选区中心旋转，Shift 以 15° 吸附；`rotateNodesAround` 复用路径精确旋转 | 拖旋转柄 45°，包围盒中心不变（冒烟 `rotate45 center kept`） |
 | 径向渐变填充 | 径向渐变 | `Paint.kind = "radial"`，圆心为 bbox 中心、半径取半对角线；画布 `createRadialGradient` 与 SVG `<radialGradient gradientUnits="userSpaceOnUse">` 同一几何 | 面板“径向”档可调起止色；导出 SVG 含 `<radialGradient>`（冒烟 `radial=true`） |
 | 描边端点箭头 | 箭头/终点样式 | `Stroke.arrow`：无 / 实心三角 / 空心 / 菱形；画布按末段切线绘制，SVG 用 `<marker orient="auto">`，只对开放子路径生效 | 冒烟：闭合矩形不产生箭头，开放线产生 1 个 marker |
-| 图层面板拖动排序 | 图层面板 | 任意层级行可拖动；根层与组内 before/after 排序，组行中间 inside 放入组内；落点重排容器 list，显示顺序与存储反向互换；组内排序与跨组搬移见第二十四批 | 实机拖动后画布叠放顺序变化，可撤销；三次搬移截图 `docs/shots/layers-drag.png` |
+| 图层面板拖动排序 | 图层面板 | 任意层级行可拖动；根层与组内 before/after 排序，组行中间 inside 放入组内；落点重排容器 list，显示顺序与存储反向互换；组内排序与跨组搬移见第二十四批 | 实机拖动后画布叠放顺序变化，可撤销；三次搬移截图 |
 | SVG 导入（基础图形） | `svg` 导入 | 文件 → 导入 SVG…：支持 `path` / `rect` / `circle` / `ellipse` / `polygon` / `polyline` / `line`，解析 `transform`（translate/scale/rotate/matrix）与分组继承的 fill/stroke/opacity，导入后等比放进画板；第十六批起同时导入线性/径向渐变与 `fill-opacity` / `stroke-opacity` | 结构化 SVG 导入后成为可编辑路径节点；渐变矩形/圆形导入后填充类型、色标与透明度保留 |
 | MCP 同步扩展 | — | `vexa-mcp` 的 `fill.kind=radial`、`stroke.arrow` 与 `set_paint` 描述、SVG 导出同步 | `--selftest` 仍 11/11；`smoke.mjs` 端到端通过 |
 
@@ -184,7 +184,7 @@
 | 欢迎页预览 | 画板预览 | 预览纸限制在 240×110，预览区高 144px 且 `overflow:hidden`；修复白纸纵向溢出盖住下方内容 | 1280×820 截图预览纸完整落在棋盘格内，“创建画板”按钮在首屏可见 |
 | 画布纵深 | 画布底色 | 画布容器增加上下内阴影，浅/深主题分别使用 `--canvas-vignette`；画板投影与点阵保留 | 浅色/深色实机截图均能区分画布底板与画板纸面 |
 
-发布验收：`release\Vexa.exe` 已用本轮源码重新构建（7,551,488 B），真实 Windows WebView2 窗口在 150% 系统缩放下启动正常，欢迎页与编辑壳均完整落在工作区内；截图见 `docs/shots/ux-v13-real-start.png`、`ux-v13-real-editor.png`。
+发布验收：`release\Vexa.exe` 已用本轮源码重新构建（7,551,488 B），真实 Windows WebView2 窗口在 150% 系统缩放下启动正常，欢迎页与编辑壳均完整落在工作区内；
 
 ## 1.14 第十四批已对齐（多色渐变 / 描边端帽与连接）
 
@@ -195,9 +195,9 @@
 | 多色渐变 | Gradient stops | `GradStop[]` 统一排序 + `offset` 夹到 0..1；画布、SVG `<stop>`、面板预览都按全部色标输出，不再只取首尾两色 | 4 色标画布正常显示；SVG 生成 3 个 `<stop>`；插入第 4 个色标得到空档中点 0.725 |
 | 渐变色标编辑 | Gradient stop editor | 属性坞填充段新增色标列表：每行颜色、百分比位置、删除；底部“添加色标”自动找最大空档并混合中间色；最少保留 2 个色标 | 实机添加 2 次得到 4 行；删除 1 行变 3 行，再次添加恢复 4 行 |
 | 渐变色标容错 | .vex / MCP | `.vex` 读取 `stops` 排序、裁剪、非法颜色回退；MCP `fill.stops` 优先于 `to`，服务端同样排序 | 冒烟 `.vex` 往返 3 个色标；MCP 端到端多色标=true |
-| 面板信息层级 | Stroke / Fill panels | 填充区改为“预览条 → 色标行 → 角度”；描边区改为“线型 → 端点 → 连接 → 箭头”，同类选项成组，不再把 3 个无关按钮混在一行 | 截图 `docs/shots/v14-gradient.png`、`v14-stroke.png` |
+| 面板信息层级 | Stroke / Fill panels | 填充区改为“预览条 → 色标行 → 角度”；描边区改为“线型 → 端点 → 连接 → 箭头”，同类选项成组，不再把 3 个无关按钮混在一行 | 截图 |
 
-发布验收：`release\Vexa.exe` 已用第十四批源码重新构建（7,552,512 B，SHA256 `6F7FB068716D92F032E54CC7C6407904A98F4D1A282181011C35544B44B795B8`），真实 Windows WebView2 窗口启动正常；四色标渐变截图见 `docs/shots/v14-real-editor.png`，14px 圆头开放直线截图见 `docs/shots/v14-real-line3.png`。
+发布验收：`release\Vexa.exe` 已用第十四批源码重新构建（7,552,512 B，SHA256 `6F7FB068716D92F032E54CC7C6407904A98F4D1A282181011C35544B44B795B8`），真实 Windows WebView2 窗口启动正常；四色标渐变
 
 ## 1.15 第十五批已对齐（渐变透明度 / 中点 / 画布直拖）
 
@@ -209,7 +209,7 @@
 | 画布直拖 | On-canvas gradient annotator | 渐变工具选中单个渐变路径时显示轴线与色标手柄；线性沿角度轴拖，径向沿半径拖；拖动时夹在相邻色标之间，整次拖动合并为一步撤销 | 线性拖拽 45% → 28.3%、径向 50% → 66.4%，角度均保持 90°；真实 Tauri 窗口 45% → 30% |
 | 全链路同步 | SVG / .vex / MCP | SVG 与画布共用展开算法和 rgba；MCP `fill.stops` 支持 `alpha`、`midpoint`，导出端展开并输出 `stop-opacity` | MCP 自检新增“色标透明度 / 中点展开”全过；端到端 SVG 2617 B，校验 0 问题 |
 
-发布验收：`release\Vexa.exe` 已用第十五批源码重新构建（7,554,048 B，SHA256 `7247BB22D2C69A4D43CB8E84BA13A9234C9825831A47B6F4D9B03050E051854B`），真实 Windows WebView2 窗口启动正常；色标透明度/中点面板与画布拖动见 `docs/shots/v15-real-panel.png`、`v15-real-drag.png`。
+发布验收：`release\Vexa.exe` 已用第十五批源码重新构建（7,554,048 B，SHA256 `7247BB22D2C69A4D43CB8E84BA13A9234C9825831A47B6F4D9B03050E051854B`），真实 Windows WebView2 窗口启动正常；色标透明度/中点面板与画布拖动见。
 
 ## 1.16 第十六批已对齐（SVG 渐变导入 / 透明度保真）
 
@@ -223,20 +223,20 @@
 | 单色标与容错 | Gradient fallback | 单色标渐变退化为同色实色（保留透明度）；非 SVG、XML 解析失败、无图形都返回空结果由界面提示，不抛异常 | Node 冒烟：单色标 `#abcdef/0.6` → 实色；坏 XML → 0 节点；空 SVG → 0 节点 |
 | 命名与选择 | Import UX | SVG 导入的节点命名为“导入路径 N”，与位图描摹的“描摹路径 N”区分；导入后全选并等比放进当前画板 | 实机六对象导入后状态栏“已选 6 · 6 个对象”，属性坞显示“导入路径 1” |
 
-验收记录：`npx tsx scripts/smoke.svg-import.mts` 断言 6 个节点、线性 3 色标、径向 2 色标、alpha .8/.35、`href` 继承、单色标退实色、坏 XML/空 SVG 均 0；`npx tsc --noEmit`、`npm run build` 通过。开发页导入截图 `docs/shots/v16-dev-import.png`、`v16-dev-single.png`、`v16-dev-stops.png`；发布构建见 `docs/BUILD.md`。
+验收记录：`npx tsx scripts/smoke.svg-import.mts` 断言 6 个节点、线性 3 色标、径向 2 色标、alpha .8/.35、`href` 继承、单色标退实色、坏 XML/空 SVG 均 0；`npx tsc --noEmit`、`npm run build` 通过。开发页导入
 
-发布验收：`release\Vexa.exe` 已用第十六批源码重新构建（7,555,584 B，SHA256 `C7C50C414571853A0CDEBCEF14FCF915E9796D6AB3F36CD7467712DEECE3A75B`），真实 Windows WebView2 窗口通过系统“导入 SVG”对话框导入 6 个渐变对象，状态栏“已选 6 · 6 个对象”，单选后色标为 `0/100`、`45/90`、`100/35`、角度 90°；截图 `docs/shots/v16-native-imported.png`、`v16-native-single.png`。
+发布验收：`release\Vexa.exe` 已用第十六批源码重新构建（7,555,584 B，SHA256 `C7C50C414571853A0CDEBCEF14FCF915E9796D6AB3F36CD7467712DEECE3A75B`），真实 Windows WebView2 窗口通过系统“导入 SVG”对话框导入 6 个渐变对象，状态栏“已选 6 · 6 个对象”，单选后色标为 `0/100`、`45/90`、`100/35`、角度 90°；
 
 ## 1.17 第十七批已对齐（原生矢量 PDF 导出）
 
 | 能力 | VectorCraft 对应 | Vexa 实现 | 验收 |
 |---|---|---|---|
-| PDF 导出入口 | PDF export | 顶栏“导出”弹窗新增 **PDF 文档** 卡片；文件菜单提供“导出 SVG / PNG / PDF”；默认导出格式设置可保存 PDF；PDF 模块按需懒加载，不拖慢启动 | 实机导出弹窗三卡片、PDF 选中态与“当前画板 / 全部 2 页 / 2 页 · 矢量”切换正常；见 `docs/shots/v17-ui-export-modal2.png`、`v17-ui-export-pdf2.png` |
-| 多画板分页 | Artboards to pages | 每个画板独立一页，页面尺寸等于画板尺寸；可选当前画板或全部画板 | 发布版选中“全部 2 页”导出，PDF 为 2 页 `900×640` + `520×360`，页面内容与画板对应；见 `docs/shots/v17-final-export-p1.png`、`v17-final-export-p2.png` |
+| PDF 导出入口 | PDF export | 顶栏“导出”弹窗新增 **PDF 文档** 卡片；文件菜单提供“导出 SVG / PNG / PDF”；默认导出格式设置可保存 PDF；PDF 模块按需懒加载，不拖慢启动 | 实机导出弹窗三卡片、PDF 选中态与“当前画板 / 全部 2 页 / 2 页 · 矢量”切换正常；见 |
+| 多画板分页 | Artboards to pages | 每个画板独立一页，页面尺寸等于画板尺寸；可选当前画板或全部画板 | 发布版选中“全部 2 页”导出，PDF 为 2 页 `900×640` + `520×360`，页面内容与画板对应；见 |
 | 路径与描边 | Vector paths / strokes | 纯本地 PDF writer：路径、矩形、多边形、线宽、端帽、拐角连接、虚线、实色填充；箭头仍按基础线宽输出 | Node 冒烟两页 46,588 B、warnings 0；渐变矩形、虚线描边、星形轮廓与实色文字完整 |
-| 原生渐变 | Linear / radial gradients | 线性用 Type 2 轴向 shading，径向用 Type 3 径向 shading；色标采样为 Type 0 函数（256 样本）；逐色标透明度用 `/SMask` 软遮罩；不再用色带近似 | 冒烟 PDF 38–47 KB，径向渐变无白楔缺口、线性渐变无可见色带；渲染 `docs/shots/v17-pdf-p1.png`、`v17-pdf-p2.png` |
+| 原生渐变 | Linear / radial gradients | 线性用 Type 2 轴向 shading，径向用 Type 3 径向 shading；色标采样为 Type 0 函数（256 样本）；逐色标透明度用 `/SMask` 软遮罩；不再用色带近似 | 冒烟 PDF 38–47 KB，径向渐变无白楔缺口、线性渐变无可见色带；渲染 |
 | 文字轮廓 | Text outlines | fontkit 读取本机字体并转成 PDF 路径，支持对齐、字距、横纵缩放、基线、合成粗斜体、渐变文字裁剪；文字保持矢量但不可选中/搜索 | 真实发布版导出“Vexa PDF 导出 / 文字轮廓保持矢量 / 实色文字 · 零联网 · 本地导出”字形完整，渐变文字未被裁切 |
-| 透明位图 | Raster images with alpha | 图片解码为 RGB + `/DeviceGray` SMask（带 `/Decode [0 1]`）；data URL 在 Tauri CSP 下不再走 `fetch`，直接 base64 → `Blob` → `createImageBitmap` | 发布版导出含 180×120 透明 PNG：PDF 39,722 B（修复前 31,978 B 且位图缺失），渲染右下角 ALPHA 圆图正常；`docs/shots/v17-native-export2-recheck-p1.png` |
+| 透明位图 | Raster images with alpha | 图片解码为 RGB + `/DeviceGray` SMask（带 `/Decode [0 1]`）；data URL 在 Tauri CSP 下不再走 `fetch`，直接 base64 → `Blob` → `createImageBitmap` | 发布版导出含 180×120 透明 PNG：PDF 39,722 B（修复前 31,978 B 且位图缺失），渲染右下角 ALPHA 圆图正常 |
 | 保存链路 | Native save dialog | 使用 Tauri 原生保存对话框；默认文件名跟随工程名；全路径可直接粘贴到文件名框保存 | 发布版真实 UI：打开 `pdf-export.vex` → 导出 → PDF → 全部 2 页 → 原生保存框粘贴 `D:\20533\deskbox\fangwork\Vexa\docs\shots\v17-final-export.pdf` → 回车写盘 77,615 B；渲染两页均正常 |
 
 验收记录：`npx tsc --noEmit`、`npm run build`、`npx tsx scripts/smoke.pdf.mts` 均通过；浏览器 `scripts/pdf-browser-test.html` 的 data URL 透明/不透明位图均正确（16,013 B、warnings 0）；真实发布版通过 UI 完整写盘并渲染（`v17-final-export.pdf`）。已知边界：PDF 文字为轮廓，不可选中/搜索；渐变描边、图案填充、渐变网格未做；组透明度按节点复合 alpha 近似，重叠子节点可能重复压暗；字体只读本机文件，不打包不联网。
@@ -247,13 +247,13 @@
 
 | 能力 | VectorCraft 对应 | Vexa 实现 | 验收 |
 |---|---|---|---|
-| SVG 文本导入 | Editable SVG text | `<text>` 转为可编辑文本节点：保留 x/y 基线、字号、字体族、粗体/斜体、`text-anchor`、字距、填充实色/渐变、`fill-opacity` 与组透明度；`dominant-baseline` 映射为基线偏移 | Node 冒烟 4 段文字；浏览器渲染标题、渐变行、第二行、缩放文字、居中文字全部正确，见 `docs/shots/v18-svg-text-render.png` |
+| SVG 文本导入 | Editable SVG text | `<text>` 转为可编辑文本节点：保留 x/y 基线、字号、字体族、粗体/斜体、`text-anchor`、字距、填充实色/渐变、`fill-opacity` 与组透明度；`dominant-baseline` 映射为基线偏移 | Node 冒烟 4 段文字；浏览器渲染标题、渐变行、第二行、缩放文字、居中文字全部正确，见 |
 | tspan 多行 | Text spans | 支持 `tspan` 的 `x/y/dy` 与独立 `transform/fill/font-size`；按叠放顺序拆成独立可编辑文本节点，字距与透明度逐段继承 | 渐变行一与第二行保持可编辑，第二行 y=82；属性坞字号、行距、字距、水平/垂直缩放、基线均可改 |
 | `<use>` 引用 | SVG instances | 支持 `href` / `xlink:href` 引用组与 symbol，叠加 `x/y` 位移；支持嵌套 use（深度上限 12，拒绝循环引用）；引用元素继承 use 的填充/透明度 | 引用矩形在 (100,100)，圆在 (122..)，嵌套 use 位移 (20,20)；Node 冒烟 `nodes=8 text=4 usePaths=4` |
 | 基础变换 | Basic transforms | 文本/引用支持 `translate`、`scale` 与非均匀缩放；文本旋转/斜切暂不旋转字形，只映射位置与缩放比例 | 缩放文字 `scale(1.5 1)` → 字号 10、水平缩放 150%；真实 app 属性坞读取 `Arial / 73.05px / 水平 100%` |
 | 导入落位 | Fit imported group | `fitNodes` 扩展文本与图片，导入 9 个对象整体缩放并居中到当前画板 86% 区域 | 真实发布版导入 9 个对象（5 段文字 + 4 个路径），状态“已选 9”，画布可继续编辑 |
 
-发布验收：`release\Vexa.exe` 已用第十八批源码重新构建（7,715,840 B，SHA256 `E42244D2A0A8D531369053D42A93A72D114ABE600D9F55D2FB75B2867DB1D3D6`），NSIS 安装包 `Vexa_0.1.0_x64-setup.exe` 2,306,366 B（SHA256 `E57927CB8855B981E0083302D5972030355EC5ECE65C0194FA4CFD50C64E2C97`）。真实 Windows WebView2 窗口从“文件 → 导入 SVG…”打开系统对话框，导入 `scripts/fixtures/import-text-use.svg`，画布出现 5 段文字 + 2 组图标，属性坞显示“导入文字 1 / SVG 文本导入 / Arial / 73.05px”；截图 `docs/shots/v18-native-final-import.png`、`v18-native-final-props.png`。
+发布验收：`release\Vexa.exe` 已用第十八批源码重新构建（7,715,840 B，SHA256 `E42244D2A0A8D531369053D42A93A72D114ABE600D9F55D2FB75B2867DB1D3D6`），NSIS 安装包 `Vexa_0.1.0_x64-setup.exe` 2,306,366 B（SHA256 `E57927CB8855B981E0083302D5972030355EC5ECE65C0194FA4CFD50C64E2C97`）。真实 Windows WebView2 窗口从“文件 → 导入 SVG…”打开系统对话框，导入 `scripts/fixtures/import-text-use.svg`，画布出现 5 段文字 + 2 组图标，属性坞显示“导入文字 1 / SVG 文本导入 / Arial / 73.05px”；
 
 ## 1.19 第十九批已对齐（SVG clipPath 与 symbol 缩放导入）
 
@@ -266,7 +266,7 @@
 | 剪裁内对象可选可改 | Direct selection inside clip | 拾取尊重剪裁范围：点落在 clip 外时整组跳过，避免底层整张画布矩形挡住上方内容；同时把中文文字包围盒从 0.62em 修为按字符宽度估算 | 直接选择工具点裁切标题：选中“导入文字 1”，165×52 px，属性坞 Arial / 41.28px；改成“裁切标题 · 已改”后画布即时更新、包围盒变 296×52 |
 | 导出与容错 | SVG round-trip | `docToSVG` 为剪裁组写出 `<clipPath>` / `clip-path`，文字仍是可编辑 `<text>`；缺失 clip 引用、`objectBoundingBox` 不建组但保留原图形；`svgToPathNodes` 过滤隐藏剪裁轮廓 | 冒烟断言导出含 `<clipPath id="cN">`、`clip-path="url(#cN)"`、`<text transform="translate(130 170)">` 与“裁切标题”；坏引用 0 组、objectBoundingBox 保留 2 条可见路径 |
 
-验收记录：`npx tsc --noEmit` 通过；`npx tsx scripts/smoke.svg-clip.mts` 输出 `clip nodes=14 roots=7 groups=2 text=4 cardSubs=2 bigStar=76.8 smallStar=38.4 nested=5 badGroups=0`，并新增 clip 命中测试（点在标题上 deep=true 得到文字、普通选择得到卡片组、色带整张画布矩形不得截胡）；`smoke.svg-text.mts`、`smoke.svg-import.mts`、`smoke.vector.mts` 回归通过。浏览器渲染 `docs/shots/v19-svg-clip-render.png` 中卡片矩形+圆形并集裁切、裁切内文字、底部色带、两枚星星尺寸均正确。真实 Tauri 窗口从“文件 → 导入 SVG…”导入同一 fixture：14 个节点、2 个剪裁组、4 段文字；直接选择裁切标题并改字见 `docs/shots/v19c-native-direct.png`、`v19c-text-edited.png`。
+验收记录：`npx tsc --noEmit` 通过；`npx tsx scripts/smoke.svg-clip.mts` 输出 `clip nodes=14 roots=7 groups=2 text=4 cardSubs=2 bigStar=76.8 smallStar=38.4 nested=5 badGroups=0`，并新增 clip 命中测试（点在标题上 deep=true 得到文字、普通选择得到卡片组、色带整张画布矩形不得截胡）；`smoke.svg-text.mts`、`smoke.svg-import.mts`、`smoke.vector.mts` 回归通过。浏览器渲染 中卡片矩形+圆形并集裁切、裁切内文字、底部色带、两枚星星尺寸均正确。真实 Tauri 窗口从“文件 → 导入 SVG…”导入同一 fixture：14 个节点、2 个剪裁组、4 段文字；直接选择裁切标题并改字见。
 
 已知边界：`clipPathUnits="objectBoundingBox"` 暂不建组；clipPath 的 even-odd 孔洞未专门保留；`preserveAspectRatio="slice"` 与显式 `xMin/xMid/xMax` 对齐未细分；clipPath 内文本不参与剪裁轮廓；图案、滤镜、`mask` 仍未导入。
 
@@ -282,7 +282,7 @@
 | 组行交互 | Group row | 单击组名选中整组；双击组名或点箭头展开/收起；组内子行也带显隐与锁定，操作作用于子节点本身 | 双击“导入剪裁组 1”可展开/收起；眼睛与锁按钮点击不改变当前选择 |
 | 顶层排序保留 | Layer reorder | 拖拽仍只对顶层行生效，避免把子图层拖到根层造成结构破坏；底部提示改为“组可展开；拖动顶层行调整层级” | 顶层 7 行仍可拖动排序；子行不设 draggable |
 
-验收记录：`npx tsc --noEmit` 通过；`npx tauri:build` 通过（139 modules，`index-CIZP0VR_.js` 459.59 kB、`index-T9he_bYd.css` 47.62 kB）。真实 Tauri 窗口新建 `900×600` 画板“图层终验”，导入 `scripts/fixtures/import-clip-symbol.svg` 后切到图层面板：顶层 7 行、展开“导入剪裁组 1”后增加 3 个子行，箭头方向正确；点子行“导入文字 1”选中 165×52 的文字节点，属性坞 Arial 41.28px。截图 `docs/shots/v20-final-layers.png`、`v20-final-select-text.png`、`v20-final-text-props.png`。
+验收记录：`npx tsc --noEmit` 通过；`npx tauri:build` 通过（139 modules，`index-CIZP0VR_.js` 459.59 kB、`index-T9he_bYd.css` 47.62 kB）。真实 Tauri 窗口新建 `900×600` 画板“图层终验”，导入 `scripts/fixtures/import-clip-symbol.svg` 后切到图层面板：顶层 7 行、展开“导入剪裁组 1”后增加 3 个子行，箭头方向正确；点子行“导入文字 1”选中 165×52 的文字节点，属性坞 Arial 41.28px。
 
 已知边界：组内子图层暂不支持拖动排序，也不能把子图层拖出组；导入后的组默认收起，需要点箭头或双击组名展开。
 
@@ -292,16 +292,16 @@
 
 | 能力 | VectorCraft 对应 | Vexa 实现 | 验收 |
 |---|---|---|---|
-| 组内子层拖动排序 | Layer reorder inside groups | 图层树所有层级都可拖动；`before` / `after` 以同级行定位，同一容器移动时按来源显示索引修正插入点；只改 `doc.root` 或组 `children`，不改绝对坐标 | 真实发布版窗口：展开“卡片组”，把“标题”拖到“副标题”上方，显示顺序变为 `标题 / 副标题 / 卡片底`；截图 `docs/shots/layers-drop-before.png` |
-| 子层拖出组 | Move child to root | 拖到根层行的上/下半区即离开原组，插入根层对应位置；组内剩余顺序与撤销历史保持 | 真实发布版窗口：把“操作提示”从卡片组拖到根层“背景”上方，根层对象 4 → 5，行缩进从 19px 回到 5px；截图 `docs/shots/layers-drag.png` |
-| 顶层拖入组 | Move into group | 组行按纵向 `<28%` / `28..72%` / `>72%` 分 before / inside / after；`inside` 把目标组当新容器，从组顶插入并自动展开目标组 | 真实发布版窗口：把“操作提示”拖到“图标组”中间，出现“放入组内”胶囊；松手后成为图标组顶行，图标组自动展开，见 `docs/shots/layers-drop-inside.png` |
+| 组内子层拖动排序 | Layer reorder inside groups | 图层树所有层级都可拖动；`before` / `after` 以同级行定位，同一容器移动时按来源显示索引修正插入点；只改 `doc.root` 或组 `children`，不改绝对坐标 | 真实发布版窗口：展开“卡片组”，把“标题”拖到“副标题”上方，显示顺序变为 `标题 / 副标题 / 卡片底`；截图 |
+| 子层拖出组 | Move child to root | 拖到根层行的上/下半区即离开原组，插入根层对应位置；组内剩余顺序与撤销历史保持 | 真实发布版窗口：把“操作提示”从卡片组拖到根层“背景”上方，根层对象 4 → 5，行缩进从 19px 回到 5px；截图 |
+| 顶层拖入组 | Move into group | 组行按纵向 `<28%` / `28..72%` / `>72%` 分 before / inside / after；`inside` 把目标组当新容器，从组顶插入并自动展开目标组 | 真实发布版窗口：把“操作提示”拖到“图标组”中间，出现“放入组内”胶囊；松手后成为图标组顶行，图标组自动展开，见 |
 | 落点反馈与非法拦截 | Drop affordances | 行内画顶部/底部品牌色落点线；组内落点显示胶囊；`canMoveLayer` 拒绝拖自身、把普通对象拖成组内、把组拖进自己的后代；成功后选中来源节点 | 冒烟拒绝 self / not-group / cycle；真实窗口三向搬移后状态栏“未保存”，对象数与缩进同步 |
 
-验收记录：`npx tsc --noEmit`、`npm run build` 通过（142 modules；`index-Dr0xuXFD.js` 466.30 kB、`index-DmPGAybe.css` 48.38 kB、`pdf-DagSJbuI.js` 407.16 kB）；`npx tsx scripts/smoke.layers.mts` **24 项 PASS**，新增“把一个组里的子层放进另一个已有子层的组”回归（目标组显示 `P / R / Q`，来源组清空）。真实 Tauri/WebView2 窗口用 `scripts/fixtures/layer-panel.vex`（4 个根对象、2 个组）完成组内排序、拖入组、拖出组三次操作；截图 `docs/shots/layers-drag.png`、`layers-drop-before.png`、`layers-drop-inside.png`、`layers-drag-window.png`。
+验收记录：`npx tsc --noEmit`、`npm run build` 通过（142 modules；`index-Dr0xuXFD.js` 466.30 kB、`index-DmPGAybe.css` 48.38 kB、`pdf-DagSJbuI.js` 407.16 kB）；`npx tsx scripts/smoke.layers.mts` **24 项 PASS**，新增“把一个组里的子层放进另一个已有子层的组”回归（目标组显示 `P / R / Q`，来源组清空）。真实 Tauri/WebView2 窗口用 `scripts/fixtures/layer-panel.vex`（4 个根对象、2 个组）完成组内排序、拖入组、拖出组三次操作；
 
 已知边界：第二十五批已补齐批量显隐 / 锁定；把子层拖入非组行会按同级 before/after 处理，不会报错；组折叠时子层不可见，需先展开才能拖动子层。
 
-发布验收：`release\Vexa.exe` 已用第二十四批源码重新构建（7,790,080 B，SHA256 `83834C3E9C0C5DAB88029AD29E073788549B0ED7A8FF386696995E7D240A02CD`），NSIS 安装包 `Vexa_0.1.0_x64-setup.exe` 2,349,102 B（SHA256 `4F9CF6C0950FD932EAB4AC47F009783FFDE3CD9D4A236C7BCCBF739F0522EFE9`）。真实 Tauri/WebView2 窗口在 `scripts/fixtures/layer-panel.vex` 上完成组内排序、拖入组、拖出组三向操作；截图 `docs/shots/layers-drop-before.png`、`layers-drop-inside.png`、`layers-drag.png`。
+发布验收：`release\Vexa.exe` 已用第二十四批源码重新构建（7,790,080 B，SHA256 `83834C3E9C0C5DAB88029AD29E073788549B0ED7A8FF386696995E7D240A02CD`），NSIS 安装包 `Vexa_0.1.0_x64-setup.exe` 2,349,102 B（SHA256 `4F9CF6C0950FD932EAB4AC47F009783FFDE3CD9D4A236C7BCCBF739F0522EFE9`）。真实 Tauri/WebView2 窗口在 `scripts/fixtures/layer-panel.vex` 上完成组内排序、拖入组、拖出组三向操作；
 
 ## 1.22 第二十五至二十七批已对齐（图层多选 / 变换数值 / 色板与最近颜色）
 
@@ -313,7 +313,7 @@
 | 色板与最近颜色 | Swatches / recent colors | 实色填充、描边、画板底色下方显示 12 色固定色板；所有原生取色器与色板点击都会写入最近颜色（最多 10 个，`localStorage` 持久化）；当前颜色在最近与色板中描边高亮 | 真实窗口：选中“标题”，点色板 `#ff9f0a`，填充色板与画布文字同步变橙；最近行出现橙色 chip，重启后仍在；截图为滚到填充区的属性坞 |
 | 色板取色反馈 | Swatch feedback | 色板按钮有 hover 抬升、focus-visible 轮廓、active 双描边；填充/描边/画板底色共用同一组件，取色后立即进最近列表 | 真实窗口 1280×1000 检查无横向溢出；填充行“不透明度”保持单行 |
 
-验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（143 modules；`index-Dof4g4IO.js` 470.43 kB / gzip 149.21，`index-C7Qk7DcQ.css` 49.76 kB / gzip 9.69，`pdf-CqBpYk8z.js` 407.16 kB / gzip 169.22）；`npx tsx scripts/smoke.selection.mts` **16 项 PASS**（显示顺序、单击/Ctrl/Shift 选区、批量显隐与锁定语义），`scripts/smoke.transform.mts` **6 项 PASS**（文字宽高精确缩放），`scripts/smoke.layers.mts` **24 项 PASS**（第二十四批复跑无回归）。真实 Tauri/WebView2 窗口用 `scripts/fixtures/layer-panel.vex` 完成多选、批量显隐、批量锁定、多选 W 数值和色板取色；截图 `docs/shots/layers-multi.png`、`layers-batch.png`、`layers-multi-window.png`、`props-transform.png`、`props-transform-after.png`、`props-palette.png`、`props-palette-window.png`。
+验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（143 modules；`index-Dof4g4IO.js` 470.43 kB / gzip 149.21，`index-C7Qk7DcQ.css` 49.76 kB / gzip 9.69，`pdf-CqBpYk8z.js` 407.16 kB / gzip 169.22）；`npx tsx scripts/smoke.selection.mts` **16 项 PASS**（显示顺序、单击/Ctrl/Shift 选区、批量显隐与锁定语义），`scripts/smoke.transform.mts` **6 项 PASS**（文字宽高精确缩放），`scripts/smoke.layers.mts` **24 项 PASS**（第二十四批复跑无回归）。真实 Tauri/WebView2 窗口用 `scripts/fixtures/layer-panel.vex` 完成多选、批量显隐、批量锁定、多选 W 数值和色板取色；
 
 已知边界：色板是固定 12 色 + 最近 10 色，不含全局色、专色、CMYK、色板命名/删除/导入导出；渐变填充的每个色标仍用原生取色器，快捷色板只出现在实色填充、描边与画板底色；文字 W/H 用字号与水平缩放逼近目标框，路径描边宽度不随框缩放；多选锁定后仍保持选中，方便再点一次批量解锁。
 
@@ -323,12 +323,12 @@
 
 | 能力 | VectorCraft 对应 | Vexa 实现 | 验收 |
 |---|---|---|---|
-| 图层搜索 | Layer search | 图层面板顶部搜索框按名称子串匹配，也认“路径 / 文本 / 图片 / 组”类型词；不区分大小写；命中子层时保留祖先组作为上下文并自动展开，组自身命中但子层不命中时只显示组行；搜索与颜色筛选按 AND 组合 | 真实窗口搜索“操作提示”只留 `卡片组 / 操作提示` 两行，组自动展开，头显“1 匹配”；截图 `layerfilter-search.png` |
-| 颜色标记 | Layer color labels | Node 新增 `tag`（红 / 橙 / 黄 / 绿 / 蓝 / 紫），旧 `.vex` 缺字段照常打开，非法值在读取时丢弃；属性坞对单选和多选都显示 7 个标记按钮（含“无”），多选打标一次提交一步撤销；行尾显示对应色点，点色点即切到该色筛选 | 真实窗口给 `标题 / 副标题 / 卡片组` 分别标红 / 蓝 / 绿，行尾三点与筛选条计数 `1 / 1 / 1` 同步；多选两段文字标紫后 toast“已标记 2 个图层”，紫计数变 2；截图 `layerfilter-tags.png`、`layerfilter-props.png`、`layerfilter-final.png` |
-| 标记筛选与清除 | Filter by label | 筛选条含“全部”与 6 色 chip，chip 显示数量、无标记时禁用；过滤时保留命中层的祖先组、自动展开、只渲染命中分支；搜索 + 颜色同时启用可得到空集，显示“没有匹配的图层 / 清除筛选”；清除后恢复原展开状态和完整树 | 红色筛选只留 `卡片组 / 标题`，头显“1 匹配”；再叠搜索“操作提示”得到 0 行与空状态；清除后恢复 8 行；截图 `layerfilter-red.png`、`layerfilter-empty.png` |
-| 布局与回归 | Panel layout / regression | 搜索框、7 个色 chip、属性标记按钮均在 303px 面板内不横向溢出；多选、批量显隐/锁定、组展开和拖放逻辑未改 | 真实窗口 `.layers-body / .layer-filter / .layer-tag-filters / .layer-search` 的 `scrollWidth == clientWidth`；多选“标题 + 副标题”后批量按钮仍启用；截图 `layerfilter-window.png` |
+| 图层搜索 | Layer search | 图层面板顶部搜索框按名称子串匹配，也认“路径 / 文本 / 图片 / 组”类型词；不区分大小写；命中子层时保留祖先组作为上下文并自动展开，组自身命中但子层不命中时只显示组行；搜索与颜色筛选按 AND 组合 | 真实窗口搜索“操作提示”只留 `卡片组 / 操作提示` 两行，组自动展开，头显“1 匹配”；截图 |
+| 颜色标记 | Layer color labels | Node 新增 `tag`（红 / 橙 / 黄 / 绿 / 蓝 / 紫），旧 `.vex` 缺字段照常打开，非法值在读取时丢弃；属性坞对单选和多选都显示 7 个标记按钮（含“无”），多选打标一次提交一步撤销；行尾显示对应色点，点色点即切到该色筛选 | 真实窗口给 `标题 / 副标题 / 卡片组` 分别标红 / 蓝 / 绿，行尾三点与筛选条计数 `1 / 1 / 1` 同步；多选两段文字标紫后 toast“已标记 2 个图层”，紫计数变 2；截图 |
+| 标记筛选与清除 | Filter by label | 筛选条含“全部”与 6 色 chip，chip 显示数量、无标记时禁用；过滤时保留命中层的祖先组、自动展开、只渲染命中分支；搜索 + 颜色同时启用可得到空集，显示“没有匹配的图层 / 清除筛选”；清除后恢复原展开状态和完整树 | 红色筛选只留 `卡片组 / 标题`，头显“1 匹配”；再叠搜索“操作提示”得到 0 行与空状态；清除后恢复 8 行；截图 |
+| 布局与回归 | Panel layout / regression | 搜索框、7 个色 chip、属性标记按钮均在 303px 面板内不横向溢出；多选、批量显隐/锁定、组展开和拖放逻辑未改 | 真实窗口 `.layers-body / .layer-filter / .layer-tag-filters / .layer-search` 的 `scrollWidth == clientWidth`；多选“标题 + 副标题”后批量按钮仍启用；截图 |
 
-验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（144 modules；`index-eWrnshGC.js` 476.25 kB / gzip 150.85，`index-C-PqTAB4.css` 52.66 kB / gzip 10.10，`pdf-DscykRww.js` 407.16 kB / gzip 169.22）；`npx tsx scripts/smoke.layerfilter.mts` **27 项 PASS**（名称/类型搜索、组上下文、AND 组合、剪裁路径排除、环终止、标记保存/非法值丢弃），`scripts/smoke.selection.mts` **16 项 PASS**、`scripts/smoke.layers.mts` **24 项 PASS** 复跑无回归。真实 Tauri/WebView2 窗口（1280×1000 逻辑，DPR 1.5）完成打标、搜索、筛选、空状态、清除和多选打标；截图 `docs/shots/layerfilter-tags.png`、`layerfilter-search.png`、`layerfilter-red.png`、`layerfilter-empty.png`、`layerfilter-props.png`、`layerfilter-final.png`、`layerfilter-window.png`。
+验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（144 modules；`index-eWrnshGC.js` 476.25 kB / gzip 150.85，`index-C-PqTAB4.css` 52.66 kB / gzip 10.10，`pdf-DscykRww.js` 407.16 kB / gzip 169.22）；`npx tsx scripts/smoke.layerfilter.mts` **27 项 PASS**（名称/类型搜索、组上下文、AND 组合、剪裁路径排除、环终止、标记保存/非法值丢弃），`scripts/smoke.selection.mts` **16 项 PASS**、`scripts/smoke.layers.mts` **24 项 PASS** 复跑无回归。真实 Tauri/WebView2 窗口（1280×1000 逻辑，DPR 1.5）完成打标、搜索、筛选、空状态、清除和多选打标；
 
 已知边界：颜色标记只用于面板整理，不参与 SVG/PDF/PNG 导出，也不改变画布外观；搜索只匹配名称和类型词，不搜节点内文字内容；过滤时命中子层的组会临时强制展开，不能在此期间手动收起；标记还没有命名、全局色或导入导出。
 
@@ -338,13 +338,13 @@
 
 | 能力 | VectorCraft 对应 | Vexa 实现 | 验收 |
 |---|---|---|---|
-| 画板尺寸预设 | Artboard presets | `src/core/artboards.ts` 的 `BOARD_PRESETS` 六档：方图 1080、横屏 1920×1080、竖屏 1080×1920、A4 竖 794×1123、A4 横 1123×794、图标 1024；启动页与编辑器属性坞共用同一份常量，属性坞显示 6 个 chip，命中当前 W/H 时高亮 | 真实窗口点“A4 竖版”，画板行与 W/H 同步为 `794×1123`，chip 变为选中；截图 `boards-preset-a4.png` |
+| 画板尺寸预设 | Artboard presets | `src/core/artboards.ts` 的 `BOARD_PRESETS` 六档：方图 1080、横屏 1920×1080、竖屏 1080×1920、A4 竖 794×1123、A4 横 1123×794、图标 1024；启动页与编辑器属性坞共用同一份常量，属性坞显示 6 个 chip，命中当前 W/H 时高亮 | 真实窗口点“A4 竖版”，画板行与 W/H 同步为 `794×1123`，chip 变为选中；截图 |
 | 适配内容 | Fit artboard to artwork | `nodeBounds` 递归组并跳过剪裁轮廓，只取与当前画板相交的根层对象求并集；`fitBoardToContent` 把画板 x/y/w/h 贴到该包围盒（最小 1px）；无内容时返回 false 并 toast | 真实窗口点“适配内容”，画板从 `794×1123` 回到内容包围盒 `900×600`，toast“画板已适配内容” |
-| 复制画板 | Duplicate artboard | `duplicateArtboard` 把新板插到当前板之后、右侧 48px；默认连内容：只克隆与源板相交的根层，子树 id 重新分配，组 `children` 与 `clip` 引用同步重映射，整体按新板偏移平移；空白板也可复制 | 真实窗口点“复制画板”，画板数 1→2，当前板变为“图层拖拽验收 副本”，toast“已复制画板，含 4 个顶层对象”；截图 `boards-copy.png` |
+| 复制画板 | Duplicate artboard | `duplicateArtboard` 把新板插到当前板之后、右侧 48px；默认连内容：只克隆与源板相交的根层，子树 id 重新分配，组 `children` 与 `clip` 引用同步重映射，整体按新板偏移平移；空白板也可复制 | 真实窗口点“复制画板”，画板数 1→2，当前板变为“图层拖拽验收 副本”，toast“已复制画板，含 4 个顶层对象”；截图 |
 | 画板换序 | Reorder artboards | `moveArtboard` 互换 `doc.artboards` 相邻项，越界/自身返回 false；属性坞标题栏提供 ↑/↓，换序后当前板跟随、边界按钮禁用态更新 | 真实窗口上移后副本到第一位，下移恢复原顺序；toast“画板已上移 / 下移” |
-| 布局与回归 | Panel layout / regression | 预设 chips 两行、`适配内容 / 复制画板` 两个按钮、5 个标题栏小按钮都在 303px 面板内；名称/W/H/底色与原有画板工具未改 | `.ed-dock / .dock-body / .board-list / .board-presets / .board-tools` 的 `scrollWidth == clientWidth`；截图 `boards-presets.png`、`boards-window.png` |
+| 布局与回归 | Panel layout / regression | 预设 chips 两行、`适配内容 / 复制画板` 两个按钮、5 个标题栏小按钮都在 303px 面板内；名称/W/H/底色与原有画板工具未改 | `.ed-dock / .dock-body / .board-list / .board-presets / .board-tools` 的 `scrollWidth == clientWidth`；截图 |
 
-验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（145 modules；`index-NKdXWcrY.js` 479.32 kB / gzip 152.21，`index-DjYS-YFN.css` 53.10 kB / gzip 10.13，`pdf-Dtxo_CmN.js` 407.16 kB / gzip 169.22）；`npx tsx scripts/smoke.artboards.mts` **19 项 PASS**（预设尺寸、组包围盒与剪裁排除、适配、连内容复制、组/剪裁 id 重映射、原文坐标不变、换序、空板复制），`scripts/smoke.selection.mts` 16 项、`scripts/smoke.layers.mts` 24 项、`scripts/smoke.layerfilter.mts` 27 项复跑无回归。真实 Tauri/WebView2 窗口（1280×1000 逻辑，DPR 1.5）完成预设、适配、复制与上下移；截图 `docs/shots/boards-presets.png`、`boards-preset-a4.png`、`boards-copy.png`、`boards-final.png`、`boards-window.png`。
+验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（145 modules；`index-NKdXWcrY.js` 479.32 kB / gzip 152.21，`index-DjYS-YFN.css` 53.10 kB / gzip 10.13，`pdf-Dtxo_CmN.js` 407.16 kB / gzip 169.22）；`npx tsx scripts/smoke.artboards.mts` **19 项 PASS**（预设尺寸、组包围盒与剪裁排除、适配、连内容复制、组/剪裁 id 重映射、原文坐标不变、换序、空板复制），`scripts/smoke.selection.mts` 16 项、`scripts/smoke.layers.mts` 24 项、`scripts/smoke.layerfilter.mts` 27 项复跑无回归。真实 Tauri/WebView2 窗口（1280×1000 逻辑，DPR 1.5）完成预设、适配、复制与上下移；
 
 已知边界：画板预设是内置六档，不支持自定义预设保存/导入；适配内容包含隐藏图层，也不把描边宽度计入包围盒；复制画板只克隆与源板相交的根层，跨板对象只保留在源板；换序只改画板列表与导出顺序，不改画板在画布上的坐标。
 
@@ -354,15 +354,15 @@
 
 | 能力 | VectorCraft 对应 | Vexa 实现 | 验收 |
 |---|---|---|---|
-| 分割 | Divide | `bool.ts` 的 `pathfinderPieces`：最多 8 个形状时枚举所有成员组合，算出互不重叠的面（A 单独 / B 单独 / A∩B），每面保留覆盖它的最上层填充与透明度；超过 8 个形状退化为自顶向下逐层切面；结果清空描边避免内部接缝 | 真实窗口选红块 + 蓝块点“分割”，2 个对象变 3 个面，对象数 6→7，toast“已生成 3 个路径（分割）”；截图 `pathfinder-divide.png` |
-| 修边 | Trim | 从下往上逐层减去上方所有路径：最上层保持完整，下层只留露出部分，重叠区归最上层；保留各自填充，清空描边，视觉与原来一致 | 红块 + 蓝块修边后红块变 L 形、蓝块完整，对象数保持 6，toast“已生成 2 个路径（修边）”；截图 `pathfinder-trim.png` |
-| 合并 | Merge | 按 `opacity + fill + stroke` 分组，同组路径做联合，输出一个路径；不同外观各自保留；描边随组保留 | 红块 + 红块 2 合并为 1 个路径，对象数 6→5，toast“已生成 1 个路径（合并）”；截图 `pathfinder-merge.png` |
-| 裁剪 | Crop | 按文档叠放顺序取最上层路径作裁剪框，下层每个形状与它求交，输出各自填充的片段；裁剪框自身删除；结果清空描边 | 红块 + 蓝块裁剪后只剩红块在蓝块范围内的 `100×140` 片段，对象数 6→5，toast“已生成 1 个路径（裁剪）”；截图 `pathfinder-crop.png` |
-| 轮廓 | Outline | 保留原几何，去掉填充，统一 1px `#17171c` 实线描边；只做边界线，不把描边宽度转成外扩轮廓 | 单选红块点“轮廓”，红块变 1px 边界线，对象数保持 6，toast“已生成 1 个路径（轮廓）”；截图 `pathfinder-outline.png` |
+| 分割 | Divide | `bool.ts` 的 `pathfinderPieces`：最多 8 个形状时枚举所有成员组合，算出互不重叠的面（A 单独 / B 单独 / A∩B），每面保留覆盖它的最上层填充与透明度；超过 8 个形状退化为自顶向下逐层切面；结果清空描边避免内部接缝 | 真实窗口选红块 + 蓝块点“分割”，2 个对象变 3 个面，对象数 6→7，toast“已生成 3 个路径（分割）”；截图 |
+| 修边 | Trim | 从下往上逐层减去上方所有路径：最上层保持完整，下层只留露出部分，重叠区归最上层；保留各自填充，清空描边，视觉与原来一致 | 红块 + 蓝块修边后红块变 L 形、蓝块完整，对象数保持 6，toast“已生成 2 个路径（修边）”；截图 |
+| 合并 | Merge | 按 `opacity + fill + stroke` 分组，同组路径做联合，输出一个路径；不同外观各自保留；描边随组保留 | 红块 + 红块 2 合并为 1 个路径，对象数 6→5，toast“已生成 1 个路径（合并）”；截图 |
+| 裁剪 | Crop | 按文档叠放顺序取最上层路径作裁剪框，下层每个形状与它求交，输出各自填充的片段；裁剪框自身删除；结果清空描边 | 红块 + 蓝块裁剪后只剩红块在蓝块范围内的 `100×140` 片段，对象数 6→5，toast“已生成 1 个路径（裁剪）”；截图 |
+| 轮廓 | Outline | 保留原几何，去掉填充，统一 1px `#17171c` 实线描边；只做边界线，不把描边宽度转成外扩轮廓 | 单选红块点“轮廓”，红块变 1px 边界线，对象数保持 6，toast“已生成 1 个路径（轮廓）”；截图 |
 | 叠放顺序 | Stacking order | 新增 `sortPathNodesByZ`，按 `doc.root` 与组内 children 的深度优先顺序排序；路径查找器与“减去顶层/裁剪”不再依赖点击顺序 | 冒烟 `sortPathNodesByZ(doc,[b,a])` 返回 `["a","b"]`；减去顶层与裁剪都以真实的蓝块在上 |
-| 入口与布局 | Pathfinder panel | 属性坞路径查找器从 4 个扩到 9 个：前 4 个 2 列、后 5 个 3 列；对象菜单同步新增分割/修边/合并/裁剪/轮廓；合并与轮廓只需 1 个路径，其余至少 2 个 | 真实窗口 257px 面板内 9 个按钮无横向溢出；截图 `pathfinder-panel.png`、`pathfinder-window.png` |
+| 入口与布局 | Pathfinder panel | 属性坞路径查找器从 4 个扩到 9 个：前 4 个 2 列、后 5 个 3 列；对象菜单同步新增分割/修边/合并/裁剪/轮廓；合并与轮廓只需 1 个路径，其余至少 2 个 | 真实窗口 257px 面板内 9 个按钮无横向溢出；截图 |
 
-验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（145 modules；`index-BeGzVO9t.js` 484.02 kB / gzip 153.73，`index-BMY57vWz.css` 53.14 kB / gzip 10.14，`pdf-BC40eu39.js` 407.16 kB / gzip 169.22）；`npx tsx scripts/smoke.pathfinder.mts` **22 项 PASS**（叠放顺序、分割 3 面与总面积、修边 2 面、同/异填充合并、裁剪面积与下层填充、轮廓无填充、1px 描边、无重叠裁剪为空），`scripts/smoke.vector.mts`、`scripts/smoke.artboards.mts` 19 项、`scripts/smoke.selection.mts` 16 项、`scripts/smoke.layers.mts` 24 项、`scripts/smoke.layerfilter.mts` 27 项复跑通过。真实 Tauri/WebView2 窗口用 `scripts/fixtures/pathfinder.vex` 完成 5 个新操作，每次撤销后对象数回到 6；截图 `docs/shots/pathfinder-panel.png`、`pathfinder-divide.png`、`pathfinder-trim.png`、`pathfinder-merge.png`、`pathfinder-crop.png`、`pathfinder-outline.png`、`pathfinder-final.png`、`pathfinder-window.png`。
+验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（145 modules；`index-BeGzVO9t.js` 484.02 kB / gzip 153.73，`index-BMY57vWz.css` 53.14 kB / gzip 10.14，`pdf-BC40eu39.js` 407.16 kB / gzip 169.22）；`npx tsx scripts/smoke.pathfinder.mts` **22 项 PASS**（叠放顺序、分割 3 面与总面积、修边 2 面、同/异填充合并、裁剪面积与下层填充、轮廓无填充、1px 描边、无重叠裁剪为空），`scripts/smoke.vector.mts`、`scripts/smoke.artboards.mts` 19 项、`scripts/smoke.selection.mts` 16 项、`scripts/smoke.layers.mts` 24 项、`scripts/smoke.layerfilter.mts` 27 项复跑通过。真实 Tauri/WebView2 窗口用 `scripts/fixtures/pathfinder.vex` 完成 5 个新操作，每次撤销后对象数回到 6；
 
 已知边界：分割最多枚举 8 个形状的全部组合，超过 8 个改为逐层切面，可能不会再单独拆出“只有某两层重叠”的面；分割、修边、裁剪会清空结果描边，只保留填充与透明度；合并按外观分组，不处理不同填充之间的遮挡顺序；轮廓只留 1px 边界线，不会把原描边宽度外扩成轮廓；布尔与路径查找器仍是拍平折线级，不是曲线保真。
 
@@ -380,7 +380,7 @@
 | 入口与键盘 | Document setup | 文件菜单新增“文档设置…”，快捷键 `Ctrl+Alt+,`；弹窗打开聚焦文档名称，`Esc` 与遮罩点击关闭；关闭后焦点回到“文件”菜单按钮 | 真实窗口从“文件 → 文档设置…”进入；`Esc` 关闭后 `activeElement` 为 `.menubtn`；再次用 `Ctrl+Alt+,` 打开成功 |
 | 只读信息 | Document info | 显示单位 `px`、颜色模式 `RGB / 8 位`、画板序号、对象数/根层数；单位与颜色模式明确只读，不伪造 CMYK/DPI | 初始显示 `单位 px`、`RGB / 8 位`、`画板 1 / 1`、`对象 6 / 6 根层` |
 
-验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（148 modules；`index-Bo5YbkGz.js` 490.05 kB / gzip 155.45，`index-DmuFagZe.css` 54.90 kB / gzip 10.41，`pdf-9ZZxLwVd.js` 407.16 kB / gzip 169.22）；`npx tsx scripts/smoke.document.mts` **25 项 PASS**（读取、统计、空名称回退、尺寸取整/上下限、非法背景回退、校验错误、应用后不改节点/根层、非法输入不写入、缺画板报错），`scripts/smoke.artboards.mts` 19 项复跑通过。真实 Tauri/WebView2 窗口用 `scripts/fixtures/pathfinder.vex` 完成打开、非法输入、应用、再次打开与撤销；弹窗宽 559 px，正文与全部输入 `scrollWidth == clientWidth`，无横向溢出；关闭后焦点回到菜单按钮。截图 `docs/shots/doc-settings-panel.png`、`doc-settings-error.png`、`doc-settings-applied.png`、`doc-settings-undo.png`、`doc-settings-window.png`。
+验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（148 modules；`index-Bo5YbkGz.js` 490.05 kB / gzip 155.45，`index-DmuFagZe.css` 54.90 kB / gzip 10.41，`pdf-9ZZxLwVd.js` 407.16 kB / gzip 169.22）；`npx tsx scripts/smoke.document.mts` **25 项 PASS**（读取、统计、空名称回退、尺寸取整/上下限、非法背景回退、校验错误、应用后不改节点/根层、非法输入不写入、缺画板报错），`scripts/smoke.artboards.mts` 19 项复跑通过。真实 Tauri/WebView2 窗口用 `scripts/fixtures/pathfinder.vex` 完成打开、非法输入、应用、再次打开与撤销；弹窗宽 559 px，正文与全部输入 `scrollWidth == clientWidth`，无横向溢出；关闭后焦点回到菜单按钮。
 
 已知边界：文档设置只编辑当前画板，不批量改所有画板；单位固定 px、颜色模式固定 RGB，不提供 CMYK/DPI；改画板尺寸不移动、不缩放内容，超出部分仍留在画布；文档名称与已保存文件名分离，标签仍显示文件名。
 
@@ -397,7 +397,7 @@
 | 适配内容 | Fit artwork | `nodeBounds` 对路径按描边宽度外扩，非均匀宽度取最大 `left/right` 倍率；`boardContentBounds(..., false)` 跳过隐藏根层与隐藏组内子层；`fitBoardToContent` 用该包围盒写画板边界 | 真实窗口应用“海报”后点“适配内容”，画板回到内容包围盒 `900×600`，toast“画板已适配内容”；核心用 20px 描边矩形验证 `90,90,220,120`，隐藏外框不参与 |
 | 布局与焦点 | Dialog / panel | 弹窗宽 659 px，正文与表单同宽；行 `613 px`、名称输入 `323 px`、宽高输入 `65 px` 均无横向溢出；打开后聚焦名称，`Esc` 与关闭按钮关闭，焦点回到触发链接 | 真实窗口 `scrollWidth == clientWidth`；应用后焦点 `btn-link preset-open`；`Esc` 关闭后焦点 `btn-link preset-open`，删除/导入后仍可继续操作 |
 
-验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（152 modules；`index-CIlZfatX.js` 500.91 kB / gzip 158.73，`index-C_9PXXkx.css` 58.79 kB / gzip 11.03，`pdf-BVRaIfH3.js` 407.16 kB / gzip 169.22）；`npx tsx scripts/smoke.boardpresets.mts` **25 项 PASS**（清洗、尺寸取整/上下限、去重、上限、增删、合并、导出 schema、解析错误、数组导入、roundtrip）；`scripts/smoke.artboards.mts` 25 项 PASS（新增描边外扩、非均匀宽度、隐藏根层/组内隐藏），`scripts/smoke.document.mts` 25 项复跑通过。真实 Tauri/WebView2 窗口分别验收启动页与编辑器：启动页 `1920×1500` 下弹窗 659 px、表单 615 px；编辑器 3 行预设、应用、存当前、适配全部通过；启动页另验删除、Esc 焦点恢复与再次导入。截图 `docs/shots/presets-start-error.png`、`presets-start-dialog.png`、`presets-start-applied.png`、`presets-editor-dialog.png`、`presets-editor-panel.png`、`presets-start-window.png`、`presets-editor-window.png`。
+验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（152 modules；`index-CIlZfatX.js` 500.91 kB / gzip 158.73，`index-C_9PXXkx.css` 58.79 kB / gzip 11.03，`pdf-BVRaIfH3.js` 407.16 kB / gzip 169.22）；`npx tsx scripts/smoke.boardpresets.mts` **25 项 PASS**（清洗、尺寸取整/上下限、去重、上限、增删、合并、导出 schema、解析错误、数组导入、roundtrip）；`scripts/smoke.artboards.mts` 25 项 PASS（新增描边外扩、非均匀宽度、隐藏根层/组内隐藏），`scripts/smoke.document.mts` 25 项复跑通过。真实 Tauri/WebView2 窗口分别验收启动页与编辑器：启动页 `1920×1500` 下弹窗 659 px、表单 615 px；编辑器 3 行预设、应用、存当前、适配全部通过；启动页另验删除、Esc 焦点恢复与再次导入。
 
 已知边界：自定义预设只存尺寸与名称，不存画板底色/坐标/内容；同尺寸不能重复保存，但仍允许与内置六档同尺寸；导入只补充，不覆盖或删除现有预设；导出 JSON 已接原生保存对话框，核心 schema/roundtrip 已验证，本批未自动点选原生保存框；适配内容对尖角斜接只按半宽外扩，不计算极尖角的理论外伸。
 
@@ -412,7 +412,7 @@
 | 方向键微移 | Arrow-key nudge | 锚点选中时在 `window` 捕获阶段拦截方向键并 `stopImmediatePropagation`，只推锚点，不再触发对象级 `nudge`；`Shift` 步长 10 px，普通 1 px，每次按键记一步撤销 | 两次 `→` 后 W `655→657`、X/Y/H `189/368/409` 全不变；两次 `Ctrl+Z` 逐步回到 `655` |
 | 选中态与提示 | Anchor highlight | 选中锚点画成 9 px 白底 + 2 px accent 边框，未选保持 6 px 黑边；选项栏提示在选中时变为“锚点 N · Shift 多选 · 方向键微移” | 真实窗口“锚点 2”清晰可读；1920 与 1200 宽下 `.ed-optbar`、`.opt-selection` 均 `scrollWidth == clientWidth` |
 
-验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（152 modules；`index-x6ScLkuV.js` 503.12 kB / gzip 159.40，`index-C_9PXXkx.css` 58.79 kB / gzip 11.03，`pdf-BWXqOk0E.js` 407.16 kB / gzip 169.22）；`scripts/smoke.anchors.mts` **20 项 PASS**（手柄同步、重复引用去重、无效引用、跨节点、直线锚点、非路径跳过、零位移）；`smoke.artboards` 25 项、`smoke.document` 25 项、`smoke.vector`、`smoke.selection` 16 项、`smoke.pathfinder` 22 项复跑通过。真实 Tauri/WebView2 窗口用钢笔现场画三角形，选中路径后点右端/底端锚点，完成多选、方向键微移、两次撤销、40 px 多锚点拖动、拖动撤销、`Shift` 取消/恢复、切工具清空与切回重选；1200×900 视口无横向溢出。截图 `docs/shots/anchors-multi.png`、`anchors-nudged.png`、`anchors-drag.png`、`anchors-narrow.png`、`anchors-window.png`。
+验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（152 modules；`index-x6ScLkuV.js` 503.12 kB / gzip 159.40，`index-C_9PXXkx.css` 58.79 kB / gzip 11.03，`pdf-BWXqOk0E.js` 407.16 kB / gzip 169.22）；`scripts/smoke.anchors.mts` **20 项 PASS**（手柄同步、重复引用去重、无效引用、跨节点、直线锚点、非路径跳过、零位移）；`smoke.artboards` 25 项、`smoke.document` 25 项、`smoke.vector`、`smoke.selection` 16 项、`smoke.pathfinder` 22 项复跑通过。真实 Tauri/WebView2 窗口用钢笔现场画三角形，选中路径后点右端/底端锚点，完成多选、方向键微移、两次撤销、40 px 多锚点拖动、拖动撤销、`Shift` 取消/恢复、切工具清空与切回重选；1200×900 视口无横向溢出。
 
 已知边界：锚点多选只覆盖同一路径或跨路径的已选对象，尚未做框选锚点；删除键仍删整个选中对象，未做删锚点；方向键按次数分步入撤销栈，长按会形成多步撤销；仍未做开放子路径连接与锚点水平/垂直/分布对齐。
 
@@ -427,7 +427,7 @@
 | 菜单与键盘 | Object menu / shortcut | 对象菜单新增“连接锚点”`Ctrl+J` 与 6 个“锚点*对齐”；连接只在恰好两个同路径开放端点时启用，对齐在锚点 ≥2 时启用；菜单浮层 `max-height: calc(100vh - 56px)` 可滚动 | 1 个锚点时连接与 6 项对齐均禁用；中点+端点两个锚点时对齐启用、连接仍禁用；首尾端点时连接启用；1200×900 下菜单 217/217、top 41 / bottom 885，不越视口 |
 | 选择清理 | Clear after join | `CanvasView` 的 `onAnchorSelection` 改为回传完整 `AnchorRef[]`，新增 `anchorReset`；连接成功后外层清空锚点选择并触发画布重置 | 菜单连接与 `Ctrl+J` 连接后提示均回到“拖动锚点 · Shift 多选 · 方向键微移”，不再显示“锚点 N” |
 
-验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（153 modules；`index-N3WvSOuM.js` 506.73 kB / gzip 160.62，`index-B25ahhqp.css` 58.86 kB / gzip 11.05，`pdf-C-f7b5j_.js` 407.16 kB / gzip 169.22）；`scripts/smoke.anchorops.mts` **50 项 PASS**（六向对齐、手柄同步、重复/无效引用、已对齐不写历史、同子路径闭合、双子路径顺序/反向/重合端点、闭合/跨节点/非端点拒绝），`smoke.anchors` 21 项及其余 14 个冒烟脚本全复跑通过。真实 Tauri/WebView2 1920×1500 窗口用钢笔现场画 3 锚点开放路径：锚点坐标初始 `[188.6,302.2] [875.9,514.9] [368.6,825.9]`；菜单禁用/启用、左对齐、重复对齐、工具栏撤销、菜单连接、撤销连接、`Ctrl+J` 连接全部通过；`.ed-optbar` 874/874、`.opt-selection` 297/297；1200×900 下 874/874 与 297/297。截图 `docs/shots/anchorjoin-menu-disabled.png`、`anchorjoin-menu-enabled.png`、`anchorjoin-align.png`、`anchorjoin-joined.png`、`anchorjoin-narrow.png`、`anchorjoin-window.png`。
+验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（153 modules；`index-N3WvSOuM.js` 506.73 kB / gzip 160.62，`index-B25ahhqp.css` 58.86 kB / gzip 11.05，`pdf-C-f7b5j_.js` 407.16 kB / gzip 169.22）；`scripts/smoke.anchorops.mts` **50 项 PASS**（六向对齐、手柄同步、重复/无效引用、已对齐不写历史、同子路径闭合、双子路径顺序/反向/重合端点、闭合/跨节点/非端点拒绝），`smoke.anchors` 21 项及其余 14 个冒烟脚本全复跑通过。真实 Tauri/WebView2 1920×1500 窗口用钢笔现场画 3 锚点开放路径：锚点坐标初始 `[188.6,302.2] [875.9,514.9] [368.6,825.9]`；菜单禁用/启用、左对齐、重复对齐、工具栏撤销、菜单连接、撤销连接、`Ctrl+J` 连接全部通过；`.ed-optbar` 874/874、`.opt-selection` 297/297；1200×900 下 874/874 与 297/297。
 
 已知边界：连接只支持同一路径节点内的开放子路径；跨路径节点连接、锚点等距分布、框选锚点仍未做；连接后不自动选中合并出的新端点；闭合路径不能再“连接”。
 
@@ -443,7 +443,7 @@
 | 源节点清理 | Remove empty source node | 第二个节点只剩这一条子路径时删除节点，并沿 `ancestorChain` 清理变空的祖先组；还有其它子路径时只删该子路径；剪切蒙版路径拒绝连接 | 冒烟覆盖：源节点删除、根层只剩首个路径、源节点保留另一条子路径、空组删除、剪切蒙版拒绝、跨节点重合端点合并保留外侧手柄 |
 | 菜单与文案 | Object menu | 对象菜单在 6 项对齐后新增“锚点水平分布 / 锚点垂直分布”，锚点 ≥3 时启用；连接预检失败文案改为“请选中两个开放端点”；菜单浮层继续用 `max-height: calc(100vh - 56px)` 滚动 | 3 个锚点时两项分布启用、连接禁用；跨节点两个端点时连接启用；1200×900 下菜单 `217/217`、top 41 / bottom 885 |
 
-验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（153 modules；`index-CNhCqaTu.js` 508.36 kB / gzip 161.04，`index-B25ahhqp.css` 58.86 kB / gzip 11.05，`pdf-CLw7Ps1v.js` 407.16 kB / gzip 169.22）；`scripts/smoke.anchorops.mts` **81 项 PASS**（新增水平/垂直分布、按坐标排序、手柄跟随、少于 3 个、同坐标、跨节点分布，以及跨节点连接/反向/源节点保留/空祖先组清理/剪切蒙版拒绝/重合端点），`smoke.anchors` 21 项及其余 14 个冒烟脚本全复跑通过。真实 Tauri/WebView2 1920×1500 窗口用钢笔现场画 4 锚点路径 A 与 3 锚点路径 B：A 初始锚点 `[139.46,269.47] [352.21,351.30] [614.04,809.51] [908.60,498.58]`，分布后中间锚点到 `524.03`；跨节点连接后锚点序列 `[139.46,269.47] [352.21,351.30] [614.04,809.51] [908.60,498.58] [957.70,596.77] [1055.89,711.32] [933.15,825.87]`；撤销恢复两节点、重做恢复合并；`.ed-optbar` 874/874、`.opt-selection` 297/297。截图 `docs/shots/anchor-dist-menu.png`、`anchor-dist-result.png`、`anchor-cross-menu.png`、`anchor-cross-joined.png`、`anchor-dist-narrow.png`、`anchor-dist-window.png`。
+验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（153 modules；`index-CNhCqaTu.js` 508.36 kB / gzip 161.04，`index-B25ahhqp.css` 58.86 kB / gzip 11.05，`pdf-CLw7Ps1v.js` 407.16 kB / gzip 169.22）；`scripts/smoke.anchorops.mts` **81 项 PASS**（新增水平/垂直分布、按坐标排序、手柄跟随、少于 3 个、同坐标、跨节点分布，以及跨节点连接/反向/源节点保留/空祖先组清理/剪切蒙版拒绝/重合端点），`smoke.anchors` 21 项及其余 14 个冒烟脚本全复跑通过。真实 Tauri/WebView2 1920×1500 窗口用钢笔现场画 4 锚点路径 A 与 3 锚点路径 B：A 初始锚点 `[139.46,269.47] [352.21,351.30] [614.04,809.51] [908.60,498.58]`，分布后中间锚点到 `524.03`；跨节点连接后锚点序列 `[139.46,269.47] [352.21,351.30] [614.04,809.51] [908.60,498.58] [957.70,596.77] [1055.89,711.32] [933.15,825.87]`；撤销恢复两节点、重做恢复合并；`.ed-optbar` 874/874、`.opt-selection` 297/297。
 
 已知边界：分布只做等距，不做按固定间距或按对象边界分布；跨路径连接只合并选中的端点所在子路径，不整节点合并；连接后不自动选中新端点；仍缺锚点框选与 `Delete` 删单个锚点；剪切蒙版路径、闭合路径、非端点不能连接。
 
@@ -459,7 +459,7 @@
 | 属性坞 | Properties panel | 尺寸下方新增“斜切 / Ctrl 拖边柄”、`斜切 X°`、`斜切 Y°` 与“应用斜切”；输入支持 Enter，空输入只提示“请输入斜切角度”且不写历史；选中不含路径时按钮禁用 | 1920×1500 属性坞宽 303，两输入各 127 px、按钮 257 px，均不越右边界；纯文字选中 `skewDisabled=true`，重选矩形恢复；1200×900 同样不溢出 |
 | 工具提示 | Hint | 选择工具提示改为“拖动框选；拖角缩放，Ctrl 拖边柄斜切”，1920 与 1200 宽下完整显示 | 真实窗口顶部选项栏与属性坞标题同时可见，无截断 |
 
-验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（153 modules；`index-D1dLWNqp.js` 511.05 kB / gzip 161.85，`index-PBkgBnnF.css` 58.89 kB / gzip 11.06，`pdf-CeiQU5zw.js` 407.16 kB / gzip 169.22）；`scripts/smoke.skew.mts` **16 项 PASS**（X/Y 45° 四角、包围盒、手柄随动、组内路径、指定中心、切线增量叠加到 60°、±80 截断、NaN、缺失节点、0°），其余 15 个冒烟脚本全复跑通过。真实 Tauri/WebView2 1920×1500 窗口画矩形：初始锚点 `[[262.2,271.654],[589.493,271.654],[589.493,517.124],[262.2,517.124]]`、包围盒 `327.293×245.47`；X 45°、Y 30°、空输入、Ctrl 拖边柄与撤销全部通过；1200×900 属性坞 `cw=sw=303`。截图 `docs/shots/skew-panel.png`、`skew-numeric.png`、`skew-drag.png`、`skew-narrow.png`、`skew-window.png`。
+验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（153 modules；`index-D1dLWNqp.js` 511.05 kB / gzip 161.85，`index-PBkgBnnF.css` 58.89 kB / gzip 11.06，`pdf-CeiQU5zw.js` 407.16 kB / gzip 169.22）；`scripts/smoke.skew.mts` **16 项 PASS**（X/Y 45° 四角、包围盒、手柄随动、组内路径、指定中心、切线增量叠加到 60°、±80 截断、NaN、缺失节点、0°），其余 15 个冒烟脚本全复跑通过。真实 Tauri/WebView2 1920×1500 窗口画矩形：初始锚点 `[[262.2,271.654],[589.493,271.654],[589.493,517.124],[262.2,517.124]]`、包围盒 `327.293×245.47`；X 45°、Y 30°、空输入、Ctrl 拖边柄与撤销全部通过；1200×900 属性坞 `cw=sw=303`。
 
 已知边界：斜切只变换路径锚点与手柄，纯文字/位图没有剪切字段，选中纯文字时按钮禁用，组内混排文字会被跳过；角度限制 ±80°；斜切与旋转/缩放共用选区包围盒，但尚未提供“斜切后重置包围盒”或独立变换矩阵；不写 SVG `skewX/skewY` 矩阵，导出按变换后的路径坐标。
 
@@ -473,7 +473,7 @@
 | Delete 删单个锚点 | Delete anchor | `deleteAnchors` 按节点/子路径批量去重删除；剩余 <2 个锚点的子路径整条移除；节点无子路径时删节点并沿祖先链清空组；剪切蒙版路径跳过；手柄与闭合标记保持 | 删顶部 2 个锚点后路径节点仍在、剩 2 个闭合锚点，toast“已删除 2 个锚点”；删光 4 个后路径节点与根层条目消失；两次撤销分别恢复 4 锚点与整条路径 |
 | 选择与提示 | Direct selection UI | 删除后锚点选择立即清空并重置画布；编辑菜单项变“删除 N 个锚点”；直接选择提示在原位显示“拖框选锚点 · Shift 多选 · Delete 删点”，选中后显示“锚点 N · Shift 多选 · Delete 删点” | 删除后选项栏回到无锚点提示；1200×900 下提示宽 151/151、选项栏 808/808，不截断 |
 
-验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（153 modules；`index-Cbq_5_0D.js` 513.18 kB / gzip 162.52，`index-PBkgBnnF.css` 58.89 kB / gzip 11.06，`pdf-D9kOF5nP.js` 407.16 kB / gzip 169.22）；`scripts/smoke.anchordelete.mts` **46 项 PASS**（框选边界/跨子路径/组递归/隐藏锁定、删 1/2/3 个、开放端点、重复/非法引用、双子路径、空祖先组、剪切蒙版拒绝、手柄保持），其余 16 个冒烟脚本全复跑通过。真实 Tauri/WebView2 1920×1500 窗口画矩形（`[[262.2,271.654],[671.317,271.654],[671.317,549.854],[262.2,549.854]]`）：框选上二、Delete 剩二、撤销、Shift 框选到四、全删、撤销全部通过；1200×900 选项栏 808/808、提示 151/151。截图 `docs/shots/marquee-drag.png`、`marquee-anchors.png`、`marquee-deleted.png`、`marquee-undo.png`、`marquee-shift.png`、`marquee-narrow.png`、`marquee-window.png`。
+验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（153 modules；`index-Cbq_5_0D.js` 513.18 kB / gzip 162.52，`index-PBkgBnnF.css` 58.89 kB / gzip 11.06，`pdf-D9kOF5nP.js` 407.16 kB / gzip 169.22）；`scripts/smoke.anchordelete.mts` **46 项 PASS**（框选边界/跨子路径/组递归/隐藏锁定、删 1/2/3 个、开放端点、重复/非法引用、双子路径、空祖先组、剪切蒙版拒绝、手柄保持），其余 16 个冒烟脚本全复跑通过。真实 Tauri/WebView2 1920×1500 窗口画矩形（`[[262.2,271.654],[671.317,271.654],[671.317,549.854],[262.2,549.854]]`）：框选上二、Delete 剩二、撤销、Shift 框选到四、全删、撤销全部通过；1200×900 选项栏 808/808、提示 151/151。
 
 已知边界：框选只从当前已选中的路径/组里收集，不能一次框选未选中的路径；框选只按锚点坐标命中，不做“部分遮挡”或方向键扩展；删到只剩 2 个锚点的闭合路径会保留成一条线，不做自动去退化；剪切蒙版路径不允许删锚点；删除是单步撤销，不按子路径拆分。
 
@@ -488,7 +488,7 @@
 | 弹窗入口 | Document dialog | 文档设置新增复选框 `doc-all-boards`：“把尺寸与背景应用到全部 N 个画板”；仅 1 个画板时禁用；说明文案写明“勾选全部画板时只同步尺寸与背景，画板名称仍只改当前画板” | 单板时 `disabled=true`、文案“全部 1 个画板”；两块时可用、文案“全部 2 个画板” |
 | 反馈与撤销 | Toast / undo | 全量应用 toast“文档设置已同步 N 个画板”，单板仍“文档设置已应用”；整次应用只写一步历史 | 两块批量后 toast“文档设置已同步 2 个画板”，撤销一次同时恢复两块尺寸/背景与文档名 |
 
-验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（153 modules；`index-BGB8e-cJ.js` 513.76 kB / gzip 162.79，`index-Bn8OfWPG.css` 59.21 kB / gzip 11.13，`pdf-DALUF9Jk.js` 407.16 kB / gzip 169.22）；`scripts/smoke.document.mts` **36 项 PASS**（新增两块画板批量尺寸/背景/画板名/坐标/节点不变、未勾选只改当前板），其余 16 个冒烟脚本全复跑通过。真实 Tauri/WebView2 1920×1500 窗口新建第二画板后打开文档设置：弹窗 560×564、`cw=sw=559`，批量行 525/525；勾选后两块画板同步为 1000×700、`#eef4ff`，第二板名与内容坐标保持；撤销恢复；1200×900 弹窗仍 560 宽且不横向溢出。截图 `docs/shots/docs-all-dialog.png`、`docs-all-applied.png`、`docs-all-undo.png`、`docs-all-narrow.png`、`docs-all-window.png`。
+验收记录：`npx tsc --noEmit` 通过；`npm run build` 通过（153 modules；`index-BGB8e-cJ.js` 513.76 kB / gzip 162.79，`index-Bn8OfWPG.css` 59.21 kB / gzip 11.13，`pdf-DALUF9Jk.js` 407.16 kB / gzip 169.22）；`scripts/smoke.document.mts` **36 项 PASS**（新增两块画板批量尺寸/背景/画板名/坐标/节点不变、未勾选只改当前板），其余 16 个冒烟脚本全复跑通过。真实 Tauri/WebView2 1920×1500 窗口新建第二画板后打开文档设置：弹窗 560×564、`cw=sw=559`，批量行 525/525；勾选后两块画板同步为 1000×700、`#eef4ff`，第二板名与内容坐标保持；撤销恢复；1200×900 弹窗仍 560 宽且不横向溢出。
 
 已知边界：批量只同步尺寸与背景，不批量改画板名、画板位置或缩放内容；每块画板尺寸仍受 1–20000 px 限制；只处理当前文档，不跨文档/跨标签批量；勾选全部画板不会把内容按新尺寸重排，超出部分仍留在画布上。
 
@@ -624,7 +624,7 @@
 | 套用与链接 | `applyGraphicStyle` 对单个/多个对象套用，组递归到子路径；路径替换填充与描边，文字只替换填充，位图只接透明度/混合；节点记 `graphicStyle` 链接；样式卡显示链接对象数 | 真实窗口：三块矩形分别存“品牌蓝 / 警示红 / 辅助绿”；图层面板多选第二三块套品牌蓝（2 个链接），第一块单套警示红（1 个链接），第三张 0 链接；`Ctrl/Shift` 选择语义与 Illustrator 一致 |
 | 联动更新 | “更新选中样式”以当前链接对象外观改写样式，再 `syncGraphicStyle` 同步所有链接对象；未链接对象不受影响 | 第二块改深蓝 `#1d4ed8`、描边 10px 后更新品牌蓝：第三块同步深蓝 10px，警示红对象仍是 `#e5484d` 8px，toast 显示同步对象数 |
 | 删除与撤销 | 删除样式只清 `styles` 与节点链接，对象保留当前填充/描边；一次 `commit` 入撤销栈 | 删除警示红后剩两张样式，第一块链接清空但仍红、8px；撤销恢复警示红与 `graphicStyle=gs2` |
-| 工程与入口 | `.vex` 往返保留 `styles` 与节点链接，读取时清悬空样式 id；Dock 变为“属性 / 图层 / 样式”三标签，窗口菜单新增“打开图形样式面板”；空态、卡片预览、名称输入、新建/更新/删除均可用 | 真实 Tauri/WebView2 1600×1000：三张样式卡 36px 预览、链接数与透明度，面板/卡片无横向溢出；1200×900 三标签与卡片不截断；截图 `docs/shots/graphic-styles.png` |
+| 工程与入口 | `.vex` 往返保留 `styles` 与节点链接，读取时清悬空样式 id；Dock 变为“属性 / 图层 / 样式”三标签，窗口菜单新增“打开图形样式面板”；空态、卡片预览、名称输入、新建/更新/删除均可用 | 真实 Tauri/WebView2 1600×1000：三张样式卡 36px 预览、链接数与透明度，面板/卡片无横向溢出；1200×900 三标签与卡片不截断；截图 |
 
 ## 1.44 第六十批已对齐（符号系统 / Symbols）
 
@@ -904,7 +904,7 @@
 |---|---|---|---|
 | 对话框形态 | 独立浮窗，背景不压暗，可同时开多个 | `src/ui/FloatingWindow.tsx`：`createPortal` 到 `body`、`position:fixed`、模块级 `zTop` 自增 | 12 个入口逐一打开，均只有 1 个 `.win`、0 个 `.modal-mask`，`body` 背景保持 `rgb(244,244,246)` |
 | 拖动与边界 | 拖标题栏移动，窗口不能被拖丢 | 标题栏 `pointerdown + setPointerCapture` 拖拽，`clampPos` 至少留 140×120 在视口内，双击标题栏回中 | 拖 Δ150/96 精确；拖到 +2400/+1800 后仍被夹回 (182,200) 且整窗在 1052×630 内 |
-| 多窗与层级 | 可同时开多个调板，点谁谁到前 | `bringFront()` 在 `pointerdown` 捕获阶段提层；`registry: Map<id, z>` 记录 | 文档设置 + 导出并存 z 503/504；点下层标题栏升到 506；`win-multi.png` 三窗并存 |
+| 多窗与层级 | 可同时开多个调板，点谁谁到前 | `bringFront()` 在 `pointerdown` 捕获阶段提层；`registry: Map<id, z>` 记录 | 文档设置 + 导出并存 z 503/504；点下层标题栏升到 506 三窗并存 |
 | 键盘关闭 | `Esc` 只关最上面那层 | `FloatingWindow` 在 `keydown` **捕获阶段**判断「自己是否是最大 z」，是才关，`stopImmediatePropagation + preventDefault` | 两窗时一次 `Esc` 剩 1 个，再一次关设置窗；各对话框自带的 `Esc` 逻辑已移除 |
 | 窄窗适配 | 弹窗整体留在屏幕内 | `.win-body` `max-height: min(74vh, 660px)` 自滚；`bare` 模式交给表单自己滚 | 1024×820 下 620 宽导出窗 `182 + 620 ≤ 1024`，高 203 不溢出 |
 | 覆盖范围 | — | 文档设置、导出、图像描摹、建立混合/混合选项、用变形建立、变形效果、效果、重新着色图稿、文档色板、分割为网格、设置、关于、画板预设库、启动页待导入确认、`App` 启动错误/提示 | `tools/cdp-batch100.mjs` 全 PASS；`tools/cdp-window-sweep.mjs` 12 入口全 PASS、0 运行时异常 |
@@ -915,7 +915,7 @@
 |---|---|---|---|
 | 对象 > 变换 > 分别变换 | 多个对象各自绕自己中心缩放 / 旋转，再位移，可带副本 | `src/core/transformEach.ts` 的 `transformEach`：逐对象取自身包围盒中心做 `scaleNodes` + `rotateNodesAround`，再 `translateNode`；副本用 `duplicateLayers` 从上一份再叠一次，排成等距一串 | 200% 中心不动、两个对象各在各的位置长大；旋转 90° 宽高互换；副本 20→40→60；锁定的跳过；组按组中心等比 |
 | 再次变换 | `Ctrl+D` 重复上一次变换 | `EditorShell` 记住最近一次旋转 / 翻转 / 分别变换，`repeatTransform` 按同参数再做；`Ctrl+D` 从「再制」改为再次变换，再制挪到 `Ctrl+Shift+D` | 分别变换后 `Ctrl+D` 对象数 4→16；旋转 90° 后菜单「再次变换」可用并复述「旋转 90°」；没变换过时该项禁用 |
-| 浮窗形态 | 变换对话框是独立窗口 | 新增 `TransformEachDialog`，走 `.win` 浮窗外壳（无遮罩、可拖动） | 单窗、0 遮罩、`b101-dialog.png` |
+| 浮窗形态 | 变换对话框是独立窗口 | 新增 `TransformEachDialog`，走 `.win` 浮窗外壳（无遮罩、可拖动） | 单窗、0 遮罩 |
 
 ## 1.72 第一百零二批已对齐（缩放工具 / Scale Tool）
 
@@ -1044,7 +1044,7 @@
 每批完成后必须满足：
 1. `npx tsc --noEmit` 与 `npm run build` 通过；
 2. 新逻辑有可复现的冒烟脚本（`scripts/smoke.*.mts`，Vite SSR 打包后用 node 跑）；
-3. 实机走一遍 UI（截图存 `docs/shots/`），菜单项禁用态、快捷键、撤销都验过；
+3. 实机走一遍 UI（截图仅本地自检，不入库），菜单项禁用态、快捷键、撤销都验过；
 4. 本文件把该批条目从"未实现"移到"已对齐"，并写明验收数据。
 
 > 许可：若后续直接复用 VectorCraft 的算法代码，必须在该文件对应条目注明来源文件，并在 `ATTRIBUTION.md` 增加 MIT/Apache-2.0 声明。目前 `bool.ts` 走的是 polygon-clipping（MIT），未复制参考仓库代码。
