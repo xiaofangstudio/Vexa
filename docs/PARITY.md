@@ -946,6 +946,19 @@
 | 自由扭曲 | 四角各自拖动 | 四角偏移（% 宽高）后做双线性映射，边线跟着弯 | 左上 +30% / 右下 -30% 成平行四边形 |
 | 非破坏与效果栈 | 挂在「外观」里可随时改、可清除 | 统一存进 `effects` 栈（`kind:"distort"`），`warpedGeometry` 先折变形再折扭曲；画布 / SVG / PDF / 命中 / 框选全部跟随；`normalizeEffects` 在 `.vex` 载入时清洗 | 清除后回到 332×171，`Ctrl+Z` 恢复；68 个冒烟脚本 0 失败 |
 
+## 1.75 第一百零五批已对齐（窗口 > 对齐面板 / Align Panel）
+
+| 能力 | Illustrator 行为 | Vexa 实现 | 验收 |
+|---|---|---|---|
+| 独立对齐面板 | 窗口 > 对齐，常驻调板，可拖动 | `src/ui/AlignPanel.tsx` 走 `FloatingWindow`（268px、可拖、无灰屏），`Shift+F7` 开合，窗口菜单带勾选态 | 面板 `.win[data-win="对齐"]` 出现且 `.modal-mask` 为 0 |
+| 对齐到选区 | 默认以整个选区为基准 | `alignTarget(..., "selection")` 取 `selectionBox` | 副标题「对齐到选区 · 3 个对象」 |
+| 对齐到画板 | 以当前画板为基准，可把对象贴到画板边 | `artboardBox(doc, boardId)` 把当前画板盒交给 `alignNodes(..., ref)` | 左对齐后并集宽度由 520 收到最宽对象宽，x=0 |
+| 对齐到关键对象 | 「关键对象」是基准，自身不动 | `alignSelectionTo` 从待移动列表里剔除 `keyId`；`setAlignKeyFromSelection` 取最左对象为关键对象；「清除」回落选区 | 关键对象 x 保持 420，其余贴到 420；清除后副文案回「对齐到选区」 |
+| 六个对齐 | 左/中/右、顶/中/底 | 复用 `alignNodes` 的六种 `AlignMode`，图标为自绘 SVG（线 + 双条） | 六个按钮 id `align-left…align-bottom` 全部可用 |
+| 中心等距分布 | 水平/垂直分布，两端不动 | `distributeNodes`，<3 个对象时禁用 | 3 个对象时 `align-dist-h` 可点 |
+| 按指定间距分布 | 分布间距数值 + 水平/垂直，可负值重叠 | `spreadBySpacing`：按位置排序，首个不动，后面依次排成「前一个边 + gap」，支持 -2000–2000 | 间距 40：第二个 x = 首个右边 + 40，第三个同理；-400 允许重叠 |
+| 状态反馈 | 面板底栏显示对齐依据 | `describeAlignTarget` + `.align-note`；每次执行给 toast（移动 N 个 / 已经对齐） | 重复左对齐提示「已经对齐，无需移动」 |
+
 ## 2. 部分对齐
 
 | 能力 | 现状 | 差什么 |

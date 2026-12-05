@@ -1,0 +1,118 @@
+/** 对齐面板：对齐到选区 / 画板 / 关键对象，分布与间距。 */
+.win.align-modal {
+  width: 268px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
+}
+
+.win-body.align-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+
+.align-target {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.align-target .chip {
+  justify-content: center;
+  height: 26px;
+  font-size: 11.5px;
+}
+
+.align-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.align-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.align-btn:hover:not(:disabled) {
+  background: var(--surface-2, #f2f3f5);
+  color: var(--text);
+}
+
+.align-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.align-sep {
+  height: 1px;
+  background: var(--border);
+  margin: 2px 0;
+}
+
+.align-gap {
+  display: grid;
+  grid-template-columns: auto 72px 1fr 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.align-gap-label {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.align-gap input {
+  width: 100%;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-num, ui-monospace, monospace);
+  font-size: 12px;
+  text-align: right;
+}
+
+.align-key {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.align-key-label {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.align-key-name {
+  font-size: 11.5px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.align-tip,
+.align-note {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--text-3);
+}
+
+.align-note {
+  margin-right: auto;
+}

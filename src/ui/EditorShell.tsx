@@ -58,6 +58,7 @@ import { inscribedCircleOf } from "../core/inscribed";
 import { describeTransformEach, transformEach, type TransformEachOptions } from "../core/transformEach";
 import { describeScale, scaleSelection as scaleSelAbout, type ScaleOptions } from "../core/scaleSelection";
 import { describeMove, describeReflect, describeRotate, moveSelection, reflectSelection, rotateSelection, type MoveOptions, type ReflectOptions, type RotateOptions } from "../core/transformOps";
+import { ALIGN_LABELS as ALIGN_NAMES, alignSelectionTo, alignTarget, spreadBySpacing, spreadItems, type AlignTargetMode, type SpreadAxis } from "../core/alignPanel";
 import { convertTextMode, nodeBox, unionBox } from "../core/geom";
 import { groupBox } from "../engine/pick";
 import { noPaint, noStroke, solid, BLEND_MODES, LAYER_TAGS, type AnchorRef, type Artboard, type BlendMode, type GradStop, type GroupNode, type LayerTag, type Node, type Paint, type PathNode, type Pt, type Stroke, type SubPath, type TextNode, type VexaDoc, type Swatch, type SwatchKind, type TextAlign } from "../core/types";
@@ -103,6 +104,7 @@ import EffectDialog from "./EffectDialog";
 import WarpDialog from "./WarpDialog";
 import WarpEffectDialog from "./WarpEffectDialog";
 import DistortDialog from "./DistortDialog";
+import AlignPanel from "./AlignPanel";
 import TransformEachDialog from "./TransformEachDialog";
 import ScaleDialog from "./ScaleDialog";
 import { MoveDialog, ReflectDialog, RotateDialog } from "./TransformDialog";
@@ -448,6 +450,13 @@ export default function EditorShell(props: Props) {
   const [moveOpen, setMoveOpen] = useState(false);
   const [rotOpen, setRotOpen] = useState(false);
   const [reflectOpen, setReflectOpen] = useState(false);
+  /** 窗口 > 对齐面板（Shift+F7） */
+  const [alignOpen, setAlignOpen] = useState(false);
+  const [alignTargetMode, setAlignTargetMode] = useState<AlignTargetMode>("selection");
+  /** 关键对象：其余对象对齐到它，它自己不动 */
+  const [alignKeyId, setAlignKeyId] = useState<string | null>(null);
+  /** 对齐面板里的「间距」数值，关掉再开还留着 */
+  const [alignGap, setAlignGap] = useState(16);
   type LastXform =
     | { kind: "each"; opts: TransformEachOptions }
     | { kind: "scale"; opts: ScaleOptions }
@@ -1475,6 +1484,56 @@ export default function EditorShell(props: Props) {
     [safeSelected, store, say],
   );
 
+  // ——— 窗口 > 对齐面板（Shift+F7） ———
+  const alignPanelKeyName = alignKeyId && doc.nodes[alignKeyId] ? (doc.nodes[alignKeyId].name ?? "未命名对象") : null;
+
+  const panelAlign = useCallback(
+    (mode: AlignMode) => {
+      if (!safeSelected.length) return;
+      const target = alignTarget(doc, safeSelected, alignTargetMode, board.id, alignKeyId);
+      if (!target) return;
+      let moved = 0;
+      store.commit((d) => {
+        moved = alignSelectionTo(d, safeSelected, mode, target, alignKeyId);
+      });
+      say(moved ? `${ALIGN_NAMES[mode]}：移动了 ${moved} 个对象` : "已经对齐，无需移动");
+    },
+    [safeSelected, alignTargetMode, alignKeyId, doc, board.id, store, say],
+  );
+
+  const panelSpread = useCallback(
+    (axis: SpreadAxis, gap: number) => {
+      if (safeSelected.length < 2) {
+        say("按间距分布需要至少 2 个对象");
+        return;
+      }
+      let moved = 0;
+      store.commit((d) => {
+        moved = spreadBySpacing(d, safeSelected, axis, gap).moved;
+      });
+      say(moved ? `按 ${gap}px 间距${axis === "h" ? "横向" : "纵向"}分布：调整了 ${moved} 个对象` : "间距已符合，无需移动");
+    },
+    [safeSelected, store, say],
+  );
+
+  const setAlignKeyFromSelection = useCallback(() => {
+    if (safeSelected.length < 2) {
+      say("先选两个以上对象，再设关键对象");
+      return;
+    }
+    const first = spreadItems(doc, safeSelected, "h")[0]?.node;
+    if (!first) return;
+    setAlignKeyId(first.id);
+    setAlignTargetMode("key");
+    say(`关键对象：${first.name ?? "未命名对象"}（最左的那个）`);
+  }, [safeSelected, doc, say]);
+
+  const clearAlignKey = useCallback(() => {
+    setAlignKeyId(null);
+    setAlignTargetMode("selection");
+    say("已清除关键对象");
+  }, [say]);
+
   const rotateSel = useCallback(
     (deg: number) => {
       if (!safeSelected.length) return;
@@ -2007,6 +2066,11 @@ export default function EditorShell(props: Props) {
         setTool("artboard");
         return;
       }
+      if (e.key === "F7" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setAlignOpen((v) => !v);
+        return;
+      }
       if (e.ctrlKey || e.metaKey) {
         const k = e.key.toLowerCase();
         if (k === "o" && e.shiftKey) { e.preventDefault(); a.outlineText(); return; }
@@ -2453,6 +2517,7 @@ export default function EditorShell(props: Props) {
         { label: "打开画笔面板", run: () => { setTab("brushes"); setDockOpen(true); } },
         { label: "打开外观面板", run: () => { setTab("appearance"); setDockOpen(true); } },
         { label: "文档色板…", run: () => setSwatchesOpen(true) },
+        { label: "对齐面板", key: "Shift+F7", checked: alignOpen, run: () => setAlignOpen((v) => !v) },
         { label: "", sep: true },
         { label: "恢复默认工作区", run: () => { setTab("props"); setDockOpen(true); fit(); } },
       ],
@@ -3056,6 +3121,22 @@ export default function EditorShell(props: Props) {
           initial={distortInitial && distortInitial.style === distortStyle ? distortInitial : null}
           onApply={(fx: DistortEffect) => applyEffectSel(fx)}
           onClose={() => setDistortStyle(null)}
+        />
+      )}
+      {alignOpen && (
+        <AlignPanel
+          count={safeSelected.length}
+          target={alignTargetMode}
+          keyName={alignPanelKeyName}
+          onTarget={setAlignTargetMode}
+          onSetKey={setAlignKeyFromSelection}
+          onClearKey={clearAlignKey}
+          onAlign={panelAlign}
+          onDistribute={distributeSel}
+          onSpacing={panelSpread}
+          gap={alignGap}
+          onGap={setAlignGap}
+          onClose={() => setAlignOpen(false)}
         />
       )}
       {blendOpen && (
