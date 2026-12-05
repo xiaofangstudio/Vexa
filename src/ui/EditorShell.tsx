@@ -18,7 +18,7 @@ import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, si
 import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
-import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, describeEffect, distortEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
+import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, describeEffect, distortEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
 import { DISTORT_LABELS, describeDistort, type DistortStyle } from "../core/distort";
 import { warpSelection, type WarpOptions } from "../core/warp";
 import { BLEND_SPACING_LABELS, DEFAULT_BLEND_DISTANCE, DEFAULT_BLEND_STEPS, blendInfoOf, blendSpineInfo, clearBlendSpine, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, resolveBlendSteps, reverseBlendStack, setBlendSpine, type BlendOutcome, type BlendSpacing } from "../core/blend";
@@ -60,6 +60,7 @@ import { describeScale, scaleSelection as scaleSelAbout, type ScaleOptions } fro
 import { describeMove, describeReflect, describeRotate, moveSelection, reflectSelection, rotateSelection, type MoveOptions, type ReflectOptions, type RotateOptions } from "../core/transformOps";
 import { ALIGN_LABELS as ALIGN_NAMES, alignSelectionTo, alignTarget, boxOf, spreadBySpacing, spreadItems, type AlignTargetMode, type SpreadAxis } from "../core/alignPanel";
 import { CONVERT_SHAPE_LABELS, describeConvertShape, type ConvertShapeKind } from "../core/convertShape";
+import type { TransformEffectOptions } from "../core/transformEffect";
 import { convertTextMode, nodeBox, unionBox } from "../core/geom";
 import { groupBox } from "../engine/pick";
 import { noPaint, noStroke, solid, BLEND_MODES, LAYER_TAGS, type AnchorRef, type Artboard, type BlendMode, type GradStop, type GroupNode, type LayerTag, type Node, type Paint, type PathNode, type Pt, type Stroke, type SubPath, type TextNode, type VexaDoc, type Swatch, type SwatchKind, type TextAlign } from "../core/types";
@@ -106,6 +107,7 @@ import WarpDialog from "./WarpDialog";
 import WarpEffectDialog from "./WarpEffectDialog";
 import DistortDialog from "./DistortDialog";
 import ConvertShapeDialog from "./ConvertShapeDialog";
+import TransformEffectDialog from "./TransformEffectDialog";
 import AlignPanel from "./AlignPanel";
 import TransformEachDialog from "./TransformEachDialog";
 import ScaleDialog from "./ScaleDialog";
@@ -446,6 +448,8 @@ export default function EditorShell(props: Props) {
   const [distortStyle, setDistortStyle] = useState<DistortStyle | null>(null);
   /** 效果 > 转换为形状；值是要打开的形状 */
   const [convertShapeKind, setConvertShapeKind] = useState<ConvertShapeKind | null>(null);
+  /** 效果 > 扭曲和变换 > 变换（副本） */
+  const [transformEffectOpen, setTransformEffectOpen] = useState(false);
   /** 对象 > 混合弹窗：make 建立、edit 改步数 */
   const [blendOpen, setBlendOpen] = useState<"make" | "edit" | null>(null);
   const [swatchesOpen, setSwatchesOpen] = useState(false);
@@ -1410,6 +1414,12 @@ export default function EditorShell(props: Props) {
     if (safeSelected.length !== 1) return null;
     const n = doc.nodes[safeSelected[0]];
     return n ? convertShapeEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+
+  const transformFxInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? transformEffectOf(n)?.opts ?? null : null;
   }, [doc, safeSelected, store.version]);
 
   /** 选中对象（首个）的包围盒，只用于「相对」时给个尺寸提示 */
@@ -2469,6 +2479,8 @@ export default function EditorShell(props: Props) {
               label: `${label}…`,
               run: () => setDistortStyle(id),
             })),
+            { label: "", sep: true },
+            { label: "变换（副本）…", run: () => setTransformEffectOpen(true) },
             ...(distortInitial
               ? [{ label: "", sep: true }, { label: `当前：${describeDistort(distortInitial)}`, run: () => {}, disabled: true }]
               : []),
@@ -3153,6 +3165,14 @@ export default function EditorShell(props: Props) {
           initial={distortInitial && distortInitial.style === distortStyle ? distortInitial : null}
           onApply={(fx: DistortEffect) => applyEffectSel(fx)}
           onClose={() => setDistortStyle(null)}
+        />
+      )}
+      {transformEffectOpen && (
+        <TransformEffectDialog
+          count={Math.max(1, safeSelected.length)}
+          initial={transformFxInitial}
+          onApply={(opts: TransformEffectOptions) => applyEffectSel({ kind: "transform", opts })}
+          onClose={() => setTransformEffectOpen(false)}
         />
       )}
       {convertShapeKind && (
