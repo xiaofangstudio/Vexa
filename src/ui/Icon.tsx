@@ -18,6 +18,7 @@ export type IconName =
   | "polygon"
   | "star"
   | "scale"
+  | "rotate"
   | "ellipse"
   | "circle"
   | "text"
@@ -161,6 +162,12 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="M6.4 2.9H2.9v3.5M9.6 13.1h3.5V9.6" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
       <rect x="5.1" y="5.1" width="5.8" height="5.8" rx="0.6" fill="none" stroke="currentColor" strokeWidth="1.25" />
       <path d="M2.9 2.9 5.1 5.1M13.1 13.1l-2.2-2.2" stroke="currentColor" strokeWidth="0.9" opacity="0.55" />
+    </>
+  ),
+  rotate: (
+    <>
+      <path d="M13 8a5 5 0 1 1-1.6-3.7" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M13.4 2.6v2.6h-2.6" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
     </>
   ),
   ellipse: <ellipse cx="8" cy="8" rx="5.5" ry="4.6" fill="none" stroke="currentColor" strokeWidth="1.3" />,

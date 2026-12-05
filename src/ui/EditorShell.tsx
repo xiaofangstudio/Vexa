@@ -56,6 +56,7 @@ import { offsetPathNode, outlineStrokeNode, smoothPathNode } from "../core/pathf
 import { inscribedCircleOf } from "../core/inscribed";
 import { describeTransformEach, transformEach, type TransformEachOptions } from "../core/transformEach";
 import { describeScale, scaleSelection as scaleSelAbout, type ScaleOptions } from "../core/scaleSelection";
+import { describeMove, describeReflect, describeRotate, moveSelection, reflectSelection, rotateSelection, type MoveOptions, type ReflectOptions, type RotateOptions } from "../core/transformOps";
 import { convertTextMode, nodeBox, unionBox } from "../core/geom";
 import { groupBox } from "../engine/pick";
 import { noPaint, noStroke, solid, BLEND_MODES, LAYER_TAGS, type AnchorRef, type Artboard, type BlendMode, type GradStop, type GroupNode, type LayerTag, type Node, type Paint, type PathNode, type Pt, type Stroke, type SubPath, type TextNode, type VexaDoc, type Swatch, type SwatchKind, type TextAlign } from "../core/types";
@@ -102,6 +103,7 @@ import WarpDialog from "./WarpDialog";
 import WarpEffectDialog from "./WarpEffectDialog";
 import TransformEachDialog from "./TransformEachDialog";
 import ScaleDialog from "./ScaleDialog";
+import { MoveDialog, ReflectDialog, RotateDialog } from "./TransformDialog";
 import BlendDialog, { type BlendSettings } from "./BlendDialog";
 import SwatchesDialog from "./SwatchesDialog";
 import GraphicStylesPanel from "./GraphicStylesPanel";
@@ -146,13 +148,14 @@ const TOOLS: Array<{ id: ToolId; icon: IconName; label: string; key: string }> =
   { id: "gradient", icon: "gradient", label: zh.tool.gradient, key: "G" },
   { id: "scissors", icon: "scissors", label: zh.tool.scissors, key: "C" },
   { id: "smooth", icon: "smooth", label: zh.tool.smooth, key: "Shift+M" },
-  { id: "rect", icon: "rect", label: zh.tool.rect, key: "M / R" },
+  { id: "rect", icon: "rect", label: zh.tool.rect, key: "M" },
   { id: "roundrect", icon: "roundrect", label: zh.tool.roundrect, key: "U" },
   { id: "ellipse", icon: "ellipse", label: zh.tool.ellipse, key: "L" },
   { id: "circle", icon: "circle", label: zh.tool.circle, key: "⇧L" },
   { id: "polygon", icon: "polygon", label: zh.tool.polygon, key: "Y" },
   { id: "star", icon: "star", label: zh.tool.star, key: "⇧S" },
   { id: "scale", icon: "scale", label: zh.tool.scale, key: "S" },
+  { id: "rotate", icon: "rotate", label: zh.tool.rotate, key: "R" },
   { id: "text", icon: "text", label: zh.tool.text, key: "T" },
   { id: "artboard", icon: "artboard", label: zh.tool.artboard, key: "⇧O" },
   { id: "hand", icon: "hand", label: zh.tool.hand, key: "H" },
@@ -166,7 +169,7 @@ const TOOL_GROUPS: Array<{ label: string; ids: ToolId[] }> = [
   { label: "修形", ids: ["eraser", "scissors", "smooth"] },
   { label: "颜色", ids: ["eyedropper", "gradient"] },
   { label: "形状", ids: ["rect", "roundrect", "ellipse", "circle", "polygon", "star", "text"] },
-  { label: "变换", ids: ["scale"] },
+  { label: "变换", ids: ["rotate", "scale"] },
   { label: "画板", ids: ["artboard"] },
   { label: "视图", ids: ["hand", "zoom"] },
 ];
@@ -438,7 +441,16 @@ export default function EditorShell(props: Props) {
   const [swatchesOpen, setSwatchesOpen] = useState(false);
   const [xformOpen, setXformOpen] = useState(false);
   const [scaleOpen, setScaleOpen] = useState(false);
-  type LastXform = { kind: "each"; opts: TransformEachOptions } | { kind: "scale"; opts: ScaleOptions } | { kind: "rotate"; deg: number } | { kind: "flip"; axis: "h" | "v" };
+  const [moveOpen, setMoveOpen] = useState(false);
+  const [rotOpen, setRotOpen] = useState(false);
+  const [reflectOpen, setReflectOpen] = useState(false);
+  type LastXform =
+    | { kind: "each"; opts: TransformEachOptions }
+    | { kind: "scale"; opts: ScaleOptions }
+    | { kind: "move"; opts: MoveOptions }
+    | { kind: "reflect"; opts: ReflectOptions }
+    | { kind: "rotate"; deg: number }
+    | { kind: "flip"; axis: "h" | "v" };
   const [lastXform, setLastXform] = useState<LastXform | null>(null);
   /** 悬停提示：工具轨等被 overflow 裁剪的区域改由这一层统一渲染（原先的 ::after 会被滚动容器切掉） */
   const [hoverTip, setHoverTip] = useState<{ text: string; left?: number; right?: number; top: number } | null>(null);
@@ -1502,6 +1514,52 @@ export default function EditorShell(props: Props) {
     [safeSelected, store, say],
   );
 
+  /** 对象 > 变换 > 旋转…：整选区绕参考点旋转，可带副本（扇面）。 */
+  const applyRotate = useCallback(
+    (opts: RotateOptions) => {
+      if (!safeSelected.length) return;
+      let res = { affected: 0, copies: 0 };
+      store.commit((d) => {
+        const r = rotateSelection(d, safeSelected, opts);
+        res = { affected: r.affected, copies: r.copies };
+        if (r.lastIds.length) setSelected(r.lastIds);
+      });
+      setLastXform({ kind: "rotate", deg: opts.angle });
+      say(`旋转：${describeRotate(opts)}，${res.affected} 个对象${res.copies ? `、${res.copies} 个副本` : ""}`);
+    },
+    [safeSelected, store, say],
+  );
+
+  /** 对象 > 变换 > 镜像… */
+  const applyReflect = useCallback(
+    (opts: ReflectOptions) => {
+      if (!safeSelected.length) return;
+      let res = 0;
+      store.commit((d) => {
+        res = reflectSelection(d, safeSelected, opts).affected;
+      });
+      setLastXform({ kind: "reflect", opts });
+      say(`镜像：${describeReflect(opts)}，${res} 个对象`);
+    },
+    [safeSelected, store, say],
+  );
+
+  /** 对象 > 变换 > 移动…：位移 / 极坐标 + 副本阵列。 */
+  const applyMove = useCallback(
+    (opts: MoveOptions) => {
+      if (!safeSelected.length) return;
+      let res = { affected: 0, copies: 0 };
+      store.commit((d) => {
+        const r = moveSelection(d, safeSelected, opts);
+        res = { affected: r.affected, copies: r.copies };
+        if (r.lastIds.length) setSelected(r.lastIds);
+      });
+      setLastXform({ kind: "move", opts });
+      say(`移动：${describeMove(opts)}，${res.affected} 个对象${res.copies ? `、${res.copies} 个副本` : ""}`);
+    },
+    [safeSelected, store, say],
+  );
+
   /** 再次变换（Ctrl+D）：把上一次的旋转 / 翻转 / 分别变换按同样参数再做一遍。 */
   const repeatTransform = useCallback(() => {
     if (!safeSelected.length) return;
@@ -1517,10 +1575,14 @@ export default function EditorShell(props: Props) {
       say(`再次变换：${lastXform.axis === "h" ? "水平" : "垂直"}翻转`);
     } else if (lastXform.kind === "scale") {
       applyScale(lastXform.opts);
+    } else if (lastXform.kind === "move") {
+      applyMove(lastXform.opts);
+    } else if (lastXform.kind === "reflect") {
+      applyReflect(lastXform.opts);
     } else {
       applyTransformEach(lastXform.opts);
     }
-  }, [lastXform, safeSelected, store, say, applyTransformEach, applyScale]);
+  }, [lastXform, safeSelected, store, say, applyTransformEach, applyScale, applyMove, applyReflect]);
 
   const groupSel = useCallback(() => {
     if (!canGroup(doc, safeSelected)) {
@@ -2010,7 +2072,7 @@ export default function EditorShell(props: Props) {
         case "g": setTool("gradient"); break;
         case "c": setTool("scissors"); break;
         case "m": setTool(e.shiftKey ? "smooth" : "rect"); break;
-        case "r": setTool("rect"); break;
+        case "r": setTool(e.shiftKey ? "rect" : "rotate"); break;
         case "u": setTool("roundrect"); break;
         case "l": setTool(e.shiftKey ? "circle" : "ellipse"); break;
         case "y": setTool("polygon"); break;
@@ -2149,9 +2211,31 @@ export default function EditorShell(props: Props) {
         { label: "逆时针旋转 90°", run: () => rotateSel(-90), disabled: selNone },
         { label: "水平翻转", run: () => flipSel("h"), disabled: selNone },
         { label: "垂直翻转", run: () => flipSel("v"), disabled: selNone },
+        { label: "移动…", run: () => setMoveOpen(true), disabled: selNone },
+        { label: "旋转…", run: () => setRotOpen(true), disabled: selNone },
+        { label: "镜像…", run: () => setReflectOpen(true), disabled: selNone },
         { label: "缩放…", run: () => setScaleOpen(true), disabled: selNone },
         { label: "分别变换…", run: () => setXformOpen(true), disabled: selNone },
-        { label: lastXform ? `再次变换（${lastXform.kind === "rotate" ? `旋转 ${lastXform.deg}°` : lastXform.kind === "flip" ? `${lastXform.axis === "h" ? "水平" : "垂直"}翻转` : describeTransformEach(lastXform.opts)}）` : "再次变换", key: "Ctrl+D", run: repeatTransform, disabled: selNone || !lastXform },
+        {
+          label: lastXform
+            ? `再次变换（${
+                lastXform.kind === "rotate"
+                  ? `旋转 ${lastXform.deg}°`
+                  : lastXform.kind === "flip"
+                    ? `${lastXform.axis === "h" ? "水平" : "垂直"}翻转`
+                    : lastXform.kind === "scale"
+                      ? describeScale(lastXform.opts)
+                      : lastXform.kind === "move"
+                        ? describeMove(lastXform.opts)
+                        : lastXform.kind === "reflect"
+                          ? describeReflect(lastXform.opts)
+                          : describeTransformEach(lastXform.opts)
+              }）`
+            : "再次变换",
+          key: "Ctrl+D",
+          run: repeatTransform,
+          disabled: selNone || !lastXform,
+        },
         { label: "", sep: true },
         { label: "路径查找器 · 联集", run: () => boolSel("union"), disabled: !hasPaths },
         { label: "路径查找器 · 交集", run: () => boolSel("intersect"), disabled: !hasPaths },
@@ -2522,7 +2606,7 @@ export default function EditorShell(props: Props) {
               <kbd>{currentTool.key}</kbd>
             </div>
             <span className="opt-sep" />
-            {tool === "select" || tool === "direct" || tool === "scale" ? (
+            {tool === "select" || tool === "direct" || tool === "scale" || tool === "rotate" ? (
               <div className="opt-selection">
                 <span className="faint">已选</span>
                 <span className="num opt-sel-count">{safeSelected.length}</span>
@@ -2737,8 +2821,9 @@ export default function EditorShell(props: Props) {
             pixel={pixelPreview}
             trim={trimView}
             pixelGrid={pixelGridOn}
-            emptyHint={props.settings.welcomeHints && !props.settings.transparentGrid ? "拖出形状开始；按 P 钢笔，R 矩形，输入文字按 T" : null}
+            emptyHint={props.settings.welcomeHints && !props.settings.transparentGrid ? "拖出形状开始；按 P 钢笔，M 矩形，R 旋转，S 缩放，输入文字按 T" : null}
             activeBoardId={board.id}
+            onRotated={(deg) => setLastXform({ kind: "rotate", deg })}
             onSelect={selectIds}
             onSamplePaint={(f, s) => {
               if (f) setNewFill(f);
@@ -2975,6 +3060,30 @@ export default function EditorShell(props: Props) {
           initial={lastXform?.kind === "scale" ? lastXform.opts : undefined}
           onApply={applyScale}
           onClose={() => setScaleOpen(false)}
+        />
+      )}
+      {moveOpen && (
+        <MoveDialog
+          count={safeSelected.length}
+          initial={lastXform?.kind === "move" ? lastXform.opts : undefined}
+          onApply={applyMove}
+          onClose={() => setMoveOpen(false)}
+        />
+      )}
+      {rotOpen && (
+        <RotateDialog
+          count={safeSelected.length}
+          initial={lastXform?.kind === "rotate" ? { angle: lastXform.deg } : undefined}
+          onApply={applyRotate}
+          onClose={() => setRotOpen(false)}
+        />
+      )}
+      {reflectOpen && (
+        <ReflectDialog
+          count={safeSelected.length}
+          initial={lastXform?.kind === "reflect" ? lastXform.opts : undefined}
+          onApply={applyReflect}
+          onClose={() => setReflectOpen(false)}
         />
       )}
       {swatchesOpen && (

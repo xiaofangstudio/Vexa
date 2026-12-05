@@ -82,6 +82,8 @@ interface Props {
   onSelect: (ids: string[]) => void;
   /** 吸管：把取到的填充/描边设为当前绘图样式 */
   onSamplePaint?: (fill: Paint | null, stroke: Stroke | null) => void;
+  /** 缩放 / 旋转工具拖完后的角度回报（供「再次变换」记住上一次） */
+  onRotated?: (deg: number) => void;
   onView: (v: View) => void;
   onCursor: (p: Pt | null) => void;
   onSize: (w: number, h: number) => void;
@@ -104,6 +106,7 @@ type Drag =
   | { kind: "skew"; before: string; ids: string[]; startBox: Box; handle: HandleId; center: Pt; start: Pt; axis: "x" | "y"; sign: 1 | -1; appliedTan: number }
   | { kind: "rotate"; before: string; ids: string[]; center: Pt; startAngle: number; applied: number }
   | { kind: "scale"; before: string; ids: string[]; anchor: Pt; start: Pt; box: Box; appliedX: number; appliedY: number }
+  | { kind: "rotate-tool"; before: string; ids: string[]; anchor: Pt; startAngle: number; applied: number }
   | { kind: "pen"; before: string }
   | { kind: "line"; before: string; id: string; start: Pt }
   | { kind: "pencil"; before: string; id: string; points: Pt[]; last: Pt }
@@ -149,6 +152,8 @@ export default function CanvasView(props: Props) {
   const circlePendingRef = useRef<{ first: Pt; fromCenter: boolean } | null>(null);
   /** 缩放工具参考点：Alt+点按设定，切工具或换选区后回到选区中心 */
   const scaleAnchorRef = useRef<Pt | null>(null);
+  /** 旋转工具拖动中的角度提示 */
+  const rotateHudRef = useRef<{ at: Pt; text: string } | null>(null);
   const guidesRef = useRef<RenderState["snapGuides"]>([]);
   const propsRef = useRef(props);
    const rafRef = useRef(0);
@@ -162,13 +167,19 @@ export default function CanvasView(props: Props) {
   }, [tool]);
 
   useEffect(() => {
+    // 缩放 / 旋转共用同一个参考点；换到别的工具才清掉
+    if (tool !== "scale" && tool !== "rotate") scaleAnchorRef.current = null;
+  }, [tool]);
+  useEffect(() => {
     scaleAnchorRef.current = null;
-  }, [tool, selected.join(",")]);
+    rotateHudRef.current = null;
+  }, [selected.join(",")]);
 
   useEffect(() => {
     const w = wrapRef.current;
     if (!w) return;
     if (tool === "scale") w.style.cursor = selected.length ? "nwse-resize" : "crosshair";
+    else if (tool === "rotate") w.style.cursor = "crosshair";
     else if (w.style.cursor === "nwse-resize" || w.style.cursor === "crosshair") w.style.cursor = "";
   }, [tool, selected.length]);
 
@@ -181,7 +192,8 @@ export default function CanvasView(props: Props) {
     const state: RenderState = {
       selected: p.selected,
       tool: p.tool,
-      scaleAnchor: p.tool === "scale" ? scaleAnchorRef.current : null,
+      scaleAnchor: p.tool === "scale" || p.tool === "rotate" ? scaleAnchorRef.current : null,
+      rotateHud: rotateHudRef.current,
       pen: penRef.current,
       marquee: marqueeRef.current,
       hoverId: hoverRef.current,
@@ -564,6 +576,28 @@ export default function CanvasView(props: Props) {
           box,
           appliedX: 1,
           appliedY: 1,
+        };
+        return;
+      }
+    }
+
+    // 旋转工具：选区非空时拖拽绕参考点旋转；Alt+点按先设参考点（不拖动）
+    if (prev.tool === "rotate" && prev.selected.length) {
+      const box = boxOfIds(prev.selected);
+      if (box) {
+        if (e.altKey) {
+          scaleAnchorRef.current = { x: p.x, y: p.y };
+          draw();
+          return;
+        }
+        const anchor = scaleAnchorRef.current ?? { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+        dragRef.current = {
+          kind: "rotate-tool",
+          before: store.snapshot(),
+          ids: prev.selected,
+          anchor,
+          startAngle: (Math.atan2(p.y - anchor.y, p.x - anchor.x) * 180) / Math.PI,
+          applied: 0,
         };
         return;
       }
@@ -1461,6 +1495,24 @@ export default function CanvasView(props: Props) {
       return;
     }
 
+    if (drag.kind === "rotate-tool") {
+      const a = drag.anchor;
+      let total = (Math.atan2(p.y - a.y, p.x - a.x) * 180) / Math.PI - drag.startAngle;
+      while (total > 180) total -= 360;
+      while (total < -180) total += 360;
+      const deg = e.shiftKey ? Math.round(total / 15) * 15 : Math.round(total * 10) / 10;
+      const delta = deg - drag.applied;
+      rotateHudRef.current = { at: p, text: `${deg > 0 ? "+" : ""}${deg}°` };
+      if (Math.abs(delta) < 1e-4) {
+        draw();
+        return;
+      }
+      drag.applied = deg;
+      store.live((d) => rotateNodesAround(d, drag.ids, a.x, a.y, delta));
+      draw();
+      return;
+    }
+
     if (drag.kind === "scale") {
       const a = drag.anchor;
       const d0 = Math.hypot(drag.start.x - a.x, drag.start.y - a.y);
@@ -1813,6 +1865,18 @@ export default function CanvasView(props: Props) {
           if (at >= 0) d.artboards.splice(at, 1);
         });
         propsRef.current.onBoardIndex(0);
+      } else {
+        store.finish(drag.before);
+      }
+      draw();
+      return;
+    }
+
+    if (drag.kind === "rotate-tool") {
+      rotateHudRef.current = null;
+      if (Math.abs(drag.applied) > 1e-4) {
+        store.finish(drag.before);
+        propsRef.current.onRotated?.(drag.applied);
       } else {
         store.finish(drag.before);
       }

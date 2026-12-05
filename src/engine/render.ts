@@ -32,6 +32,7 @@ export type ToolId =
   | "polygon"
   | "star"
   | "scale"
+  | "rotate"
   | "text"
   | "artboard"
   | "hand"
@@ -52,6 +53,8 @@ export interface RenderState {
   hoverId: string | null;
   /** 缩放工具的参考点（文档坐标）；null 表示默认取选区中心 */
   scaleAnchor?: Pt | null;
+  /** 旋转工具拖动时的角度提示 */
+  rotateHud?: { at: Pt; text: string } | null;
   snapGuides: Array<{ x1: number; y1: number; x2: number; y2: number }>;
   /** 点阵网格，默认开 */
   showGrid?: boolean;
@@ -967,8 +970,8 @@ function drawOverlay(
     ctx.restore();
   }
 
-  // 缩放工具：画出参考点（十字 + 空心方），默认落在选区中心
-  if (state.tool === "scale" && box) {
+  // 缩放 / 旋转工具：画出参考点（十字 + 空心圆），默认落在选区中心
+  if ((state.tool === "scale" || state.tool === "rotate") && box) {
     const anchor = state.scaleAnchor ?? { x: box.x + box.w / 2, y: box.y + box.h / 2 };
     ctx.save();
     ctx.strokeStyle = accent;
@@ -985,6 +988,25 @@ function drawOverlay(
     ctx.moveTo(anchor.x, anchor.y - arm);
     ctx.lineTo(anchor.x, anchor.y + arm);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  // 旋转工具：拖动中显示角度
+  if (state.rotateHud) {
+    const hud = state.rotateHud;
+    ctx.save();
+    ctx.font = `${13 / view.zoom}px "Microsoft YaHei", system-ui, sans-serif`;
+    const tw = ctx.measureText(hud.text).width;
+    const padX = 7 / view.zoom;
+    const hgt = 22 / view.zoom;
+    const w = tw + padX * 2;
+    const x = hud.at.x + 14 / view.zoom;
+    const y = hud.at.y - hgt - 10 / view.zoom;
+    ctx.fillStyle = css("--ink", "#1c1c22");
+    ctx.fillRect(x, y, w, hgt);
+    ctx.fillStyle = css("--paper", "#fff");
+    ctx.textBaseline = "middle";
+    ctx.fillText(hud.text, x + padX, y + hgt / 2);
     ctx.restore();
   }
 

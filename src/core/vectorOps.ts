@@ -245,7 +245,7 @@ export function translateNode(doc: VexaDoc, n: Node, dx: number, dy: number): vo
   }
 }
 
-function mapNodePoints(doc: VexaDoc, n: Node, fn: (p: Pt) => Pt): void {
+export function mapNodePoints(doc: VexaDoc, n: Node, fn: (p: Pt) => Pt): void {
   if (n.kind === "path") {
     for (const sub of n.subpaths) {
       for (const a of sub.anchors) {
