@@ -346,12 +346,12 @@ async function main() {
   // 关掉当前最上层弹窗：优先点「取消」，其次点遮罩
   const closeModal = async () => {
     const hit = await evaluate(`(() => {
-      const mods=[...document.querySelectorAll('.modal')]; const m=mods[mods.length-1];
+      const mods=[...document.querySelectorAll('.win')]; const m=mods[mods.length-1];
       if (!m) return 'none';
       const btn=[...m.querySelectorAll('button')].find((b)=>(b.textContent||'').trim()==='取消');
       if (btn) { btn.click(); return 'cancel'; }
-      const mask=m.closest('.modal-mask');
-      if (mask) { mask.dispatchEvent(new MouseEvent('mousedown',{ bubbles:true })); return 'mask'; }
+      const x=m.querySelector('.win-close');
+      if (x) { x.click(); return 'close'; }
       return 'none';
     })()`);
     await sleep(420);
@@ -383,12 +383,12 @@ async function main() {
     await sleep(320);
     await clickMenuItem('文档设置');
     await sleep(500);
-    const docRoots = await overlayScan('.modal', '文档设置弹窗');
+    const docRoots = await overlayScan('.win', '文档设置弹窗');
     assert(docRoots > 0, `文档设置弹窗打开（${w}）`);
     await closeModal();
     await key('e', 69, 'KeyE', 2);
     await sleep(550);
-    const expRoots = await overlayScan('.modal', '导出弹窗');
+    const expRoots = await overlayScan('.win', '导出弹窗');
     assert(expRoots > 0, `导出弹窗打开（${w}）`);
     await closeModal();
   }
@@ -413,7 +413,7 @@ async function main() {
   assert(await openSubMenu('混合'), '展开「混合」子菜单');
   await clickSubItem('建立');
   await sleep(600);
-  const confirm = await evaluate(`(() => { const m=[...document.querySelectorAll('.modal')].pop(); if(!m) return 'no-modal'; const b=[...m.querySelectorAll('button')].find((x)=>(x.textContent||'').trim()==='确定'); if(!b) return 'no-ok'; b.click(); return 'ok'; })()`);
+  const confirm = await evaluate(`(() => { const m=[...document.querySelectorAll('.win')].pop(); if(!m) return 'no-modal'; const b=[...m.querySelectorAll('button')].find((x)=>(x.textContent||'').trim()==='确定'); if(!b) return 'no-ok'; b.click(); return 'ok'; })()`);
   assert(confirm === 'ok', `确定建立混合（${confirm}）`);
   await sleep(900);
   console.log('     G 混合后图层名', JSON.stringify(await evaluate(`[...document.querySelectorAll('.layer-name')].map((x)=>(x.textContent||'').trim())`)));
@@ -429,12 +429,12 @@ async function main() {
   assert(subLabels.some((l) => l.startsWith('混合选项')), '子菜单里有带步数的混合选项');
   await clickSubItem('混合选项');
   await sleep(600);
-  const blendRoots = await overlayScan('.modal', '混合弹窗');
+  const blendRoots = await overlayScan('.win', '混合弹窗');
   assert(blendRoots > 0, '混合弹窗打开');
-  const modalStack = await evaluate(`document.querySelectorAll('.modal').length`);
-  assert(modalStack === 1, `同一时刻只有一个弹窗（实际 ${modalStack}）`);
+  const modalStack = await evaluate(`document.querySelectorAll('.win').length`);
+  assert(modalStack === 1, `同一时刻只有一个浮动窗口（实际 ${modalStack}）`);
   const maskCount = await evaluate(`document.querySelectorAll('.modal-mask').length`);
-  assert(maskCount === 1, `遮罩只有一层（实际 ${maskCount}）`);
+  assert(maskCount === 0, `没有灰屏遮罩（实际 ${maskCount}）`);
   await shot('audit-blend-modal.png');
   await closeModal();
   await sleep(400);

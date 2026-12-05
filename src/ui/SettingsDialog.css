@@ -1,6 +1,6 @@
 /* 设置面板：四个分页，行式排布，极扁平。 */
 
-.settings-modal {
+.win.settings-modal {
   width: min(680px, 92vw);
   max-height: 86vh;
   display: flex;

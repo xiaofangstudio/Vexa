@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Swatch, SwatchKind, VexaDoc } from "../core/types";
 import { SWATCH_KINDS, exportSwatchesText, parseSwatchesJSON, swatchUsage, swatchesOf, type MergeSwatchesResult, type SwatchResult } from "../core/swatches";
 import { pickSwatchSave, writeTextFile } from "../engine/io";
+import FloatingWindow from "./FloatingWindow";
 import "./SwatchesDialog.css";
 
 interface Props {
@@ -43,8 +44,8 @@ export default function SwatchesDialog({ doc, onAdd, onUpdate, onRemove, onMerge
     const timer = window.setTimeout(() => nameRef.current?.focus(), 60);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        e.preventDefault();
-        closeRef.current();
+        // 交给 FloatingWindow 按层级关最上面那层
+        return;
       }
     };
     document.addEventListener("keydown", onKey);
@@ -118,13 +119,15 @@ export default function SwatchesDialog({ doc, onAdd, onUpdate, onRemove, onMerge
   };
 
   return (
-    <div className="modal-mask" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal swatch-modal" role="dialog" aria-modal="true" aria-labelledby="swatch-title">
-        <div className="modal-head">
-          <h3 id="swatch-title">文档色板</h3>
-          <span className="swatch-head-note">全局色 / 专色随工程保存；改动同步链接对象</span>
-        </div>
-        <div className="modal-body">
+    <FloatingWindow
+      title="文档色板"
+      subtitle="全局色 / 专色随工程保存；改动同步链接对象"
+      className="swatch-modal"
+      width={620}
+      bare
+      onClose={onClose}
+    >
+        <div className="win-body">
           <section className="swatch-sec">
             <div className="swatch-sec-head">
               <span>当前色板</span>
@@ -218,11 +221,10 @@ export default function SwatchesDialog({ doc, onAdd, onUpdate, onRemove, onMerge
             </div>
           </section>
         </div>
-        <div className="modal-foot">
+        <div className="win-foot">
           <span className="faint">导入只补充新色板，同名同色自动跳过</span>
           <button type="button" className="btn" onClick={onClose}>关闭</button>
         </div>
-      </div>
-    </div>
+    </FloatingWindow>
   );
 }

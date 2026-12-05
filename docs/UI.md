@@ -17,11 +17,23 @@
 `tokens.css` 的 `--h-bar`、`--h-tabs`、`--h-status`、`--w-rail`、`--w-dock` 与上表同步；
 紧凑密度仍保持可用尺寸。
 
+## 浮动窗口（第一百批）
+
+硬标准：**对话框一律是独立、可拖动的浮窗，不压暗背景、不开着也能继续操作画布**（对齐 Illustrator 的 AI 弹窗形态）。原来那套「半透明黑遮罩 + 居中弹窗、点遮罩关闭、开着不能动」的做法全部删除。
+
+- 组件 `src/ui/FloatingWindow.tsx`：`createPortal` 到 `document.body`，`position:fixed`、`z-index` 由模块级 `zTop` 自增；props 为 `title / subtitle / onClose / width / className / bare / children / footer`。
+- 拖拽：标题栏 `onPointerDown → setPointerCapture → pointermove`，`clampPos` 保证至少 140px 宽、120px 高留在视口内；双击标题栏回中；首帧按开启序号 `%6` 相对居中往右下错开 26px，避免多窗完全重叠。
+- 层级：`bringFront()` 在 `pointerdown` 捕获阶段提层；`registry: Map<id, z>` 记录每窗当前 z，`Esc` 只在「自己是最大 z」时关自己，且监听挂在捕获阶段（`stopImmediatePropagation + preventDefault`），输入框 / 画布 / 工具轨的 Esc 抢不到前面。一次 Esc 只关一层，符合 Illustrator 习惯。
+- 正文两态：默认 `.win-body`（`padding: var(--sp-4)`、`max-height: min(74vh, 660px)`、自滚）；`bare` 时 `.win-body.is-bare` 去内边距、不自滚，交给表单 / 列表自己滚动（文档设置、设置、色板、预设库、分割为网格、路径网格用它）。
+- 尺寸类：`.win.export-modal 620`、`warp 520`、`doc 560`、`recolor 720`、`swatch 620`、`grid 420`、`effect 460`、`settings 680`、`about 440`、`trace 560`。
+- 已换的 14 处：文档设置、导出、图像描摹、建立混合 / 混合选项、用变形建立、变形效果、效果（投影 / 高斯模糊）、重新着色图稿、文档色板、分割为网格、设置、关于、画板预设库、启动页待导入图片确认，以及 `App` 的启动错误 / 提示条。`EditorShell.css` 里 `.modal*`、`.preset-mask`、`.preset-modal` 已整段删除，源码中不再有遮罩类名。
+- 验收：`tools/cdp-batch100.mjs`（1600×1000 / 1024×820）验无遮罩、背景不压暗、拖动精确、两窗并存、点哪层哪层到前、拖出边界被夹回、Esc 只关最上层；`tools/cdp-window-sweep.mjs` 把 12 个菜单入口逐个点开，断言单窗 + 0 遮罩 + 视口内 + 可拖 + 关干净，另验三窗并存与 0 运行时异常。
+
 ## 布局溢出治理（第九十九批）
 
 - 选项栏不再用 `overflow:hidden` 硬裁：`.ed-optbar` 改 `min-height:50px + flex-wrap:wrap + align-content:center`，直接子项 `flex:0 0 auto`，中间 `.spacer` 占 `flex:1 1 auto; min-width:8px`。窗口变窄时右侧的「网格 / 吸附 / 标尺」与形状参数（角数、内径比等）会整组折到第二行，而不是被切掉；`.opt-quick` 带 `margin-left:auto`，折行后仍贴右。
 - `.ed-rail` 的 `.rail-groups` 有 `overflow-y:auto`，横向也变成滚动容器，原来画在按钮伪元素里的悬停提示会被切掉半个字。现在删掉 `.tool-btn::after`，改成独立浮层 `.hover-tip`（`position:fixed; z-index:140`）：`EditorShell` 用 `pointerover` 委托读按钮的 `[data-tip]`，按按钮位置定位；来自工具轨的提示一律对齐 `.ed-rail` 的右缘而不是按钮自身（按钮只有 34px，对齐按钮仍会压在轨内），右侧放不下再翻到左边，`pointerdown / scroll / blur` 时清空。
-- 巡检脚本 `tools/cdp-audit-layout.mjs`（`shot.ps1 -CdpScript` 调起）覆盖：4 种选区状态（空选 / 单选 / 编组 / 逐个工具）× 5 档宽度（1600 / 1366 / 1200 / 1100 / 1024）扫 `.ed-top/.ed-tabs/.ed-optbar/.ed-status/.ed-dock/.ed-rail` 的 `container-overflow`、`past-right`、`past-left`、`text-clipped`；再扫全部菜单与子菜单（1600 / 1200 / 1024）、文档设置与导出弹窗（1200 / 1024）、悬停提示是否被轨裁掉、混合子菜单最长文案（带步数）与混合弹窗；最后断言同一时刻只有一层 `.modal` 与一层 `.modal-mask`。当前 0 处问题。
+- 巡检脚本 `tools/cdp-audit-layout.mjs`（`shot.ps1 -CdpScript` 调起）覆盖：4 种选区状态（空选 / 单选 / 编组 / 逐个工具）× 5 档宽度（1600 / 1366 / 1200 / 1100 / 1024）扫 `.ed-top/.ed-tabs/.ed-optbar/.ed-status/.ed-dock/.ed-rail` 的 `container-overflow`、`past-right`、`past-left`、`text-clipped`；再扫全部菜单与子菜单（1600 / 1200 / 1024）、文档设置与导出弹窗（1200 / 1024）、悬停提示是否被轨裁掉、混合子菜单最长文案（带步数）与混合弹窗；最后断言同一时刻只有一层浮窗（第一百批起选择器由 `.modal` 改为 `.win`）、且没有 `.modal-mask`。当前 0 处问题。
 
 ## 导航
 
@@ -261,7 +273,7 @@
 - 非法输入：宽为 `0` 点“应用更改”，弹窗内显示“画板尺寸不能小于 1 px”，弹窗保持打开、文档不变；表单使用 `noValidate`，不会被浏览器原生校验气泡截断。
 - 应用：文档名 `文档设置验收`、画板名 `主画板`、尺寸 `1000×700`、背景 `#eef4ff`；一次 `store.commit` 全部写入，对象数保持 6；画板背景在画板露出区域变浅蓝，属性坞色块同步。
 - 撤销：`Ctrl+Z` 后文档名、画板名、`900×600` 与 `#f7f3e9` 全部还原；再次打开弹窗读到原值。
-- 布局：弹窗宽 559 px，`.modal-body` 与全部输入 `scrollWidth == clientWidth`；`doc-meta` 四列不溢出；真实窗口 1920×1500、DPR 1.5 下完整可见。
+- 布局：弹窗宽 559 px，`.win-body` 与全部输入 `scrollWidth == clientWidth`；`doc-meta` 四列不溢出；真实窗口 1920×1500、DPR 1.5 下完整可见。
 - 测试：`scripts/smoke.document.mts` 25 项 PASS（读取/统计、空名称回退、尺寸取整与 1–20000 限制、非法背景回退、校验、应用、节点/根层不变、非法输入不写入、缺画板报错）；`smoke.artboards` 19 项复跑通过。
 - 截图：`docs/shots/doc-settings-panel.png`、`doc-settings-error.png`、`doc-settings-applied.png`、`doc-settings-undo.png`、`doc-settings-window.png`。
 

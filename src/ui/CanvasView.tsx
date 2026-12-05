@@ -506,7 +506,7 @@ export default function CanvasView(props: Props) {
     if (e.button === 1 || e.button === 2) return;
     const p = docPt(e);
     const prev = propsRef.current;
-    wrapRef.current?.setPointerCapture(e.pointerId);
+    try { wrapRef.current?.setPointerCapture(e.pointerId); } catch { /* 合成指针没有捕获权，忽略 */ }
     if (spaceHeld || prev.tool === "hand") {
       dragRef.current = { kind: "pan", startScreen: local(e), startView: { ...viewRef.current } };
       return;

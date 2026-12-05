@@ -1,5 +1,5 @@
 /* 文档设置：表单 + 只读信息，沿用全局 field / modal 原语。 */
-.modal.doc-modal {
+.win.doc-modal {
   width: min(560px, 92vw);
 }
 

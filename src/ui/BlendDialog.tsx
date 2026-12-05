@@ -11,6 +11,7 @@ import {
   type BlendSpacing,
 } from "../core/blend";
 import "./WarpDialog.css";
+import FloatingWindow from "./FloatingWindow";
 
 export interface BlendSettings {
   steps: number;
@@ -55,9 +56,8 @@ export default function BlendDialog({ mode, count, initial, preview, onApply, on
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        closeRef.current();
+        // 交给 FloatingWindow 按层级关最上面那层
+        return;
       } else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         submitRef.current();
@@ -70,15 +70,21 @@ export default function BlendDialog({ mode, count, initial, preview, onApply, on
   const title = mode === "edit" ? "混合选项" : "建立混合";
 
   return (
-    <div className="modal-mask" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal warp-modal" role="dialog" aria-modal aria-labelledby="blend-title">
-        <div className="modal-head">
-          <h3 id="blend-title">{title}</h3>
-          <span className="warp-sub">
-            {mode === "edit" ? `对象 · 当前 ${count} 个过渡对象` : `对象 · 在 ${count} 个形状之间插值`}
-          </span>
-        </div>
-        <div className="modal-body warp-body">
+    <FloatingWindow
+      title={title}
+      subtitle={mode === "edit" ? `对象 · 当前 ${count} 个过渡对象` : `对象 · 在 ${count} 个形状之间插值`}
+      className="warp-modal"
+      width={520}
+      onClose={onClose}
+      footer={
+        <>
+          <span className="warp-preview">{spacing === "steps" ? effective : `自动 ${effective}`} 个过渡对象</span>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>取消</button>
+          <button type="button" className="btn btn-primary" onClick={submit}>确定</button>
+        </>
+      }
+    >
+      <div className="warp-body">
           <div className="warp-field">
             <span className="warp-label">间距</span>
             <div className="warp-styles" id="blend-spacing">
@@ -115,13 +121,7 @@ export default function BlendDialog({ mode, count, initial, preview, onApply, on
             平滑颜色按两端颜色差自动算步数（每步颜色差不超过 6 级）；指定的距离把对应锚点的平均位移除以间距，自动折出过渡数量。
             两个形状结构一致时按锚点直接插值、曲线保留，结构不同则各自等弧长重采样后插值。两端原对象不被改写。
           </p>
-        </div>
-        <div className="modal-foot">
-          <span className="warp-preview">{spacing === "steps" ? effective : `自动 ${effective}`} 个过渡对象</span>
-          <button type="button" className="btn btn-ghost" onClick={onClose}>取消</button>
-          <button type="button" className="btn btn-primary" onClick={submit}>确定</button>
-        </div>
       </div>
-    </div>
+    </FloatingWindow>
   );
 }

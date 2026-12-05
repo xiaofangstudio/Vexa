@@ -1,5 +1,5 @@
 /** 分割为网格弹窗：三栏数值 + 复选，窄宽下自动折行。 */
-.grid-modal {
+.win.grid-modal {
   width: 420px;
   max-width: calc(100vw - 32px);
 }

@@ -4,6 +4,7 @@ import StartPage from "./ui/StartPage";
 import EditorShell from "./ui/EditorShell";
 import AboutDialog from "./ui/AboutDialog";
 import SettingsDialog from "./ui/SettingsDialog";
+import FloatingWindow from "./ui/FloatingWindow";
 import { zh, useTheme } from "./i18n/zh";
 import { addNode, createDoc, newId } from "./core/docOps";
 import { parseVex } from "./core/vex";
@@ -258,38 +259,32 @@ export default function App() {
         />
       )}
       {bootError && (
-        <div className="modal-mask" onClick={() => setBootError(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
-              <h3>打不开</h3>
-            </div>
-            <div className="modal-body">
-              <p>{bootError}</p>
-            </div>
-            <div className="modal-foot">
-              <button className="btn btn-primary" onClick={() => setBootError(null)}>
-                好的
-              </button>
-            </div>
-          </div>
-        </div>
+        <FloatingWindow
+          title="打不开"
+          width={460}
+          onClose={() => setBootError(null)}
+          footer={
+            <button className="btn btn-primary" onClick={() => setBootError(null)}>
+              好的
+            </button>
+          }
+        >
+          <p>{bootError}</p>
+        </FloatingWindow>
       )}
       {notice && (
-        <div className="modal-mask" onClick={() => setNotice(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
-              <h3>{notice.title}</h3>
-            </div>
-            <div className="modal-body">
-              <p style={{ whiteSpace: "pre-line" }}>{notice.body}</p>
-            </div>
-            <div className="modal-foot">
-              <button className="btn btn-primary" onClick={() => setNotice(null)}>
-                好的
-              </button>
-            </div>
-          </div>
-        </div>
+        <FloatingWindow
+          title={notice.title}
+          width={480}
+          onClose={() => setNotice(null)}
+          footer={
+            <button className="btn btn-primary" onClick={() => setNotice(null)}>
+              好的
+            </button>
+          }
+        >
+          <p style={{ whiteSpace: "pre-line" }}>{notice.body}</p>
+        </FloatingWindow>
       )}
     </>
   );

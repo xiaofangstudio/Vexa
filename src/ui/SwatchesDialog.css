@@ -1,5 +1,5 @@
 /* 文档色板：列表行 + 新建 + 导入导出。 */
-.swatch-modal {
+.win.swatch-modal {
   width: min(620px, 94vw);
   max-height: min(86vh, 760px);
 }

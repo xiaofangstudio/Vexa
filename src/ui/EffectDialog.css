@@ -1,5 +1,5 @@
 /** 效果弹窗：投影 / 高斯模糊，窄宽下两列自动并成一列。 */
-.modal.effect-modal {
+.win.effect-modal {
   width: 460px;
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 40px);
@@ -13,7 +13,7 @@
   color: var(--text-3);
 }
 
-.modal-body.effect-body {
+.win-body.effect-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -45,7 +45,7 @@
   grid-column: 1 / -1;
 }
 
-.modal.effect-modal .effect-field input[type="number"] {
+.win.effect-modal .effect-field input[type="number"] {
   width: 100%;
   height: 30px;
   padding: 0 8px;
@@ -57,16 +57,16 @@
   font-size: 12.5px;
 }
 
-.modal.effect-modal .effect-field input[type="number"]:focus {
+.win.effect-modal .effect-field input[type="number"]:focus {
   border-color: var(--accent);
   outline: none;
 }
 
-.modal.effect-modal .effect-field input[type="range"] {
+.win.effect-modal .effect-field input[type="range"] {
   width: 100%;
 }
 
-.modal.effect-modal .effect-field input[type="color"] {
+.win.effect-modal .effect-field input[type="color"] {
   width: 42px;
   flex: none;
   height: 30px;
@@ -83,7 +83,7 @@
   min-width: 0;
 }
 
-.modal.effect-modal .effect-field input.effect-hex {
+.win.effect-modal .effect-field input.effect-hex {
   flex: 1;
   min-width: 0;
   height: 30px;

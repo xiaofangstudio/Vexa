@@ -1,5 +1,6 @@
 /** 设置：一个面板管住主题、画布、导出与本地 MCP。 */
 import { useState } from "react";
+import FloatingWindow from "./FloatingWindow";
 import { DEFAULT_SETTINGS, type VexaSettings } from "../stores/settings";
 import "./SettingsDialog.css";
 
@@ -38,32 +39,29 @@ export default function SettingsDialog({ settings, theme, onChange, onTheme, onR
   };
 
   return (
-    <div className="modal-mask" onClick={onClose}>
-      <div className="modal settings-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="settings-head">
-          <h3>设置</h3>
-          <span className="settings-sub">改动即时生效，保存在本机</span>
-          <button className="icon-btn" title="关闭" onClick={onClose}>
-            <svg viewBox="0 0 24 24" width="15" height="15">
-              <path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" strokeWidth="1.6" fill="none" />
-            </svg>
+    <FloatingWindow
+      title="设置"
+      subtitle="改动即时生效，保存在本机"
+      className="settings-modal"
+      width={680}
+      minWidth={520}
+      bare
+      onClose={onClose}
+    >
+      <div className="settings-tabs">
+        {(
+          [
+            ["general", "通用"],
+            ["canvas", "画布"],
+            ["export", "保存与导出"],
+            ["bridge", "本地 MCP"],
+          ] as const
+        ).map(([id, label]) => (
+          <button key={id} className={`settings-tab${tab === id ? " is-on" : ""}`} onClick={() => setTab(id)}>
+            {label}
           </button>
-        </div>
-
-        <div className="settings-tabs">
-          {(
-            [
-              ["general", "通用"],
-              ["canvas", "画布"],
-              ["export", "保存与导出"],
-              ["bridge", "本地 MCP"],
-            ] as const
-          ).map(([id, label]) => (
-            <button key={id} className={`settings-tab${tab === id ? " is-on" : ""}`} onClick={() => setTab(id)}>
-              {label}
-            </button>
-          ))}
-        </div>
+        ))}
+      </div>
 
         <div className="settings-body">
           {tab === "general" && (
@@ -210,9 +208,8 @@ export default function SettingsDialog({ settings, theme, onChange, onTheme, onR
             完成
           </button>
         </div>
-        <div className="settings-version num">Vexa 0.1.0 · 默认值 {DEFAULT_SETTINGS.autoSave}s 自动保存</div>
-      </div>
-    </div>
+      <div className="settings-version num">Vexa 0.1.0 · 默认值 {DEFAULT_SETTINGS.autoSave}s 自动保存</div>
+    </FloatingWindow>
   );
 }
 

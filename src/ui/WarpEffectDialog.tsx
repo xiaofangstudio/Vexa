@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { WARP_LABELS, type WarpOptions, type WarpStyle } from "../core/warp";
 import type { WarpEffect } from "../core/effects";
+import FloatingWindow from "./FloatingWindow";
 import "./WarpDialog.css";
 
 interface Props {
@@ -29,9 +30,8 @@ export default function WarpEffectDialog({ count, initial, onApply, onClose }: P
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        closeRef.current();
+        // 交给 FloatingWindow 按层级关最上面那层
+        return;
       } else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         submitRef.current();
@@ -44,13 +44,23 @@ export default function WarpEffectDialog({ count, initial, onApply, onClose }: P
   const set = (patch: Partial<WarpOptions>) => setOpt((prev) => ({ ...prev, ...patch }));
 
   return (
-    <div className="modal-mask" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal warp-modal" role="dialog" aria-modal aria-labelledby="warpeffect-title">
-        <div className="modal-head">
-          <h3 id="warpeffect-title">变形</h3>
-          <span className="warp-sub">效果 · 应用于 {count} 个对象</span>
-        </div>
-        <div className="modal-body warp-body">
+    <FloatingWindow
+      title="变形"
+      subtitle={`效果 · 应用于 ${count} 个对象`}
+      className="warp-modal"
+      width={520}
+      onClose={onClose}
+      footer={
+        <>
+          <span className="warp-preview">
+            {WARP_LABELS.find(([id]) => id === opt.style)?.[1]} · 弯曲 {opt.bend} · 扭曲 {opt.distH}/{opt.distV}
+          </span>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>取消</button>
+          <button type="button" className="btn btn-primary" onClick={submit}>确定</button>
+        </>
+      }
+    >
+        <div className="warp-body">
           <div className="warp-field">
             <span className="warp-label">样式</span>
             <div className="warp-styles">
@@ -90,15 +100,7 @@ export default function WarpEffectDialog({ count, initial, onApply, onClose }: P
 
           <p className="warp-note">非破坏：只改显示与导出，原路径的锚点不动；改完可再次打开本弹窗调整，或「清除效果」还原。</p>
         </div>
-        <div className="modal-foot">
-          <span className="warp-preview">
-            {WARP_LABELS.find(([id]) => id === opt.style)?.[1]} · 弯曲 {opt.bend} · 扭曲 {opt.distH}/{opt.distV}
-          </span>
-          <button type="button" className="btn btn-ghost" onClick={onClose}>取消</button>
-          <button type="button" className="btn btn-primary" onClick={submit}>确定</button>
-        </div>
-      </div>
-    </div>
+    </FloatingWindow>
   );
 }
 

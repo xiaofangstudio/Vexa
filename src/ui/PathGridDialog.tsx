@@ -1,6 +1,7 @@
 /** 对象 > 路径 > 分割为网格 弹窗：行数 / 列数 / 间距 / 保留原路径。 */
 import { useEffect, useRef, useState } from "react";
 import type { GridOptions } from "../core/pathGrid";
+import FloatingWindow from "./FloatingWindow";
 import "./PathGridDialog.css";
 
 interface Props {
@@ -24,8 +25,8 @@ export default function PathGridDialog({ count, onApply, onClose }: Props) {
     rowsRef.current?.select();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
+        // 交给 FloatingWindow 按层级关最上面那层
+        return;
       }
     };
     window.addEventListener("keydown", onKey);
@@ -52,19 +53,13 @@ export default function PathGridDialog({ count, onApply, onClose }: Props) {
   };
 
   return (
-    <div className="modal-mask" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <FloatingWindow title="分割为网格" className="grid-modal" width={420} bare onClose={onClose}>
       <form
-        className="modal grid-modal"
-        role="dialog"
-        aria-modal
-        aria-labelledby="grid-title"
+        className="doc-form"
         noValidate
         onSubmit={(e) => { e.preventDefault(); submit(); }}
       >
-        <div className="modal-head">
-          <h3 id="grid-title">分割为网格</h3>
-        </div>
-        <div className="modal-body">
+        <div className="win-body">
           <p className="grid-note">按选中路径的外框切成 {rows || "?"} × {cols || "?"} 块，共 <b className="num">{(Number(rows) || 0) * (Number(cols) || 0)}</b> 块；当前选中 {count} 条路径。</p>
           <div className="grid-row">
             <div className="field">
@@ -121,11 +116,11 @@ export default function PathGridDialog({ count, onApply, onClose }: Props) {
           </label>
           {error && <div className="grid-error" role="alert">{error}</div>}
         </div>
-        <div className="modal-foot">
+        <div className="win-foot">
           <button type="button" className="btn btn-ghost" onClick={onClose}>取消</button>
           <button type="submit" className="btn btn-primary">分割</button>
         </div>
       </form>
-    </div>
+    </FloatingWindow>
   );
 }

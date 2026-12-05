@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { EFFECT_LABELS, defaultDropShadow, defaultBlur, type NodeEffect } from "../core/effects";
+import FloatingWindow from "./FloatingWindow";
 import "./EffectDialog.css";
 
 interface Props {
@@ -34,9 +35,8 @@ export default function EffectDialog({ kind, initial, count, onApply, onClose }:
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        closeRef.current();
+        // 交给 FloatingWindow 按层级关最上面那层
+        return;
       } else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         submitRef.current();
@@ -65,13 +65,21 @@ export default function EffectDialog({ kind, initial, count, onApply, onClose }:
   submitRef.current = submit;
 
   return (
-    <div className="modal-mask" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal effect-modal" role="dialog" aria-modal aria-labelledby="effect-title">
-        <div className="modal-head">
-          <h3 id="effect-title">效果</h3>
-          <span className="effect-sub">应用到 {count} 个对象</span>
-        </div>
-        <div className="modal-body effect-body">
+    <FloatingWindow
+      title="效果"
+      subtitle={`应用到 ${count} 个对象`}
+      className="effect-modal"
+      width={460}
+      onClose={onClose}
+      footer={
+        <>
+          <span className="effect-preview">{tab === "blur" ? `模糊 ${radius}` : `位移 ${dx}/${dy} · 模糊 ${blur}`}</span>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>取消</button>
+          <button type="button" className="btn btn-primary" onClick={submit}>确定</button>
+        </>
+      }
+    >
+        <div className="effect-body">
           <div className="effect-tabs" role="tablist">
             {EFFECT_LABELS.map(([id, label]) => (
               <button
@@ -140,12 +148,6 @@ export default function EffectDialog({ kind, initial, count, onApply, onClose }:
             </>
           )}
         </div>
-        <div className="modal-foot">
-          <span className="effect-preview">{tab === "blur" ? `模糊 ${radius}` : `位移 ${dx}/${dy} · 模糊 ${blur}`}</span>
-          <button type="button" className="btn btn-ghost" onClick={onClose}>取消</button>
-          <button type="button" className="btn btn-primary" onClick={submit}>确定</button>
-        </div>
-      </div>
-    </div>
+    </FloatingWindow>
   );
 }

@@ -14,6 +14,7 @@ import {
 } from "../core/recolor";
 import type { VexaDoc } from "../core/types";
 import "./RecolorDialog.css";
+import FloatingWindow from "./FloatingWindow";
 
 interface Props {
   doc: VexaDoc;
@@ -52,8 +53,8 @@ export default function RecolorDialog({ doc, ids, onApply, onClose }: Props) {
     restoreRef.current = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        e.preventDefault();
-        closeRef.current();
+        // 交给 FloatingWindow 按层级关最上面那层
+        return;
       }
     };
     window.addEventListener("keydown", onKey);
@@ -161,13 +162,25 @@ export default function RecolorDialog({ doc, ids, onApply, onClose }: Props) {
   };
 
   return (
-    <div className="modal-mask" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal recolor-modal" role="dialog" aria-modal aria-labelledby="recolor-title">
-        <div className="modal-head">
-          <h3 id="recolor-title">重新着色图稿</h3>
-          <span className="recolor-sub">{colors.length} 种颜色 · {uses.reduce((n, u) => n + u.count, 0)} 处使用</span>
-        </div>
-        <div className="modal-body recolor-body">
+    <FloatingWindow
+      title="重新着色图稿"
+      subtitle={`${colors.length} 种颜色 · ${uses.reduce((n, u) => n + u.count, 0)} 处使用`}
+      className="recolor-modal"
+      width={720}
+      minWidth={620}
+      onClose={onClose}
+      footer={
+        <>
+          <span className="recolor-preview-note">
+            预览：{colors.slice(0, 3).map((c) => recolorOne(c, { ...adjust, base: adjust.base ?? selected }, overrides[c])).map((c) => c.toUpperCase()).join(" / ")}
+            {colors.length > 3 ? " …" : ""}
+          </span>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>取消</button>
+          <button type="button" className="btn btn-primary" disabled={!colors.length} onClick={submit}>重新着色</button>
+        </>
+      }
+    >
+        <div className="recolor-body">
           <div className="recolor-left">
             <canvas
               ref={canvasRef}
@@ -268,15 +281,6 @@ export default function RecolorDialog({ doc, ids, onApply, onClose }: Props) {
             </div>
           </div>
         </div>
-        <div className="modal-foot">
-          <span className="recolor-preview-note">
-            预览：{colors.slice(0, 3).map((c) => recolorOne(c, { ...adjust, base: adjust.base ?? selected }, overrides[c])).map((c) => c.toUpperCase()).join(" / ")}
-            {colors.length > 3 ? " …" : ""}
-          </span>
-          <button type="button" className="btn btn-ghost" onClick={onClose}>取消</button>
-          <button type="button" className="btn btn-primary" disabled={!colors.length} onClick={submit}>重新着色</button>
-        </div>
-      </div>
-    </div>
+    </FloatingWindow>
   );
 }

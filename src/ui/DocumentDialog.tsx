@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { docSettingsStats, readDocSettings, validateDocSettings, type DocSettings } from "../core/documentSettings";
 import type { VexaDoc } from "../core/types";
+import FloatingWindow from "./FloatingWindow";
 import "./DocumentDialog.css";
 
 interface Props {
@@ -30,8 +31,8 @@ export default function DocumentDialog({ doc, boardIndex, onApply, onClose }: Pr
     nameRef.current?.select();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
+        // 交给 FloatingWindow 按层级关最上面那层
+        return;
       }
     };
     window.addEventListener("keydown", onKey);
@@ -66,23 +67,23 @@ export default function DocumentDialog({ doc, boardIndex, onApply, onClose }: Pr
   };
 
   return (
-    <div className="modal-mask" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <FloatingWindow
+      title="文档设置"
+      subtitle="改动应用后写入撤销栈"
+      className="doc-modal"
+      width={560}
+      bare
+      onClose={onClose}
+    >
       <form
-        className="modal doc-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="doc-settings-title"
+        className="doc-form"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           submit();
         }}
       >
-        <div className="modal-head">
-          <h3 id="doc-settings-title">文档设置</h3>
-          <span className="doc-head-note">改动应用后写入撤销栈</span>
-        </div>
-        <div className="modal-body">
+        <div className="win-body">
           <div className="field">
             <label className="field-label" htmlFor="doc-name">文档名称</label>
             <input
@@ -187,11 +188,11 @@ export default function DocumentDialog({ doc, boardIndex, onApply, onClose }: Pr
           {error && <div className="doc-error" role="alert">{error}</div>}
           <p className="doc-note">调整画板尺寸只改画板边界，不移动现有对象；超出部分仍保留在画布上。勾选全部画板时只同步尺寸与背景，画板名称仍只改当前画板。</p>
         </div>
-        <div className="modal-foot">
+        <div className="win-foot">
           <button type="button" className="btn btn-ghost" onClick={onClose}>取消</button>
           <button type="submit" className="btn btn-primary">应用更改</button>
         </div>
       </form>
-    </div>
+    </FloatingWindow>
   );
 }

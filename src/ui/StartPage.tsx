@@ -8,6 +8,7 @@ import { useCustomPresets } from "../stores/boardPresets";
 import type { VexaSettings } from "../stores/settings";
 import BrandMark from "./BrandMark";
 import BoardPresetDialog from "./BoardPresetDialog";
+import FloatingWindow from "./FloatingWindow";
 import "./StartPage.css";
 
 const FEATURES = ["钢笔与贝塞尔", "布尔运算", "位图描摹", "SVG · PNG · PDF", "全本地 · 零联网"];
@@ -345,16 +346,13 @@ export default function StartPage(props: Props) {
       )}
 
       {pendingImage && (
-        <div className="modal-mask" onClick={() => setPendingImage(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-head">
-              <h3>{zh.trace.title}</h3>
-              <span className="faint">{pendingImage.split(/[\\/]/).pop()}</span>
-            </div>
-            <div className="modal-body">
-              <p className="muted">{zh.trace.note}</p>
-            </div>
-            <div className="modal-foot">
+        <FloatingWindow
+          title={zh.trace.title}
+          subtitle={pendingImage.split(/[\\/]/).pop()}
+          width={480}
+          onClose={() => setPendingImage(null)}
+          footer={
+            <>
               <button className="btn" onClick={() => setPendingImage(null)}>
                 {zh.btn.cancel}
               </button>
@@ -364,9 +362,11 @@ export default function StartPage(props: Props) {
               <button className="btn btn-primary" onClick={() => pickMode("trace")}>
                 {zh.trace.importAsTrace}
               </button>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        >
+          <p className="muted">{zh.trace.note}</p>
+        </FloatingWindow>
       )}
     </div>
   );

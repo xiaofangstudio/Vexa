@@ -1,5 +1,5 @@
 /** 封套扭曲 · 用变形建立弹窗。 */
-.modal.warp-modal {
+.win.warp-modal {
   width: 520px;
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 40px);
@@ -13,7 +13,7 @@
   color: var(--text-3);
 }
 
-.modal-body.warp-body {
+.win-body.warp-body {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -50,7 +50,7 @@
   gap: 10px;
 }
 
-.modal.warp-modal .warp-num {
+.win.warp-modal .warp-num {
   width: 100%;
   height: 28px;
   padding: 0 6px;

@@ -4,6 +4,7 @@ import { MAX_CUSTOM_PRESETS } from "../core/boardPresets";
 import type { BoardPreset } from "../core/artboards";
 import { pickPresetSave, writeTextFile } from "../engine/io";
 import { addPreset, deletePreset, exportPresetsText, importPresets, useCustomPresets } from "../stores/boardPresets";
+import FloatingWindow from "./FloatingWindow";
 import "./BoardPresetDialog.css";
 
 interface Props {
@@ -35,8 +36,8 @@ export default function BoardPresetDialog(props: Props) {
     const timer = window.setTimeout(() => nameRef.current?.focus(), 60);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        e.preventDefault();
-        closeRef.current();
+        // 交给 FloatingWindow 按层级关最上面那层
+        return;
       }
     };
     document.addEventListener("keydown", onKey);
@@ -105,16 +106,14 @@ export default function BoardPresetDialog(props: Props) {
   };
 
   return (
-    <div className="preset-mask" onMouseDown={(e) => { if (e.target === e.currentTarget) props.onClose(); }}>
-      <div className="preset-modal" role="dialog" aria-modal aria-labelledby="preset-title">
-        <header className="preset-head">
-          <div>
-            <h3 id="preset-title">画板预设库</h3>
-            <span className="preset-sub">自定义尺寸只保存在本机，不上传</span>
-          </div>
-          <button className="preset-x" onClick={props.onClose} aria-label="关闭" title="关闭">×</button>
-        </header>
-
+    <FloatingWindow
+      title="画板预设库"
+      subtitle="自定义尺寸只保存在本机，不上传"
+      className="preset-window"
+      width={560}
+      bare
+      onClose={props.onClose}
+    >
         <div className="preset-body">
           <section className="preset-sec">
             <div className="preset-sec-head">
@@ -212,7 +211,6 @@ export default function BoardPresetDialog(props: Props) {
           <span className="faint">导入只补充新尺寸，重复尺寸自动跳过</span>
           <button className="btn" onClick={props.onClose}>关闭</button>
         </footer>
-      </div>
-    </div>
+    </FloatingWindow>
   );
 }

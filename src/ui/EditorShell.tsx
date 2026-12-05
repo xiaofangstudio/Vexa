@@ -105,6 +105,7 @@ import SymbolsPanel from "./SymbolsPanel";
 import PatternsPanel from "./PatternsPanel";
 import BrushesPanel from "./BrushesPanel";
 import AppearancePanel from "./AppearancePanel";
+import FloatingWindow from "./FloatingWindow";
 import { expandSymbolInstance, symbolById, symbolUsage } from "../core/symbols";
 import { expandAppearance } from "../core/expandAppearance";
 import { nextScreenMode, screenModeLabel, type ScreenMode } from "../core/screenMode";
@@ -5814,13 +5815,20 @@ function ExportModal({
   const [scale, setScale] = useState(defaultScale);
   const [pdfAll, setPdfAll] = useState(true);
   return (
-    <div className="modal-mask" onClick={onClose}>
-      <div className="modal export-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head">
-          <h3>{zh.export.title}</h3>
-          <span className="faint num">{board.w} × {board.h}</span>
-        </div>
-        <div className="modal-body">
+    <FloatingWindow
+      title={zh.export.title}
+      subtitle={`${board.w} × ${board.h}`}
+      className="export-modal"
+      width={620}
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn" onClick={onClose}>{zh.btn.cancel}</button>
+          <button className="btn btn-primary" onClick={() => onRun(fmt, scale, pdfAll)}>{zh.export.save}</button>
+        </>
+      }
+    >
+        <div>
           <div className="export-cards">
             <button className={"export-card" + (fmt === "svg" ? " is-on" : "")} onClick={() => setFmt("svg")}>
               <span className="export-title">{zh.export.svg}</span>
@@ -5861,12 +5869,7 @@ function ExportModal({
             </div>
           )}
         </div>
-        <div className="modal-foot">
-          <button className="btn" onClick={onClose}>{zh.btn.cancel}</button>
-          <button className="btn btn-primary" onClick={() => onRun(fmt, scale, pdfAll)}>{zh.export.save}</button>
-        </div>
-      </div>
-    </div>
+    </FloatingWindow>
   );
 }
 
@@ -5890,13 +5893,32 @@ function TraceModal({ initialPath, onClose, onRun }: { initialPath: string; onCl
   };
 
   return (
-    <div className="modal-mask" onClick={onClose}>
-      <div className="modal trace-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head">
-          <h3>{zh.trace.title}</h3>
-          <span className="faint">{path ? path.split(/[\\/]/).pop() : "未选择图片"}</span>
-        </div>
-        <div className="modal-body">
+    <FloatingWindow
+      title={zh.trace.title}
+      subtitle={path ? path.split(/[\\/]/).pop() : "未选择图片"}
+      className="trace-modal"
+      width={560}
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn" onClick={onClose}>{zh.btn.cancel}</button>
+          <button
+            className="btn btn-primary"
+            disabled={!path || busy}
+            onClick={() => {
+              if (!path) return;
+              setBusy(true);
+              void onRun(path, { preset, ...opts }).then((ok) => {
+                if (!ok) setBusy(false);
+              });
+            }}
+          >
+            {busy ? zh.trace.running : zh.trace.run}
+          </button>
+        </>
+      }
+    >
+        <div>
           <p className="muted">{zh.trace.note}</p>
 
           <div className="trace-source">
@@ -5922,24 +5944,7 @@ function TraceModal({ initialPath, onClose, onRun }: { initialPath: string; onCl
             <Slider label={zh.trace.speckle} value={opts.speckle} min={0} max={30} onChange={(v) => setOpts({ ...opts, speckle: v })} />
           </div>
         </div>
-        <div className="modal-foot">
-          <button className="btn" onClick={onClose}>{zh.btn.cancel}</button>
-          <button
-            className="btn btn-primary"
-            disabled={!path || busy}
-            onClick={() => {
-              if (!path) return;
-              setBusy(true);
-              void onRun(path, { preset, ...opts }).then((ok) => {
-                if (!ok) setBusy(false);
-              });
-            }}
-          >
-            {busy ? zh.trace.running : zh.trace.run}
-          </button>
-        </div>
-      </div>
-    </div>
+    </FloatingWindow>
   );
 }
 
