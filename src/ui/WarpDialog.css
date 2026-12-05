@@ -81,3 +81,48 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* 效果 > 扭曲和变换：五个样式 + 自由扭曲四角偏移网格 */
+.warp-styles.dis-five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.dis-corners {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.dis-corner {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+
+.dis-corner-label {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+
+.dis-corner input {
+  width: 100%;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-num, ui-monospace, monospace);
+  font-size: 12px;
+  text-align: right;
+}
+
+@media (max-width: 560px) {
+  .warp-styles.dis-five {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .dis-corners {
+    grid-template-columns: 1fr;
+  }
+}

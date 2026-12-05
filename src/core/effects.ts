@@ -3,8 +3,10 @@
  * 数据挂到节点上，画布、SVG 都按同一份参数渲染；原路径与填充描边不被改写。
  */
 import type { Node, PathNode, VexaDoc } from "./types";
-import { WARP_LABELS, warpNodeGeometry, type WarpOptions, type WarpStyle } from "./warp";
+import { nodeBox } from "./geom";
+import { WARP_LABELS, normalizeWarp, warpNodeGeometry, type WarpOptions, type WarpStyle } from "./warp";
 import { defaultWarp } from "./warp";
+import { defaultDistort, describeDistort, distortNodeGeometry, normalizeDistort, type DistortOptions, type DistortStyle } from "./distort";
 
 export interface DropShadowEffect {
   kind: "dropShadow";
@@ -38,12 +40,18 @@ export interface WarpEffect {
   distV: number;
 }
 
-export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect;
+/** 效果 > 扭曲和变换：收缩和膨胀 / 粗糙化 / 锯齿 / 扭转 / 自由扭曲。 */
+export interface DistortEffect extends DistortOptions {
+  kind: "distort";
+}
+
+export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect;
 
 export const EFFECT_LABELS: [NodeEffect["kind"], string][] = [
   ["dropShadow", "投影"],
   ["blur", "高斯模糊"],
   ["warp", "变形"],
+  ["distort", "扭曲和变换"],
 ];
 
 /** 一个节点最多挂两条效果，与外观栈上限一致。 */
@@ -60,7 +68,23 @@ export function defaultBlur(): BlurEffect {
 export function defaultEffect(kind: NodeEffect["kind"]): NodeEffect {
   if (kind === "blur") return defaultBlur();
   if (kind === "warp") return defaultWarpEffect();
+  if (kind === "distort") return defaultDistortEffect("pucker");
   return defaultDropShadow();
+}
+
+/** 效果 > 扭曲和变换的默认值：每个样式给一组能看出差别的起点。 */
+export function defaultDistortEffect(style: DistortStyle = "pucker"): DistortEffect {
+  const o = normalizeDistort({ ...defaultDistort(style), style });
+  return { kind: "distort", ...o };
+}
+
+export function isDistortEffect(fx: NodeEffect): fx is DistortEffect {
+  return fx.kind === "distort";
+}
+
+/** 取节点上的扭曲和变换效果（最多一条）。 */
+export function distortEffectOf(node: { effects?: NodeEffect[] }): DistortEffect | null {
+  return (node.effects ?? []).find(isDistortEffect) ?? null;
 }
 
 /** 效果 > 变形的默认值：弧形 50%，与 Illustrator 弹窗一致。 */
@@ -78,12 +102,18 @@ export function warpEffectOf(node: { effects?: NodeEffect[] }): WarpEffect | nul
   return (node.effects ?? []).find(isWarpEffect) ?? null;
 }
 
-/** 画布 / 导出共用的几何：有变形效果就返回折好的副本，否则原节点。 */
+/** 画布 / 导出共用的几何：按效果栈顺序先折变形、再折扭曲，返回副本，原节点不动。 */
 export function warpedGeometry<T extends Node>(node: T): T {
   if (node.kind !== "path") return node;
-  const fx = warpEffectOf(node);
-  if (!fx) return node;
-  return warpNodeGeometry(node as unknown as PathNode, fx as unknown as WarpOptions) as unknown as T;
+  const stack = node.effects ?? [];
+  if (!stack.some((fx) => fx.kind === "warp" || fx.kind === "distort")) return node;
+  const base = nodeBox(node as unknown as PathNode);
+  let out = node as unknown as PathNode;
+  const warp = warpEffectOf(node);
+  if (warp) out = warpNodeGeometry(out, warp as unknown as WarpOptions);
+  const distort = distortEffectOf(node);
+  if (distort) out = distortNodeGeometry(out, distort, base);
+  return out as unknown as T;
 }
 
 export function effectsOf(node: { effects?: NodeEffect[] }): NodeEffect[] {
@@ -120,6 +150,7 @@ export function effectCss(list: NodeEffect[], scale = 1): string {
   const parts: string[] = [];
   for (const fx of list) {
     if (fx.kind === "warp") continue; // 变形改几何，不走滤镜
+    if (fx.kind === "distort") continue; // 扭曲和变换也改几何
     if (fx.kind === "blur") {
       const r = clampNum(fx.radius, 0, 400, 4);
       if (r > 0) parts.push(`blur(${round(r * s)}px)`);
@@ -140,6 +171,7 @@ export function svgFilterMarkup(id: string, list: NodeEffect[]): string {
   let body = "";
   for (const fx of list) {
     if (fx.kind === "warp") continue; // 几何变形，不是滤镜
+    if (fx.kind === "distort") continue; // 几何变形，不是滤镜
     if (fx.kind === "blur") {
       const r = clampNum(fx.radius, 0, 400, 4);
       if (r <= 0) continue;
@@ -166,6 +198,7 @@ export function describeEffect(fx: NodeEffect): string {
     const name = WARP_LABELS.find(([s]) => s === fx.style)?.[1] ?? fx.style;
     return `变形 ${name} 弯曲 ${round(fx.bend)}${fx.distH ? ` 水平 ${round(fx.distH)}` : ""}${fx.distV ? ` 垂直 ${round(fx.distV)}` : ""}`;
   }
+  if (fx.kind === "distort") return describeDistort(fx);
   if (fx.kind === "blur") return `高斯模糊 半径 ${round(fx.radius)}`;
   return `投影 ${round(fx.dx)}/${round(fx.dy)} 模糊 ${round(fx.blur)} ${normHex(fx.color).toUpperCase()} ${Math.round(clampNum(fx.opacity, 0, 1, 0.45) * 100)}%`;
 }
@@ -237,4 +270,52 @@ export function collectEffects(doc: VexaDoc, ids: string[]): { nodes: number; fi
     }
   }
   return { nodes, first };
+}
+
+function normEffect(fx: NodeEffect): NodeEffect | null {
+  if (!fx || typeof fx !== "object") return null;
+  if (fx.kind === "blur") {
+    return { kind: "blur", radius: clampNum(fx.radius, 0, 400, 4) };
+  }
+  if (fx.kind === "dropShadow") {
+    return {
+      kind: "dropShadow",
+      dx: clampNum(fx.dx, -2000, 2000, 0),
+      dy: clampNum(fx.dy, -2000, 2000, 0),
+      blur: clampNum(fx.blur, 0, 400, 4),
+      color: normHex(fx.color),
+      opacity: clampNum(fx.opacity, 0, 1, 0.45),
+    };
+  }
+  if (fx.kind === "warp") {
+    const o = normalizeWarp(fx as unknown as WarpOptions);
+    return { kind: "warp", style: o.style, bend: o.bend, distH: o.distH, distV: o.distV };
+  }
+  if (fx.kind === "distort") {
+    const o = normalizeDistort(fx as unknown as DistortOptions);
+    return { kind: "distort", ...o };
+  }
+  return null;
+}
+
+/** .vex 载入时清洗效果栈：丢掉未知类型与坏字段，同类只留最后一条，最多 MAX_EFFECTS 条。 */
+export function normalizeEffects(doc: VexaDoc): void {
+  for (const node of Object.values(doc.nodes)) {
+    if (!node.effects) continue;
+    if (!Array.isArray(node.effects)) {
+      delete node.effects;
+      continue;
+    }
+    const dedup: NodeEffect[] = [];
+    for (const raw of node.effects) {
+      const fx = normEffect(raw);
+      if (!fx) continue;
+      const at = dedup.findIndex((old) => old.kind === fx.kind);
+      if (at >= 0) dedup.splice(at, 1);
+      dedup.push(fx);
+    }
+    const next = dedup.slice(-MAX_EFFECTS);
+    if (next.length) node.effects = next;
+    else delete node.effects;
+  }
 }

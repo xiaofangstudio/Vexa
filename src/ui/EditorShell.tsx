@@ -18,7 +18,8 @@ import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, si
 import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
-import { applyEffects, clearEffects, collectEffects, describeEffect, warpEffectOf, warpedGeometry, type NodeEffect } from "../core/effects";
+import { applyEffects, clearEffects, collectEffects, describeEffect, distortEffectOf, warpEffectOf, warpedGeometry, type DistortEffect, type NodeEffect } from "../core/effects";
+import { DISTORT_LABELS, describeDistort, type DistortStyle } from "../core/distort";
 import { warpSelection, type WarpOptions } from "../core/warp";
 import { BLEND_SPACING_LABELS, DEFAULT_BLEND_DISTANCE, DEFAULT_BLEND_STEPS, blendInfoOf, blendSpineInfo, clearBlendSpine, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, resolveBlendSteps, reverseBlendStack, setBlendSpine, type BlendOutcome, type BlendSpacing } from "../core/blend";
 import { BOARD_PRESETS, applyBoardPreset, duplicateArtboard, fitBoardToContent, moveArtboard, type DuplicateBoardResult } from "../core/artboards";
@@ -101,6 +102,7 @@ import RecolorDialog from "./RecolorDialog";
 import EffectDialog from "./EffectDialog";
 import WarpDialog from "./WarpDialog";
 import WarpEffectDialog from "./WarpEffectDialog";
+import DistortDialog from "./DistortDialog";
 import TransformEachDialog from "./TransformEachDialog";
 import ScaleDialog from "./ScaleDialog";
 import { MoveDialog, ReflectDialog, RotateDialog } from "./TransformDialog";
@@ -436,6 +438,8 @@ export default function EditorShell(props: Props) {
   const [warpOpen, setWarpOpen] = useState(false);
   /** 效果 > 变形（非破坏）弹窗 */
   const [warpEffectOpen, setWarpEffectOpen] = useState(false);
+  /** 效果 > 扭曲和变换弹窗；值是要打开的样式 */
+  const [distortStyle, setDistortStyle] = useState<DistortStyle | null>(null);
   /** 对象 > 混合弹窗：make 建立、edit 改步数 */
   const [blendOpen, setBlendOpen] = useState<"make" | "edit" | null>(null);
   const [swatchesOpen, setSwatchesOpen] = useState(false);
@@ -1380,6 +1384,13 @@ export default function EditorShell(props: Props) {
     if (safeSelected.length !== 1) return null;
     const n = doc.nodes[safeSelected[0]];
     return n ? warpEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+
+  /** 单对象已有扭曲效果时回填弹窗 */
+  const distortInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? distortEffectOf(n) : null;
   }, [doc, safeSelected, store.version]);
 
   const applyEffectSel = useCallback((fx: NodeEffect) => {
@@ -2368,6 +2379,19 @@ export default function EditorShell(props: Props) {
         { label: "投影…", run: () => setEffectOpen("dropShadow"), disabled: !safeSelected.length },
         { label: "高斯模糊…", run: () => setEffectOpen("blur"), disabled: !safeSelected.length },
         { label: "变形…", run: () => setWarpEffectOpen(true), disabled: !safeSelected.length },
+        {
+          label: "扭曲和变换",
+          disabled: !safeSelected.length,
+          children: [
+            ...DISTORT_LABELS.map(([id, label]) => ({
+              label: `${label}…`,
+              run: () => setDistortStyle(id),
+            })),
+            ...(distortInitial
+              ? [{ label: "", sep: true }, { label: `当前：${describeDistort(distortInitial)}`, run: () => {}, disabled: true }]
+              : []),
+          ],
+        },
         { label: "", sep: true },
         {
           label: lastEffect ? `应用上次效果：${describeEffect(lastEffect)}` : "应用上次效果",
@@ -3023,6 +3047,15 @@ export default function EditorShell(props: Props) {
           initial={warpInitial}
           onApply={(fx) => applyEffectSel(fx)}
           onClose={() => setWarpEffectOpen(false)}
+        />
+      )}
+      {distortStyle && (
+        <DistortDialog
+          count={Math.max(1, effectsInSel.nodes || safeSelected.length)}
+          style={distortStyle}
+          initial={distortInitial && distortInitial.style === distortStyle ? distortInitial : null}
+          onApply={(fx: DistortEffect) => applyEffectSel(fx)}
+          onClose={() => setDistortStyle(null)}
         />
       )}
       {blendOpen && (
