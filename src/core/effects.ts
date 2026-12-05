@@ -7,6 +7,7 @@ import { nodeBox } from "./geom";
 import { WARP_LABELS, normalizeWarp, warpNodeGeometry, type WarpOptions, type WarpStyle } from "./warp";
 import { defaultWarp } from "./warp";
 import { defaultDistort, describeDistort, distortNodeGeometry, normalizeDistort, type DistortOptions, type DistortStyle } from "./distort";
+import { convertShapeSubpaths, defaultConvertShape, describeConvertShape, normalizeConvertShape, type ConvertShapeKind, type ConvertShapeOptions } from "./convertShape";
 
 export interface DropShadowEffect {
   kind: "dropShadow";
@@ -45,13 +46,20 @@ export interface DistortEffect extends DistortOptions {
   kind: "distort";
 }
 
-export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect;
+/** 效果 > 转换为形状：矩形 / 圆角矩形 / 椭圆，非破坏替换几何。 */
+export interface ConvertShapeEffect {
+  kind: "shape";
+  shape: ConvertShapeOptions;
+}
+
+export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect;
 
 export const EFFECT_LABELS: [NodeEffect["kind"], string][] = [
   ["dropShadow", "投影"],
   ["blur", "高斯模糊"],
   ["warp", "变形"],
   ["distort", "扭曲和变换"],
+  ["shape", "转换为形状"],
 ];
 
 /** 一个节点最多挂两条效果，与外观栈上限一致。 */
@@ -69,7 +77,20 @@ export function defaultEffect(kind: NodeEffect["kind"]): NodeEffect {
   if (kind === "blur") return defaultBlur();
   if (kind === "warp") return defaultWarpEffect();
   if (kind === "distort") return defaultDistortEffect("pucker");
+  if (kind === "shape") return defaultConvertShapeEffect("rect");
   return defaultDropShadow();
+}
+
+export function defaultConvertShapeEffect(kind: ConvertShapeKind = "rect"): ConvertShapeEffect {
+  return { kind: "shape", shape: defaultConvertShape(kind) };
+}
+
+export function isConvertShapeEffect(fx: NodeEffect): fx is ConvertShapeEffect {
+  return fx.kind === "shape";
+}
+
+export function convertShapeEffectOf(node: { effects?: NodeEffect[] }): ConvertShapeEffect | null {
+  return (node.effects ?? []).find(isConvertShapeEffect) ?? null;
 }
 
 /** 效果 > 扭曲和变换的默认值：每个样式给一组能看出差别的起点。 */
@@ -106,11 +127,19 @@ export function warpEffectOf(node: { effects?: NodeEffect[] }): WarpEffect | nul
 export function warpedGeometry<T extends Node>(node: T): T {
   if (node.kind !== "path") return node;
   const stack = node.effects ?? [];
-  if (!stack.some((fx) => fx.kind === "warp" || fx.kind === "distort")) return node;
+  if (!stack.some((fx) => fx.kind === "warp" || fx.kind === "distort" || fx.kind === "shape")) return node;
   const base = nodeBox(node as unknown as PathNode);
   let out = node as unknown as PathNode;
   const warp = warpEffectOf(node);
   if (warp) out = warpNodeGeometry(out, warp as unknown as WarpOptions);
+  const shape = convertShapeEffectOf(node);
+  if (shape) {
+    const box = nodeBox(out);
+    if (box) {
+      const subpaths = convertShapeSubpaths(box, shape.shape);
+      if (subpaths.length) out = { ...out, subpaths };
+    }
+  }
   const distort = distortEffectOf(node);
   if (distort) out = distortNodeGeometry(out, distort, base);
   return out as unknown as T;
@@ -151,6 +180,7 @@ export function effectCss(list: NodeEffect[], scale = 1): string {
   for (const fx of list) {
     if (fx.kind === "warp") continue; // 变形改几何，不走滤镜
     if (fx.kind === "distort") continue; // 扭曲和变换也改几何
+    if (fx.kind === "shape") continue; // 转换为形状也改几何
     if (fx.kind === "blur") {
       const r = clampNum(fx.radius, 0, 400, 4);
       if (r > 0) parts.push(`blur(${round(r * s)}px)`);
@@ -172,6 +202,7 @@ export function svgFilterMarkup(id: string, list: NodeEffect[]): string {
   for (const fx of list) {
     if (fx.kind === "warp") continue; // 几何变形，不是滤镜
     if (fx.kind === "distort") continue; // 几何变形，不是滤镜
+    if (fx.kind === "shape") continue; // 转换为形状也是几何
     if (fx.kind === "blur") {
       const r = clampNum(fx.radius, 0, 400, 4);
       if (r <= 0) continue;
@@ -199,6 +230,7 @@ export function describeEffect(fx: NodeEffect): string {
     return `变形 ${name} 弯曲 ${round(fx.bend)}${fx.distH ? ` 水平 ${round(fx.distH)}` : ""}${fx.distV ? ` 垂直 ${round(fx.distV)}` : ""}`;
   }
   if (fx.kind === "distort") return describeDistort(fx);
+  if (fx.kind === "shape") return describeConvertShape(fx.shape);
   if (fx.kind === "blur") return `高斯模糊 半径 ${round(fx.radius)}`;
   return `投影 ${round(fx.dx)}/${round(fx.dy)} 模糊 ${round(fx.blur)} ${normHex(fx.color).toUpperCase()} ${Math.round(clampNum(fx.opacity, 0, 1, 0.45) * 100)}%`;
 }
@@ -294,6 +326,9 @@ function normEffect(fx: NodeEffect): NodeEffect | null {
   if (fx.kind === "distort") {
     const o = normalizeDistort(fx as unknown as DistortOptions);
     return { kind: "distort", ...o };
+  }
+  if (fx.kind === "shape") {
+    return { kind: "shape", shape: normalizeConvertShape(fx.shape as ConvertShapeOptions) };
   }
   return null;
 }

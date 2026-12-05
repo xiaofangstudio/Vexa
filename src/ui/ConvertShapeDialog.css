@@ -1,0 +1,33 @@
+/** 转换为形状：三枚形状胶囊 + 相对/绝对 + 宽高 + 圆角。 */
+.win.warp-modal.shape-modal {
+  width: 420px;
+}
+
+.shape-modal .warp-styles.cs-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.cs-size {
+  display: grid;
+  grid-template-columns: repeat(2, 96px);
+  gap: 6px;
+}
+
+.cs-nums {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cs-nums .warp-num {
+  width: 96px;
+}
+
+.cs-nums .warp-num:disabled {
+  opacity: 0.45;
+}
+
+.cs-unit {
+  font-size: 11px;
+  color: var(--text-3);
+}
