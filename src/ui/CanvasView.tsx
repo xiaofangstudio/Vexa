@@ -1,5 +1,5 @@
 /** 画布：指针交互 + 直接重绘。视口状态由外层持有，这里只算坐标与手势。 */
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent as RPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent as RPointerEvent } from "react";
 import { anchorAt, type AnchorRef, type Artboard, type Paint, type PathNode, type Pt, type Stroke, type VexaDoc } from "../core/types";
 import { anchorsInBox } from "../core/anchorOps";
 import { addNode, circlePath, dragHandle, ellipsePath, findAnchor, findSegment, insertAnchorOnSegment, newId, nudgeAnchors, rectPath, removeNode } from "../core/docOps";
@@ -12,7 +12,15 @@ import { snapBox, snapPointTo, type SnapSettings } from "../core/snap";
 import { erasePathNode } from "../core/eraser";
 import { nearestOnNode, normalizeWidthPoints, removeWidthPoint, setWidthPoint, widthHandles } from "../core/width";
 import { nodeInArtboards, pointInArtboards } from "../core/artboards";
-import { pickTop, boxSelect, groupBox } from "../engine/pick";
+import { pickTop, pickInList, boxSelect, boxSelectIn, groupBox } from "../engine/pick";
+import {
+  ancestorChain,
+  canIsolate,
+  crumbTarget,
+  isolationCrumbs,
+  selectableRoots,
+  subtreeIds,
+} from "../core/isolation";
 import { hitHandle, resizeAnchor, type HandleId } from "../engine/handles";
 import { renderScene, type PenState, type RenderState, type ToolId } from "../engine/render";
 import { screenToDoc, zoomAt, type View } from "../engine/view";
@@ -94,6 +102,12 @@ interface Props {
   onAnchorSelection?: (refs: AnchorRef[]) => void;
   /** 外部动作（连接锚点）后清空锚点选择 */
   anchorReset?: number;
+  /** 隔离模式：只正常显示这个组，其余对象变淡；null 表示未隔离 */
+  isolationRoot?: string | null;
+  /** 进/退隔离模式（传 null 退出，传组 id 进入该组） */
+  onIsolation?: (id: string | null) => void;
+  /** 双击组进入隔离；不传则沿用旧行为 */
+  dblClickIsolate?: boolean;
 }
 
 type Drag =
@@ -162,6 +176,15 @@ export default function CanvasView(props: Props) {
   propsRef.current = props;
   viewRef.current = view;
 
+  /** 隔离模式下可拾取的一层对象；未隔离时为 null。 */
+  const isoScope = (d: VexaDoc): string[] | null => selectableRoots(d, propsRef.current.isolationRoot ?? null);
+  const pickScope = (d: VexaDoc, p: Pt, tol: number, deep: boolean): string | null => {
+    const scope = isoScope(d);
+    return scope ? pickInList(d, scope, p, tol, deep) : pickTop(d, p, tol, deep);
+  };
+  const crumbs = useMemo(() => (props.isolationRoot ? isolationCrumbs(doc, props.isolationRoot, doc.artboards.find((b) => b.id === props.activeBoardId)?.name) : []), [doc, props.isolationRoot, props.activeBoardId]);
+  const isoActive = !!props.isolationRoot && !!doc.nodes[props.isolationRoot];
+
   useEffect(() => {
     if (tool !== "circle") circlePendingRef.current = null;
   }, [tool]);
@@ -212,6 +235,13 @@ export default function CanvasView(props: Props) {
       widthHover: widthHoverRef.current,
       gradientHover: gradientHoverRef.current,
       anchorSel: anchorSelRef.current,
+      isolation: p.isolationRoot && p.doc.nodes[p.isolationRoot]
+        ? {
+            rootId: p.isolationRoot,
+            ids: subtreeIds(p.doc, p.isolationRoot),
+            ancestors: ancestorChain(p.doc, p.isolationRoot).slice(0, -1),
+          }
+        : null,
     };
     renderScene(cv, p.doc, viewRef.current, state, s.dpr, { w: s.w, h: s.h });
   }, []);
@@ -848,7 +878,7 @@ export default function CanvasView(props: Props) {
     }
 
     if (prev.tool === "eyedropper") {
-      const hitId = pointInArtboards(prev.doc, p) ? pickTop(prev.doc, p, 4, true) : null;
+      const hitId = pointInArtboards(prev.doc, p) ? pickScope(prev.doc, p, 4, true) : null;
       if (!hitId) {
         if (!prev.selected.length) prev.onSelect([]);
         return;
@@ -922,7 +952,7 @@ export default function CanvasView(props: Props) {
       };
       let ids = prev.selected.flatMap(collect);
       if (!ids.length) {
-        const hit = pointInArtboards(prev.doc, p) ? pickTop(prev.doc, p, 4, true) : null;
+        const hit = pointInArtboards(prev.doc, p) ? pickScope(prev.doc, p, 4, true) : null;
         if (hit) ids = collect(hit);
       }
       if (!ids.length) return;
@@ -1051,7 +1081,7 @@ export default function CanvasView(props: Props) {
     }
 
     // 选择 / 直接选择：先命中
-    const hitId = pointInArtboards(prev.doc, p) ? pickTop(prev.doc, p, 4, prev.tool === "direct") : null;
+    const hitId = pointInArtboards(prev.doc, p) ? pickScope(prev.doc, p, 4, prev.tool === "direct") : null;
     if (hitId) {
       let ids = prev.selected;
       if (e.shiftKey) {
@@ -1130,7 +1160,7 @@ export default function CanvasView(props: Props) {
         draw();
         return;
       }
-      const hit = pointInArtboards(current.doc, p) ? pickTop(current.doc, p, 4, current.tool === "direct") : null;
+      const hit = pointInArtboards(current.doc, p) ? pickScope(current.doc, p, 4, current.tool === "direct") : null;
       if (hit !== hoverRef.current) {
         hoverRef.current = hit;
         draw();
@@ -1711,7 +1741,8 @@ export default function CanvasView(props: Props) {
       }
       if (box && box.w > 2 && box.h > 2) {
         const doc = propsRef.current.doc;
-        propsRef.current.onSelect(boxSelect(doc, box).filter((id) => nodeInArtboards(doc, id)));
+        const scope = selectableRoots(doc, propsRef.current.isolationRoot ?? null);
+      propsRef.current.onSelect((scope ? boxSelectIn(doc, box, scope) : boxSelect(doc, box)).filter((id) => nodeInArtboards(doc, id)));
       }
       else propsRef.current.onSelect([]);
       draw();
@@ -1898,6 +1929,19 @@ export default function CanvasView(props: Props) {
 
   const onDouble = (e: MouseEvent<HTMLDivElement>) => {
     const prev = propsRef.current;
+    if (prev.dblClickIsolate && prev.tool === "select" && prev.onIsolation) {
+      // 双击组进入隔离：命中的若是组内子对象，就往上找最近的组
+      const p = docPt(e);
+      const hit = pointInArtboards(prev.doc, p) ? pickScope(prev.doc, p, 4, true) : null;
+      if (hit) {
+        const chain = ancestorChain(prev.doc, hit);
+        const target = [...chain].reverse().find((cid) => canIsolate(prev.doc.nodes[cid]));
+        if (target && target !== prev.isolationRoot) {
+          prev.onIsolation(target);
+          return;
+        }
+      }
+    }
     if (prev.tool === "width") {
       const p = docPt(e);
       const zoom = prev.view.zoom;
@@ -1937,7 +1981,7 @@ export default function CanvasView(props: Props) {
       penCommit();
     }
     const p = docPt(e);
-    const hit = pointInArtboards(prev.doc, p) ? pickTop(prev.doc, p, 3 / prev.view.zoom) : null;
+    const hit = pointInArtboards(prev.doc, p) ? pickScope(prev.doc, p, 3 / prev.view.zoom, false) : null;
     if (hit) {
       if (!prev.selected.includes(hit)) prev.onSelect([hit]);
     } else if (prev.selected.length) {
@@ -1982,6 +2026,42 @@ export default function CanvasView(props: Props) {
       }}
     >
       <canvas ref={canvasRef} className="cv-canvas" />
+      {isoActive && props.onIsolation && (
+        <div className="cv-iso" role="status" aria-label="隔离模式">
+          <span className="cv-iso-tag">隔离模式</span>
+          <span className="cv-iso-path">
+            {crumbs.map((c, i) => (
+              <span key={c.id ?? "board"} className="cv-iso-step">
+                {i > 0 && <span className="cv-iso-sep">›</span>}
+                <button
+                  type="button"
+                  className={"cv-iso-crumb" + (i === crumbs.length - 1 ? " is-current" : "")}
+                  title={i === crumbs.length - 1 ? "当前隔离层" : "退回到这一层"}
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    const next = crumbTarget(doc, props.isolationRoot!, c.id);
+                    props.onIsolation!(next);
+                  }}
+                >
+                  {c.name}
+                </button>
+              </span>
+            ))}
+          </span>
+          <span className="cv-iso-count">{Math.max(0, subtreeIds(doc, props.isolationRoot!).length - 1)} 个对象</span>
+          <button
+            type="button"
+            className="cv-iso-exit"
+            title="退出隔离模式（Esc）"
+            onClick={(ev) => {
+              ev.stopPropagation();
+              props.onIsolation!(null);
+            }}
+          >
+            退出
+          </button>
+        </div>
+      )}
       {props.guidesVisible !== false && props.doc.guides && props.doc.guides.length > 0 && (
         <Guides guides={props.doc.guides} view={props.view} activeId={guideDragId} />
       )}

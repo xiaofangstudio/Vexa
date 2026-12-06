@@ -93,3 +93,98 @@
   stroke: #0f7fd6;
   stroke-dasharray: 4 3;
 }
+
+/* 隔离模式横条：贴在视口左上，不挡画布中间 */
+.cv-iso {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 6px 0 10px;
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--line, #e3e3ea);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+  font-size: 12px;
+  color: var(--text-2, #444);
+  max-width: calc(100% - 24px);
+}
+
+.cv-iso-tag {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--accent-soft, #e8f2fd);
+  color: var(--accent, #0f76d6);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cv-iso-path {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.cv-iso-step {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.cv-iso-sep {
+  margin: 0 2px;
+  color: var(--text-3, #9a9aa6);
+}
+
+.cv-iso-crumb {
+  border: 0;
+  background: none;
+  padding: 1px 3px;
+  border-radius: 4px;
+  font: inherit;
+  color: var(--text-2, #444);
+  cursor: pointer;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cv-iso-crumb:hover {
+  background: var(--hover, #f1f2f6);
+}
+
+.cv-iso-crumb.is-current {
+  color: var(--text-1, #111);
+  font-weight: 600;
+  cursor: default;
+}
+
+.cv-iso-count {
+  flex: none;
+  color: var(--text-3, #9a9aa6);
+  font-size: 11px;
+}
+
+.cv-iso-exit {
+  flex: none;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 5px;
+  border: 1px solid var(--line, #e3e3ea);
+  background: var(--surface, #fff);
+  color: var(--text-2, #444);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.cv-iso-exit:hover {
+  background: var(--hover, #f1f2f6);
+}

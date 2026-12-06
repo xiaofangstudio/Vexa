@@ -34,6 +34,23 @@ export function pickTop(doc: VexaDoc, p: Pt, tol = 4, deep = false): string | nu
   return pickIn(doc, doc.root, p, tol, deep);
 }
 
+/** 隔离模式：只在给定的一层对象里拾取（把隔离根的子对象当成顶层）。 */
+export function pickInList(doc: VexaDoc, ids: string[], p: Pt, tol = 4, deep = false): string | null {
+  return pickIn(doc, ids, p, tol, deep);
+}
+
+/** 隔离模式下框选：结果按同一层对象过滤。 */
+export function boxSelectIn(doc: VexaDoc, box: Box, ids: string[]): string[] {
+  const out: string[] = [];
+  for (const id of ids) {
+    const n: Node | undefined = doc.nodes[id];
+    if (!n || !n.visible || n.locked) continue;
+    const b = n.kind === "group" ? groupBox(doc, n) : nodeBox(warpedGeometry(n));
+    if (b && intersects(box, b)) out.push(id);
+  }
+  return out;
+}
+
 function intersects(a: Box, b: Box): boolean {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }

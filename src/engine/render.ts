@@ -90,6 +90,8 @@ export interface RenderState {
   pixelGrid?: boolean;
   /** 预览边界：选框按含描边/投影的边界绘制（默认关） */
   previewBounds?: boolean;
+  /** 隔离模式：只正常画这棵子树，其余对象变淡（默认关） */
+  isolation?: { rootId: string; ids: string[]; ancestors: string[] } | null;
 }
 
 const imageCache = new Map<string, HTMLImageElement>();
@@ -1232,6 +1234,35 @@ function drawOverlay(
   }
 }
 
+/** 隔离模式下画一棵根子树：根内正常，根外压到 0.22 透明度；祖先组只为走进根而递归。 */
+function drawIsolated(
+  ctx: CanvasRenderingContext2D,
+  doc: VexaDoc,
+  id: string,
+  iso: Set<string>,
+  anc: Set<string>,
+  onImage: () => void,
+  cullView?: View,
+  cullSize?: { w: number; h: number },
+  hideOutside?: boolean,
+): void {
+  const n = doc.nodes[id];
+  if (!n) return;
+  if (iso.has(id)) {
+    drawNode(ctx, doc, n, onImage, cullView, cullSize, hideOutside);
+    return;
+  }
+  // 带剪切/混合的祖先组整组照常画，避免隔离后丢掉裁切与混合观感
+  if (anc.has(id) && n.kind === "group" && !n.clip && !n.blend) {
+    for (const c of n.children) drawIsolated(ctx, doc, c, iso, anc, onImage, cullView, cullSize, hideOutside);
+    return;
+  }
+  const prev = ctx.globalAlpha;
+  ctx.globalAlpha = prev * 0.22;
+  drawNode(ctx, doc, n, onImage, cullView, cullSize, hideOutside);
+  ctx.globalAlpha = prev;
+}
+
 export function renderScene(
   cv: HTMLCanvasElement,
   doc: VexaDoc,
@@ -1260,6 +1291,10 @@ export function renderScene(
   };
   const cullView = state.cull === false ? undefined : view;
   const cullSize = state.cull === false ? undefined : size;
+
+  // 隔离模式：根内正常，根外压淡
+  const isoSet = state.isolation ? new Set(state.isolation.ids) : null;
+  const isoAnc = state.isolation ? new Set(state.isolation.ancestors) : null;
 
   // 像素预览：先把全部对象按 1 文档像素画进离屏层，再最近邻放大贴回来。
   // 这样放大后看到的是真正的像素方块，缩小时也按成品分辨率抗锯齿。
@@ -1301,7 +1336,9 @@ export function renderScene(
     }
     for (const id of doc.root) {
       const n = doc.nodes[id];
-      if (n) drawNode(ctx, doc, n, onImage, cullView, cullSize, hideOutside);
+      if (!n) continue;
+      if (isoSet && isoAnc) drawIsolated(ctx, doc, id, isoSet, isoAnc, onImage, cullView, cullSize, hideOutside);
+      else drawNode(ctx, doc, n, onImage, cullView, cullSize, hideOutside);
     }
     ctx.restore();
   }

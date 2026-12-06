@@ -116,6 +116,7 @@ import ShortcutPanel from "./ShortcutPanel";
 import FindDialog from "./FindDialog";
 import SimplifyDialog from "./SimplifyDialog";
 import { applySimplify, type SimplifyOptions } from "../core/simplify";
+import { canIsolate, isolationRootOf, selectableRoots } from "../core/isolation";
 import NavigatorPanel from "./NavigatorPanel";
 import ViewDialog from "./ViewDialog";
 import {
@@ -491,6 +492,8 @@ export default function EditorShell(props: Props) {
   const [findOpen, setFindOpen] = useState(false);
   /** 对象 > 路径 > 简化… */
   const [simplifyOpen, setSimplifyOpen] = useState(false);
+  /** 隔离模式：当前隔离的组 id（null 表示未隔离） */
+  const [isolationId, setIsolationId] = useState<string | null>(null);
   /** 视图 > 新建 / 编辑视图：已存视图（本机保存） */
   const [savedViews, setSavedViews] = useState<SavedView[]>(() => {
     try {
@@ -1274,6 +1277,42 @@ export default function EditorShell(props: Props) {
     setSimplifyOpen(false);
     say(removed ? `已简化，删掉 ${removed} 个锚点` : "这条路径已经很精简");
   }, [doc, safeSelected, say, store]);
+
+  /** 进/退隔离模式：进入时把选择收窄到组内，退出时选中整组。 */
+  const setIsolation = useCallback((id: string | null) => {
+    if (!id) {
+      const was = isolationId;
+      setIsolationId(null);
+      if (was && doc.nodes[was]) {
+        selectIds([was]);
+        say("已退出隔离模式");
+      }
+      return;
+    }
+    const n = doc.nodes[id];
+    if (!canIsolate(n)) {
+      say("只有含内容的组可以隔离");
+      return;
+    }
+    setIsolationId(id);
+    const roots = selectableRoots(doc, id) ?? [];
+    if (roots.length) selectIds(roots);
+    say(`已隔离「${n.name || "组"}」，只显示组内对象 · Esc 退出`);
+  }, [doc, isolationId, say, selectIds]);
+
+  const isolateSelected = useCallback(() => {
+    const root = isolationRootOf(doc, safeSelected);
+    if (!root) {
+      say("请先选中一个组");
+      return;
+    }
+    setIsolation(root);
+  }, [doc, safeSelected, say, setIsolation]);
+
+  // 隔离的组被删掉或取消编组后自动退出，避免横条挂在空对象上
+  useEffect(() => {
+    if (isolationId && !canIsolate(doc.nodes[isolationId])) setIsolationId(null);
+  }, [doc, isolationId]);
 
   const removeRedundantSel = useCallback(() => {
     const ids = safeSelected.filter((id) => doc.nodes[id]?.kind === "path");
@@ -2299,6 +2338,10 @@ export default function EditorShell(props: Props) {
           a.del();
           break;
         case "escape":
+          if (isolationId) {
+            setIsolation(null);
+            return;
+          }
           if (screenMode !== "normal" || chromeHidden) {
             setScreenMode("normal");
             setChromeHidden(false);
@@ -2319,7 +2362,7 @@ export default function EditorShell(props: Props) {
         window.removeEventListener("keydown", onKey);
         window.removeEventListener("keyup", onUp);
       };
-    }, [screenMode, chromeHidden, props.settings.rulers, pixelGridOn]);
+    }, [screenMode, chromeHidden, props.settings.rulers, pixelGridOn, isolationId, setIsolation]);
 
   /* ---------------- 菜单 ---------------- */
 
@@ -2384,6 +2427,8 @@ export default function EditorShell(props: Props) {
         { label: "", sep: true },
         { label: "编组", key: "Ctrl+G", run: groupSel, disabled: safeSelected.length < 2 },
         { label: "取消编组", key: "Ctrl+Shift+G", run: ungroupSel, disabled: !hasGroup },
+            { label: "隔离选中的组", run: isolateSelected, disabled: !isolationRootOf(doc, safeSelected) },
+            { label: "退出隔离模式", key: "Esc", run: () => setIsolation(null), disabled: !isolationId },
         { label: "建立剪切蒙版", key: "Ctrl+7", run: makeMask, disabled: safeSelected.length < 2 },
         { label: "释放剪切蒙版", key: "Ctrl+Alt+7", run: releaseMask, disabled: !safeSelected.some((id) => { const n = doc.nodes[id]; return n?.kind === "group" && !!n.clip; }) },
         {
@@ -3109,6 +3154,9 @@ export default function EditorShell(props: Props) {
             onAnchorSelection={setAnchorSel}
             anchorReset={anchorReset}
             circleFromCenter={circleFromCenter}
+            isolationRoot={isolationId}
+            onIsolation={setIsolation}
+            dblClickIsolate
           />
         </div>
 
