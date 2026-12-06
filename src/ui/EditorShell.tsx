@@ -113,6 +113,7 @@ import AlignPanel from "./AlignPanel";
 import InfoPanel from "./InfoPanel";
 import DocInfoPanel from "./DocInfoPanel";
 import ShortcutPanel from "./ShortcutPanel";
+import FindDialog from "./FindDialog";
 import NavigatorPanel from "./NavigatorPanel";
 import ViewDialog from "./ViewDialog";
 import {
@@ -484,6 +485,8 @@ export default function EditorShell(props: Props) {
   const [navOpen, setNavOpen] = useState(false);
   /** 编辑 > 键盘快捷键…（Ctrl+Alt+K） */
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  /** 选择 > 查找… */
+  const [findOpen, setFindOpen] = useState(false);
   /** 视图 > 新建 / 编辑视图：已存视图（本机保存） */
   const [savedViews, setSavedViews] = useState<SavedView[]>(() => {
     try {
@@ -2515,6 +2518,8 @@ export default function EditorShell(props: Props) {
             disabled: !safeSelected.length,
           })),
         },
+        { label: "", sep: true },
+        { label: "查找…", run: () => setFindOpen(true) },
       ],
     },
     {
@@ -3325,6 +3330,23 @@ export default function EditorShell(props: Props) {
         <DocInfoPanel doc={doc} version={store.version} onClose={() => setDocInfoOpen(false)} />
       )}
       {shortcutsOpen && <ShortcutPanel onClose={() => setShortcutsOpen(false)} />}
+      {findOpen && (
+        <FindDialog
+          doc={doc}
+          version={store.version}
+          onClose={() => setFindOpen(false)}
+          onPick={(id) => {
+            const n = doc.nodes[id];
+            if (!n) return;
+            setSelected([id]);
+            say(`已选中「${n.name || "未命名对象"}」`);
+          }}
+          onPickAll={(ids) => {
+            setSelected(ids);
+            say(`已选中 ${ids.length} 个对象`);
+          }}
+        />
+      )}
       {navOpen && (
         <NavigatorPanel
           doc={doc}
