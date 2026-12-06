@@ -145,7 +145,7 @@ import { expandAppearance } from "../core/expandAppearance";
 import { nextScreenMode, screenModeLabel, type ScreenMode } from "../core/screenMode";
 import { patternById } from "../core/patterns";
 import { brushById } from "../core/brushes";
-import { toggleOutlineLayer } from "../core/viewmode";
+import { overprintHint, toggleOutlineLayer } from "../core/viewmode";
 import "./EditorShell.css";
 import { BLEND_LABELS } from "./blendLabels";
 
@@ -447,6 +447,8 @@ export default function EditorShell(props: Props) {
   const [outlineIds, setOutlineIds] = useState<string[]>([]);
   /** 像素预览（Ctrl+Alt+Y）：按成品像素出图，放大能看到方块 */
   const [pixelPreview, setPixelPreview] = useState(false);
+  /** 视图 > 叠印预览：屏幕上按正片叠底压暗重叠处 */
+  const [overprint, setOverprint] = useState(false);
   /** 修剪视图：只留画板内成品，隐藏粘贴板点阵与画板名 */
   const [trimView, setTrimView] = useState(false);
   /** 像素网格（Ctrl+Alt+'）：≥500% 时按 1 文档像素画淡灰格 */
@@ -2297,6 +2299,11 @@ export default function EditorShell(props: Props) {
           else setShortcutsOpen(true);
           return;
         }
+        if (k === "o" && e.altKey && !e.shiftKey) {
+          e.preventDefault();
+          setOverprint((v) => !v);
+          return;
+        }
         if (k === "7" || e.code === "Digit7") { e.preventDefault(); if (e.altKey) a.releaseMask(); else a.mask(); return; }
         if (e.key === "]" || e.key === "}") { e.preventDefault(); a.arrange(e.shiftKey ? "front" : "forward"); return; }
         if (e.key === "[" || e.key === "{") { e.preventDefault(); a.arrange(e.shiftKey ? "back" : "backward"); return; }
@@ -2710,6 +2717,7 @@ export default function EditorShell(props: Props) {
         { label: "显示画板标尺", key: "Ctrl+R", checked: props.settings.rulers, run: () => props.onSettingsChange({ rulers: !props.settings.rulers }) },
         { label: "轮廓", key: "Ctrl+Y", checked: outlineMode, run: () => setOutlineMode((v) => !v) },
         { label: "像素预览", key: "Ctrl+Alt+Y", checked: pixelPreview, run: () => setPixelPreview((v) => !v) },
+            { label: "叠印预览", key: "Ctrl+Alt+O", checked: overprint, run: () => { setOverprint((v) => { say(overprintHint(!v)); return !v; }); } },
         { label: "修剪视图", checked: trimView, run: () => setTrimView((v) => !v) },
         {
           label: "显示像素网格",
@@ -3138,6 +3146,7 @@ export default function EditorShell(props: Props) {
             pixel={pixelPreview}
             trim={trimView}
             pixelGrid={pixelGridOn}
+            overprint={overprint}
             emptyHint={props.settings.welcomeHints && !props.settings.transparentGrid ? "拖出形状开始；按 P 钢笔，M 矩形，R 旋转，S 缩放，输入文字按 T" : null}
             activeBoardId={board.id}
             onRotated={(deg) => setLastXform({ kind: "rotate", deg })}

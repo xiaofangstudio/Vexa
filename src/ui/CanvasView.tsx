@@ -81,6 +81,8 @@ interface Props {
   pixel?: boolean;
   /** 修剪视图 */
   trim?: boolean;
+  /** 叠印预览：对象按正片叠底合成 */
+  overprint?: boolean;
   /** 像素网格（≥500% 生效） */
   pixelGrid?: boolean;
   /** 空画板提示，null 表示不显示 */
@@ -229,6 +231,7 @@ export default function CanvasView(props: Props) {
       pixel: p.pixel === true,
       trim: p.trim === true,
       pixelGrid: p.pixelGrid === true,
+      overprint: p.overprint === true,
       emptyHint: p.emptyHint ?? null,
       activeBoardId: p.activeBoardId,
       eraser: eraserRef.current,
@@ -379,7 +382,7 @@ export default function CanvasView(props: Props) {
   // 任何状态变化都重绘
   useEffect(() => {
     draw();
-  }, [draw, doc, version, view, selected, tool, props.grid, props.snap, props.emptyHint, props.activeBoardId, props.transparentGrid, props.unit, props.guidesVisible, props.guidesLocked, props.outline, props.outlineIds, props.pixel, props.trim, props.pixelGrid, props.previewBounds]);
+  }, [draw, doc, version, view, selected, tool, props.grid, props.snap, props.emptyHint, props.activeBoardId, props.transparentGrid, props.unit, props.guidesVisible, props.guidesLocked, props.outline, props.outlineIds, props.pixel, props.trim, props.pixelGrid, props.previewBounds, props.overprint, props.isolationRoot]);
 
   // 拖拽 / 连续编辑走 live：这里直接收通知重绘，不依赖父组件版本号。
   useEffect(() => store.subscribeCanvas(draw), [store.subscribeCanvas, draw]);

@@ -90,6 +90,8 @@ export interface RenderState {
   pixelGrid?: boolean;
   /** 预览边界：选框按含描边/投影的边界绘制（默认关） */
   previewBounds?: boolean;
+  /** 叠印预览：对象按正片叠底合成，重叠处变暗（只改屏幕，默认关） */
+  overprint?: boolean;
   /** 隔离模式：只正常画这棵子树，其余对象变淡（默认关） */
   isolation?: { rootId: string; ids: string[]; ancestors: string[] } | null;
 }
@@ -1334,12 +1336,14 @@ export function renderScene(
       for (const b of doc.artboards) ctx.rect(b.x, b.y, b.w, b.h);
       ctx.clip();
     }
+    ctx.globalCompositeOperation = state.overprint === true ? "multiply" : "source-over";
     for (const id of doc.root) {
       const n = doc.nodes[id];
       if (!n) continue;
       if (isoSet && isoAnc) drawIsolated(ctx, doc, id, isoSet, isoAnc, onImage, cullView, cullSize, hideOutside);
       else drawNode(ctx, doc, n, onImage, cullView, cullSize, hideOutside);
     }
+    ctx.globalCompositeOperation = "source-over";
     ctx.restore();
   }
 

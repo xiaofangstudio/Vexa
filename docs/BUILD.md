@@ -150,7 +150,16 @@ node mcp/smoke.mjs # MCP 端到端冒烟
 
 ## 发布构建
 
-- 版本：`0.1.0`（第一百一十四批：隔离模式）
+- 版本：`0.1.0`（第一百一十五批：视图 > 叠印预览）
+- 文件：`release\Vexa.exe`
+- 大小：`7,898,112 B`
+- SHA256：`08AB591294CB21A5EA94C2E03702B440995D440E97018A7C03D5F0DD6EDACED3`
+- 构建时间：`2026-12-06 11:37`
+- 命令：`npm run tauri:build`（内含 `tsc --noEmit && vite build`）→ 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_0.1.0_x64-setup.exe`（2,458,428 B，SHA256 `6D68EC1C2D46AAE54F82917D500E8F2415FC5E747B1DF215812B0A7FBBEC67A4`）
+- 叠印预览验收（第一百一十五批，2026-12-06）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.overprint.mts` 24 项 PASS（合成模式 2、单通道 7、三通道 4、亮度 4、重叠压暗量 3、文案 4）；全部 80 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch115.mjs`）：两个重叠矩形，视图菜单「叠印预览」默认未勾选、标注 `Ctrl+Alt+O`；点击后重叠处亮度 98 → 53（正片叠底），非重叠处 98 → 98 不变，菜单打 ✓、提示「叠印预览已开，重叠处按正片叠底压暗 · 只改屏幕，不影响导出」；`Ctrl+Alt+O` 关掉后回到 98 且勾选消失，再按一次又变 53；0 浮窗、0 运行时异常。
+- 本批修掉的两个真问题：① 视图开关改了 state 但画布没重绘——`CanvasView` 的重绘 effect 依赖表里没有新加的 `overprint` / `isolationRoot`，补进依赖后重叠处才真正变暗；② 快捷键原定 `Ctrl+Alt+Shift+O` 与「文字 > 创建轮廓」的 `Ctrl+Shift+O` 冲突，改为 Illustrator 惯例之外的 `Ctrl+Alt+O`，菜单标注与处理器同步。
+- 版本（上一批）：`0.1.0`（第一百一十四批：隔离模式）
 - 文件：`release\Vexa.exe`
 - 大小：`7,897,600 B`
 - SHA256：`3A6A4CD6BE42DB6E8EA8C767D9834AF953A8094928B334C3A11DC1EED6F80BB0`

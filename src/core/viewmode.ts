@@ -70,3 +70,41 @@ export function viewModeLabel(o: { outline: boolean; pixel: boolean; trim: boole
   if (o.grid) on.push("像素网格");
   return on.length ? on.join(" · ") : null;
 }
+
+/* ---------------- 叠印预览 ---------------- */
+
+/** 叠印预览只改屏幕合成：两色按正片叠底算，重叠处变暗。 */
+export function overprintComposite(on: boolean): GlobalCompositeOperation {
+  return on ? "multiply" : "source-over";
+}
+
+/** 单通道正片叠底：a、b 取 0–255。 */
+export function multiplyChannel(a: number, b: number): number {
+  const x = Math.max(0, Math.min(255, Math.round(a)));
+  const y = Math.max(0, Math.min(255, Math.round(b)));
+  return Math.round((x * y) / 255);
+}
+
+/** 两个颜色按正片叠底合成（不含 alpha）。 */
+export function multiplyColors(a: readonly number[], b: readonly number[]): [number, number, number] {
+  return [multiplyChannel(a[0] ?? 0, b[0] ?? 0), multiplyChannel(a[1] ?? 0, b[1] ?? 0), multiplyChannel(a[2] ?? 0, b[2] ?? 0)];
+}
+
+/** 相对亮度（0–255）：用来判断重叠处有没有真的变暗。 */
+export function relativeLum(rgb: readonly number[]): number {
+  return Math.round((rgb[0] ?? 0) * 0.299 + (rgb[1] ?? 0) * 0.587 + (rgb[2] ?? 0) * 0.114);
+}
+
+/** 重叠处应比两层里较暗的那层再暗多少（叠印有意义的最小差值）。 */
+export function overprintDrop(under: readonly number[], over: readonly number[]): number {
+  const mixed = multiplyColors(under, over);
+  return relativeLum(under) - relativeLum(mixed);
+}
+
+export function overprintLabel(on: boolean): string {
+  return on ? "叠印预览：重叠压暗" : "正常显示";
+}
+
+export function overprintHint(on: boolean): string {
+  return on ? "叠印预览已开，重叠处按正片叠底压暗 · 只改屏幕，不影响导出" : "已回到正常显示";
+}
