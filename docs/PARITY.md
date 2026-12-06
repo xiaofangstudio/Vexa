@@ -982,6 +982,18 @@
 | 非破坏 | 挂在「外观」里可改可清 | 存进 `effects` 栈（`kind:"transform"`），几何链顺序「变形 → 转换为形状 → 扭曲 → 变换」；`.vex` 载入时清洗缩放/角度/副本 | 清除效果回到原尺寸，`Ctrl+Z` 恢复 |
 | 浮窗 | 缩放 / 移动 / 旋转 / 副本四组 | `TransformEffectDialog`（470px 独立浮窗，复用分别变换的字段样式），底栏摘要实时显示 | 单窗无遮罩、回填 3 份 / 60、取消不落效果 |
 
+## 1.81 第一百一十一批已对齐（编辑 > 键盘快捷键…）
+
+| 能力 | Illustrator 行为 | Vexa 实现 | 验收 |
+|---|---|---|---|
+| 快捷键面板 | 编辑 > 键盘快捷键（Ctrl+Alt+K／Alt+Ctrl+K），列出全部命令与键位 | `src/core/shortcuts.ts` 的 `SHORTCUTS` 72 条（工具 20 / 文件 5 / 编辑 13 / 对象 16 / 文字 4 / 视图 10 / 面板 4），`ShortcutPanel` 520px 独立浮窗 | 菜单有「键盘快捷键… Ctrl+Alt+K」，浮窗 520px、72 行 7 组 |
+| 搜索 | 面板顶部搜索框，按命令名或键位筛 | `filterShortcuts` 让动作名、键帽、分组名、说明共同参与匹配，多词全中；`resultLabel` 显示 `2 / 72 条` | 搜「编组」2 行 1 组；搜「ctrl alt」11 行且都含 Alt；搜「zzz」出空态回显搜索词 |
+| 分组 | 按菜单分组排列 | `groupShortcuts` 按 `SCOPE_ORDER`（工具→文件→编辑→对象→文字→视图→面板）归类，空组丢弃 | 七个分组标题带条数角标，分组内条数正确 |
+| 键位显示 | 每个动作后跟键帽 | 键帽渲染成 `kbd` 小方块，中间加号；`formatKeys` 给无障碍文案 | 编组 Ctrl+G、清理 Ctrl+Alt+Shift+K、加粗 Ctrl+Alt+B |
+| 冲突自查 | —（Illustrator 在改键时会提示） | `findConflicts` 按 `comboKey`（排序后拼）找同键多条，面板给冲突行加「冲突」角标 | 内置表 0 冲突；冒烟用 dup 表验证能识别 `Ctrl+S`/`ctrl+s` |
+| Esc 行为 | 关掉面板 | 有搜索词时先清空搜索，再按 Esc 才关窗 | Esc 清词后面板仍在，第二次 Esc 关闭，收尾 0 浮窗 |
+| 键位重排 | 清理默认无快捷键 | 面板占用标准 Ctrl+Alt+K，对象 > 路径 > 清理改到 Ctrl+Alt+Shift+K | 菜单右侧与面板条目都写 Ctrl+Alt+Shift+K |
+
 ## 1.80 第一百一十批已对齐（视图 > 新建视图 / 编辑视图）
 
 | 能力 | Illustrator 行为 | Vexa 实现 | 验收 |

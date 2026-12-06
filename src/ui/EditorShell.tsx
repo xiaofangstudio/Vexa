@@ -112,6 +112,7 @@ import TransformEffectDialog from "./TransformEffectDialog";
 import AlignPanel from "./AlignPanel";
 import InfoPanel from "./InfoPanel";
 import DocInfoPanel from "./DocInfoPanel";
+import ShortcutPanel from "./ShortcutPanel";
 import NavigatorPanel from "./NavigatorPanel";
 import ViewDialog from "./ViewDialog";
 import {
@@ -481,6 +482,8 @@ export default function EditorShell(props: Props) {
   const [docInfoOpen, setDocInfoOpen] = useState(false);
   /** 窗口 > 导航器面板 */
   const [navOpen, setNavOpen] = useState(false);
+  /** 编辑 > 键盘快捷键…（Ctrl+Alt+K） */
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   /** 视图 > 新建 / 编辑视图：已存视图（本机保存） */
   const [savedViews, setSavedViews] = useState<SavedView[]>(() => {
     try {
@@ -2222,7 +2225,13 @@ export default function EditorShell(props: Props) {
           else a.joinAnchors();
           return;
         }
-        if (k === "k" && e.altKey) { e.preventDefault(); a.cleanUp(); return; }
+        if (k === "k" && e.altKey) {
+          e.preventDefault();
+          // Ctrl+Alt+K 是键盘快捷键面板（对齐 Illustrator），清理挪到 Ctrl+Alt+Shift+K
+          if (e.shiftKey) a.cleanUp();
+          else setShortcutsOpen(true);
+          return;
+        }
         if (k === "7" || e.code === "Digit7") { e.preventDefault(); if (e.altKey) a.releaseMask(); else a.mask(); return; }
         if (e.key === "]" || e.key === "}") { e.preventDefault(); a.arrange(e.shiftKey ? "front" : "forward"); return; }
         if (e.key === "[" || e.key === "{") { e.preventDefault(); a.arrange(e.shiftKey ? "back" : "backward"); return; }
@@ -2335,6 +2344,8 @@ export default function EditorShell(props: Props) {
         { label: "全选", key: "Ctrl+A", run: () => setSelected(doc.root.slice()) },
         { label: "", sep: true },
         { label: "重新着色图稿…", key: "Ctrl+Alt+R", run: () => setRecolorOpen(true), disabled: !safeSelected.length },
+        { label: "", sep: true },
+        { label: "键盘快捷键…", key: "Ctrl+Alt+K", run: () => setShortcutsOpen(true) },
       ],
     },
     {
@@ -2446,7 +2457,7 @@ export default function EditorShell(props: Props) {
             { label: "两者兼有", run: () => averageAnchorSel("both"), disabled: anchorCount < 2 },
           ],
         },
-        { label: "清理（孤立点 / 空物件 / 空文本）", key: "Alt+Ctrl+K", run: cleanUpSel },
+        { label: "清理（孤立点 / 空物件 / 空文本）", key: "Ctrl+Alt+Shift+K", run: cleanUpSel },
         {
           label: "分割为网格…",
           run: () => setGridSplitOpen(true),
@@ -3313,6 +3324,7 @@ export default function EditorShell(props: Props) {
       {docInfoOpen && (
         <DocInfoPanel doc={doc} version={store.version} onClose={() => setDocInfoOpen(false)} />
       )}
+      {shortcutsOpen && <ShortcutPanel onClose={() => setShortcutsOpen(false)} />}
       {navOpen && (
         <NavigatorPanel
           doc={doc}
