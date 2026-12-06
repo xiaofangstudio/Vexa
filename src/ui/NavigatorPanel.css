@@ -1,0 +1,120 @@
+/* 导航器：缩略图 + 红框视口 + 缩放滑杆，窄面板不溢出。 */
+
+.nav-win .win-body {
+  padding: 0;
+}
+
+.nav-body {
+  padding: 9px 11px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nav-thumb {
+  position: relative;
+  width: 236px;
+  height: 170px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(128, 128, 128, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.22);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.nav-thumb.is-drag {
+  cursor: grabbing;
+}
+
+.nav-canvas {
+  display: block;
+  width: 236px;
+  height: 170px;
+}
+
+.nav-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1.5px solid #e5484d;
+  background: rgba(229, 72, 77, 0.08);
+  pointer-events: none;
+  border-radius: 1px;
+}
+
+.nav-zoom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-step {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  border-radius: 5px;
+  border: 1px solid var(--line, rgba(128, 128, 128, 0.28));
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.nav-step:hover {
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.nav-slider {
+  flex: 1 1 auto;
+  min-width: 0;
+  accent-color: #0f76d6;
+  height: 18px;
+}
+
+.nav-fit {
+  flex: 0 0 auto;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 5px;
+  border: 1px solid var(--line, rgba(128, 128, 128, 0.28));
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.nav-fit:hover {
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.nav-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  color: var(--fg-dim, #8a8f98);
+}
+
+.nav-hint {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-preset {
+  font-variant-numeric: tabular-nums;
+  color: var(--fg, inherit);
+  font-size: 11px;
+}
+
+.nav-preset-btn {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 10.5px;
+  padding: 0 2px;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}

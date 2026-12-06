@@ -112,6 +112,7 @@ import TransformEffectDialog from "./TransformEffectDialog";
 import AlignPanel from "./AlignPanel";
 import InfoPanel from "./InfoPanel";
 import DocInfoPanel from "./DocInfoPanel";
+import NavigatorPanel from "./NavigatorPanel";
 import TransformEachDialog from "./TransformEachDialog";
 import ScaleDialog from "./ScaleDialog";
 import { MoveDialog, ReflectDialog, RotateDialog } from "./TransformDialog";
@@ -467,6 +468,8 @@ export default function EditorShell(props: Props) {
   const [infoOpen, setInfoOpen] = useState(false);
   /** 窗口 > 文档信息面板 */
   const [docInfoOpen, setDocInfoOpen] = useState(false);
+  /** 窗口 > 导航器面板 */
+  const [navOpen, setNavOpen] = useState(false);
   const [alignTargetMode, setAlignTargetMode] = useState<AlignTargetMode>("selection");
   /** 关键对象：其余对象对齐到它，它自己不动 */
   const [alignKeyId, setAlignKeyId] = useState<string | null>(null);
@@ -2577,6 +2580,7 @@ export default function EditorShell(props: Props) {
         { label: "对齐面板", key: "Shift+F7", checked: alignOpen, run: () => setAlignOpen((v) => !v) },
         { label: "信息面板", key: "F8", checked: infoOpen, run: () => setInfoOpen((v) => !v) },
         { label: "文档信息面板", checked: docInfoOpen, run: () => setDocInfoOpen((v) => !v) },
+        { label: "导航器面板", checked: navOpen, run: () => setNavOpen((v) => !v) },
         { label: "", sep: true },
         { label: "恢复默认工作区", run: () => { setTab("props"); setDockOpen(true); fit(); } },
       ],
@@ -3228,6 +3232,18 @@ export default function EditorShell(props: Props) {
       )}
       {docInfoOpen && (
         <DocInfoPanel doc={doc} version={store.version} onClose={() => setDocInfoOpen(false)} />
+      )}
+      {navOpen && (
+        <NavigatorPanel
+          doc={doc}
+          version={store.version}
+          board={board}
+          view={dispView}
+          vp={vp}
+          onView={setView}
+          onFit={fit}
+          onClose={() => setNavOpen(false)}
+        />
       )}
       {blendOpen && (
         <BlendDialog
