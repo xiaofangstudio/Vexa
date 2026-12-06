@@ -1,0 +1,48 @@
+.view-dlg .win-body {
+  padding: 14px 16px 12px;
+}
+
+.view-dlg-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--fg, #1d2026);
+}
+
+.view-dlg-row > span {
+  flex: 0 0 auto;
+  width: 34px;
+  color: var(--fg-dim, #6b7280);
+}
+
+.view-dlg-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--line, rgba(128, 128, 128, 0.3));
+  background: var(--field, #fff);
+  color: inherit;
+  font-size: 12px;
+}
+
+.view-dlg-input:focus {
+  outline: none;
+  border-color: var(--accent, #0f76d6);
+  box-shadow: 0 0 0 2px rgba(15, 118, 214, 0.16);
+}
+
+.view-dlg-note {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--fg-dim, #8a8f98);
+}
+
+.view-dlg-hint {
+  flex: 1 1 auto;
+  font-size: 10.5px;
+  color: var(--fg-dim, #8a8f98);
+}

@@ -113,6 +113,17 @@ import AlignPanel from "./AlignPanel";
 import InfoPanel from "./InfoPanel";
 import DocInfoPanel from "./DocInfoPanel";
 import NavigatorPanel from "./NavigatorPanel";
+import ViewDialog from "./ViewDialog";
+import {
+  addView,
+  parseViews,
+  removeView,
+  renameView,
+  serializeViews,
+  viewMatches,
+  viewZoomLabel,
+  type SavedView,
+} from "../core/views";
 import TransformEachDialog from "./TransformEachDialog";
 import ScaleDialog from "./ScaleDialog";
 import { MoveDialog, ReflectDialog, RotateDialog } from "./TransformDialog";
@@ -470,6 +481,15 @@ export default function EditorShell(props: Props) {
   const [docInfoOpen, setDocInfoOpen] = useState(false);
   /** 窗口 > 导航器面板 */
   const [navOpen, setNavOpen] = useState(false);
+  /** 视图 > 新建 / 编辑视图：已存视图（本机保存） */
+  const [savedViews, setSavedViews] = useState<SavedView[]>(() => {
+    try {
+      return parseViews(localStorage.getItem("vexa.views.v1"));
+    } catch {
+      return [];
+    }
+  });
+  const [viewDlg, setViewDlg] = useState<{ mode: "new" | "rename"; id?: string; value?: string } | null>(null);
   const [alignTargetMode, setAlignTargetMode] = useState<AlignTargetMode>("selection");
   /** 关键对象：其余对象对齐到它，它自己不动 */
   const [alignKeyId, setAlignKeyId] = useState<string | null>(null);
@@ -2031,6 +2051,41 @@ export default function EditorShell(props: Props) {
     setView({ zoom: 1, panX: vp.w / 2 - (board.x + board.w / 2), panY: vp.h / 2 - (board.y + board.h / 2) });
   }, [board, vp]);
 
+  /* ---------------- 视图管理 ---------------- */
+  useEffect(() => {
+    try {
+      localStorage.setItem("vexa.views.v1", serializeViews(savedViews));
+    } catch {
+      /* 存储不可用时只在本次会话里用 */
+    }
+  }, [savedViews]);
+
+  const saveCurrentView = useCallback(
+    (name: string) => {
+      if (!view) return;
+      const id = `v${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+      const { list, item } = addView(savedViews, { name, view, boardId: board.id, id });
+      setSavedViews(list);
+      say(`已保存视图「${item.name}」：${viewZoomLabel(item.zoom)}`);
+    },
+    [savedViews, view, board, say],
+  );
+
+  const restoreSavedView = useCallback(
+    (v: SavedView) => {
+      const idx = doc.artboards.findIndex((b) => b.id === v.boardId);
+      if (idx >= 0 && idx !== boardIndex) {
+        // 切画板会自动「适合画板」，这里先挂免适配标记，保住存下来的平移
+        noFitBoardIdRef.current = v.boardId;
+        setBoardIndex(idx);
+      }
+      setView({ zoom: v.zoom, panX: v.panX, panY: v.panY });
+      say(`已回到视图「${v.name}」：${viewZoomLabel(v.zoom)}`);
+    },
+    [doc, boardIndex, say],
+  );
+
+
   /* ---------------- 键盘 ---------------- */
 
   const actionsRef = useRef<Record<string, (...args: any[]) => void>>({});
@@ -2532,6 +2587,31 @@ export default function EditorShell(props: Props) {
         { label: "缩小", key: "Ctrl -", run: () => zoomBy(1 / 1.2) },
         { label: "适合画板", key: "Ctrl+0", run: fit },
         { label: "实际大小", key: "Ctrl+1", run: actualSize },
+        { label: "新建视图…", run: () => setViewDlg({ mode: "new" }) },
+        {
+          label: "编辑视图",
+          disabled: !savedViews.length,
+          children: [
+            ...savedViews.map((v) => ({
+              label: `重命名「${v.name}」…`,
+              run: () => setViewDlg({ mode: "rename", id: v.id, value: v.name }),
+            })),
+            ...savedViews.map((v) => ({
+              label: `删除「${v.name}」`,
+              run: () => { setSavedViews((list) => removeView(list, v.id)); say(`已删除视图「${v.name}」`); },
+            })),
+            { label: "", sep: true },
+            { label: "删除全部视图", run: () => { setSavedViews([]); say("已删除全部视图"); } },
+          ],
+        },
+        ...(savedViews.length
+          ? savedViews.map((v, i) => ({
+              label: `${i + 1}. ${v.name}`,
+              key: viewZoomLabel(v.zoom),
+              checked: view ? savedViews.find((x) => viewMatches(x, view, board.id))?.id === v.id : false,
+              run: () => restoreSavedView(v),
+            }))
+          : [{ label: "还没有保存视图", disabled: true, run: () => {} }]),
         { label: "显示 / 隐藏工具栏和面板", key: "Tab", checked: !chromeHidden, run: () => setChromeHidden((v) => !v) },
         { label: "", sep: true },
         { label: "切换屏幕模式（正常 → 带菜单栏全屏 → 全屏 → 演示）", key: "F", run: () => setScreenMode((m) => nextScreenMode(m)) },
@@ -3243,6 +3323,27 @@ export default function EditorShell(props: Props) {
           onView={setView}
           onFit={fit}
           onClose={() => setNavOpen(false)}
+        />
+      )}
+      {viewDlg && (
+        <ViewDialog
+          mode={viewDlg.mode}
+          initial={viewDlg.value}
+          seq={viewDlg.mode === "rename" ? Math.max(1, savedViews.findIndex((v) => v.id === viewDlg.id) + 1) : savedViews.length + 1}
+          subtitle={
+            viewDlg.mode === "rename"
+              ? `当前 ${zoomPct}%`
+              : `${zoomPct}% · ${board.name || `画板 ${boardIndex + 1}`}`
+          }
+          onApply={(name) => {
+            if (viewDlg.mode === "rename" && viewDlg.id) {
+              setSavedViews((list) => renameView(list, viewDlg.id!, name));
+              say(`已重命名视图「${name}」`);
+            } else {
+              saveCurrentView(name);
+            }
+          }}
+          onClose={() => setViewDlg(null)}
         />
       )}
       {blendOpen && (
