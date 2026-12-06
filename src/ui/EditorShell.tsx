@@ -114,6 +114,8 @@ import InfoPanel from "./InfoPanel";
 import DocInfoPanel from "./DocInfoPanel";
 import ShortcutPanel from "./ShortcutPanel";
 import FindDialog from "./FindDialog";
+import SimplifyDialog from "./SimplifyDialog";
+import { applySimplify, type SimplifyOptions } from "../core/simplify";
 import NavigatorPanel from "./NavigatorPanel";
 import ViewDialog from "./ViewDialog";
 import {
@@ -487,6 +489,8 @@ export default function EditorShell(props: Props) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   /** 选择 > 查找… */
   const [findOpen, setFindOpen] = useState(false);
+  /** 对象 > 路径 > 简化… */
+  const [simplifyOpen, setSimplifyOpen] = useState(false);
   /** 视图 > 新建 / 编辑视图：已存视图（本机保存） */
   const [savedViews, setSavedViews] = useState<SavedView[]>(() => {
     try {
@@ -1250,6 +1254,25 @@ export default function EditorShell(props: Props) {
       }
     });
     say(removed ? `简化完成，删掉 ${removed} 个锚点` : "这条路径已经很精简");
+  }, [doc, safeSelected, say, store]);
+
+  /** 简化… 对话框按下「简化」：按面板上的精度 + 角度批量写回。 */
+  const simplifyWithOptions = useCallback((opt: SimplifyOptions) => {
+    const ids = safeSelected.filter((id) => doc.nodes[id]?.kind === "path");
+    if (!ids.length) {
+      say("请选中路径");
+      setSimplifyOpen(false);
+      return;
+    }
+    let removed = 0;
+    store.commit((d) => {
+      for (const id of ids) {
+        const n = d.nodes[id];
+        if (n && n.kind === "path" && !n.locked) removed += applySimplify(n, opt);
+      }
+    });
+    setSimplifyOpen(false);
+    say(removed ? `已简化，删掉 ${removed} 个锚点` : "这条路径已经很精简");
   }, [doc, safeSelected, say, store]);
 
   const removeRedundantSel = useCallback(() => {
@@ -2443,6 +2466,7 @@ export default function EditorShell(props: Props) {
           label: "简化",
           disabled: !safeSelected.some((id) => doc.nodes[id]?.kind === "path"),
           children: [
+            { label: "简化…", run: () => setSimplifyOpen(true) },
             { label: "简化 1px", run: () => simplifySel(1) },
             { label: "简化 2px", run: () => simplifySel(2) },
             { label: "简化 5px", run: () => simplifySel(5) },
@@ -3330,6 +3354,15 @@ export default function EditorShell(props: Props) {
         <DocInfoPanel doc={doc} version={store.version} onClose={() => setDocInfoOpen(false)} />
       )}
       {shortcutsOpen && <ShortcutPanel onClose={() => setShortcutsOpen(false)} />}
+      {simplifyOpen && (
+        <SimplifyDialog
+          nodes={safeSelected
+            .map((id) => doc.nodes[id])
+            .filter((n): n is import("../core/types").PathNode => !!n && n.kind === "path")}
+          onApply={simplifyWithOptions}
+          onClose={() => setSimplifyOpen(false)}
+        />
+      )}
       {findOpen && (
         <FindDialog
           doc={doc}
