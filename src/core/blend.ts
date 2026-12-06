@@ -633,3 +633,47 @@ export function refreshBlends(doc: VexaDoc): number {
   }
   return updated;
 }
+
+/* ---------------- 扩展混合 ---------------- */
+
+/** 能扩展的混合组：带 blendSteps 且还存在的组。 */
+export function expandableBlendIds(doc: VexaDoc, ids: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const id of ids) {
+    const n: DocNode | undefined = (doc.nodes as Record<string, DocNode>)[id];
+    if (!n || n.kind !== "group" || n.blendSteps === undefined) continue;
+    if (out.includes(id)) continue;
+    out.push(id);
+  }
+  return out;
+}
+
+/**
+ * 扩展混合：去掉「混合组」标记，过渡对象原地保留成普通组。
+ * 之后 refreshBlends 不再重算它，端点移动也不会改过渡。
+ */
+export function expandBlend(doc: VexaDoc, ids: readonly string[]): { expanded: number; kept: number } {
+  let expanded = 0;
+  let kept = 0;
+  for (const id of expandableBlendIds(doc, ids)) {
+    const n = (doc.nodes as Record<string, DocNode>)[id];
+    if (!n || n.kind !== "group") continue;
+    kept += Math.max(0, n.children.length - 2);
+    delete n.blendSteps;
+    delete n.blendSpacing;
+    delete n.blendDistance;
+    delete n.blendSpine;
+    if (!n.name.endsWith("（扩展）")) n.name = `${n.name}（扩展）`;
+    expanded++;
+  }
+  return { expanded, kept };
+}
+
+export function expandLabel(r: { expanded: number; kept: number }): string {
+  if (!r.expanded) return "选中的不是混合组";
+  return `已扩展 ${r.expanded} 个混合，${r.kept} 个过渡对象定住成普通组`;
+}
+
+export function expandHint(total: number): string {
+  return total > 0 ? `选中有 ${total} 个混合组可扩展` : "选中混合组后才能扩展";
+}

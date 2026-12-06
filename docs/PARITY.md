@@ -1,3 +1,12 @@
+## 1.86 第一百一十六批已对齐（对象 > 混合 > 扩展）
+
+| 能力 | Illustrator 行为 | Vexa 实现 | 验收 |
+|---|---|---|---|
+| 扩展 | 混合 > 扩展：过渡变成独立可编辑对象，不再随端点重算 | `expandBlend` 清掉 `blendSteps / blendSpacing / blendDistance / blendSpine`，过渡节点原地保留成普通组 | 4 步混合扩展后 children 顺序不变、过渡节点仍在、`isBlendGroup` 为假 |
+| 名字 | 扩展后仍是普通编组 | 名字追加「（扩展）」，不重复追加 | 图层面板显示「混合（扩展）」，再扩展一次仍是这一个后缀 |
+| 菜单 | 扩展后混合选项不可用 | 扩展后 `blendGroupId` 变 null，「混合」子菜单整体禁用 | 真机断言：扩展后子菜单禁用、Ctrl+Z 后恢复可用 |
+| 刷新 | 扩展后的结果不再被自动重算 | `refreshBlends` 只处理带 `blendSteps` 的组；`releaseBlend` 对已扩展组返回 0 | 冒烟：refresh 计数 0、release removed 0 |
+| 撤销 | 可撤销 | 走 `store.commit` 历史，Ctrl+Z 恢复混合组标记 | 撤销后名字复原「混合」、混合选项又可点 |
 # VectorCraft 对齐清单（PARITY）
 
 > 目标：把 Vexa 的功能面逐项对照参考软件 **VectorCraft**（`github.com/storytold/vectorcraft`，MIT OR Apache-2.0，Rust + egui，对标 Illustrator），把「1:1」拆成可验收的条目，而不是一句口号。

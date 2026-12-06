@@ -1,3 +1,11 @@
+- 版本：`0.1.0`（第一百一十六批：对象 > 混合 > 扩展）
+- 文件：`release\Vexa.exe`
+- 大小：`7,898,112 B`
+- SHA256：`E64BBA6542D46DC18A9D09419FEB18660A4B22B64FBB00F196495F20A07AAAEC`
+- 构建时间：`2026-12-07 09:12`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_0.1.0_x64-setup.exe`（2,458,769 B，SHA256 `9AF1830C1068EAEA328F6F9F5910CE3AFBD4F78006963C19E453DA43C7598214`）
+- 混合扩展验收（第一百一十六批）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.blendexpand.mts` 22 项 PASS（可扩展判定 5、扩展结果 7、文案 2、重复扩展/刷新 4、释放无效 1… 含 children 顺序不变与过渡节点仍在文档）；全部 81 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch116.mjs`）：两个矩形建立 4 步混合后，对象 > 混合子菜单里「扩展（过渡定住）」可用；点击后提示「已扩展 1 个混合，4 个过渡对象定住成普通组」，图层面板名字变「混合（扩展）」、行数不变，之后整个「混合」子菜单禁用（不再是混合组）；Ctrl+Z 撤销后名字复原为「混合」、子菜单重新可用；0 浮窗、0 运行时异常。
 # Vexa 开发说明
 
 ## 跑起来

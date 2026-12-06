@@ -21,7 +21,7 @@ import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/
 import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, describeEffect, distortEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
 import { DISTORT_LABELS, describeDistort, type DistortStyle } from "../core/distort";
 import { warpSelection, type WarpOptions } from "../core/warp";
-import { BLEND_SPACING_LABELS, DEFAULT_BLEND_DISTANCE, DEFAULT_BLEND_STEPS, blendInfoOf, blendSpineInfo, clearBlendSpine, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, resolveBlendSteps, reverseBlendStack, setBlendSpine, type BlendOutcome, type BlendSpacing } from "../core/blend";
+import { BLEND_SPACING_LABELS, DEFAULT_BLEND_DISTANCE, DEFAULT_BLEND_STEPS, blendInfoOf, blendSpineInfo, clearBlendSpine, expandBlend, expandHint, expandLabel, expandableBlendIds, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, resolveBlendSteps, reverseBlendStack, setBlendSpine, type BlendOutcome, type BlendSpacing } from "../core/blend";
 import { BOARD_PRESETS, applyBoardPreset, duplicateArtboard, fitBoardToContent, moveArtboard, type DuplicateBoardResult } from "../core/artboards";
 import { allLayerFlag, layerDisplayOrder, nextLayerFlagValue, selectLayerIds } from "../core/layerSelection";
 import { EMPTY_LAYER_FILTER, filterLayerTree, isLayerFilterActive, type LayerFilter } from "../core/layerFilter";
@@ -1423,6 +1423,21 @@ export default function EditorShell(props: Props) {
     say(`已释放混合：移除 ${removed} 个过渡对象，恢复 ${freed.length} 个原对象`);
   }, [doc, safeSelected, say, setSelected, store]);
 
+  /** 对象 > 混合 > 扩展：过渡定住成普通组，之后端点再动也不重算。 */
+  const expandBlendSel = useCallback(() => {
+    const groups = expandableBlendIds(doc, safeSelected);
+    if (!groups.length) {
+      say(expandHint(0));
+      return;
+    }
+    let r = { expanded: 0, kept: 0 };
+    store.commit((d) => {
+      r = expandBlend(d, groups);
+    });
+    setSelected(groups);
+    say(expandLabel(r));
+  }, [doc, safeSelected, say, setSelected, store]);
+
   /** 混合轴：选中「一个混合组 + 一条路径」时可用。 */
   const blendSpineSel = useMemo(() => {
     if (safeSelected.length !== 2) return null;
@@ -2444,6 +2459,7 @@ export default function EditorShell(props: Props) {
           children: [
             { label: "建立混合…", run: () => setBlendOpen("make"), disabled: !canBlend },
             { label: blendInfo ? `混合选项…（${BLEND_SPACING_LABELS[blendInfo.spacing]} · 当前 ${blendInfo.steps} 个过渡）` : "混合选项…", run: () => setBlendOpen("edit"), disabled: !blendGroupId },
+            { label: "扩展（过渡定住）", run: expandBlendSel, disabled: !expandableBlendIds(doc, safeSelected).length },
             { label: "释放混合", run: releaseBlendSel, disabled: !blendGroupId },
             { label: blendSpineSel ? "替换混合轴" : "替换混合轴（需再选一条路径）", run: replaceBlendSpineSel, disabled: !blendSpineSel },
             { label: "反向堆叠", run: reverseBlendStackSel, disabled: !blendGroupId },
