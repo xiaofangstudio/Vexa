@@ -18,10 +18,11 @@ import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, si
 import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
-import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, describeEffect, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
+import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, crystallizeEffectOf, describeEffect, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, pointillizeEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
 import { GLOW_LABELS, describeGlow, type GlowKind } from "../core/glow";
 import { describeFeather, type FeatherEffect } from "../core/feather";
 import { describeMosaic, type MosaicEffect } from "../core/mosaic";
+import { describeCrystallize, describePointillize, type PixelateEffect, type PixelateKind } from "../core/pixelate";
 import { DISTORT_LABELS, describeDistort, type DistortStyle } from "../core/distort";
 import { warpSelection, type WarpOptions } from "../core/warp";
 import { BLEND_SPACING_LABELS, DEFAULT_BLEND_DISTANCE, DEFAULT_BLEND_STEPS, blendInfoOf, blendSpineInfo, clearBlendSpine, expandBlend, expandHint, expandLabel, expandableBlendIds, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, resolveBlendSteps, reverseBlendStack, setBlendSpine, type BlendOutcome, type BlendSpacing } from "../core/blend";
@@ -121,6 +122,7 @@ import LinksPanel from "./LinksPanel";
 import GlowDialog from "./GlowDialog";
 import FeatherDialog from "./FeatherDialog";
 import MosaicDialog from "./MosaicDialog";
+import PixelateDialog from "./PixelateDialog";
 import SimplifyDialog from "./SimplifyDialog";
 import { applySimplify, type SimplifyOptions } from "../core/simplify";
 import { canIsolate, isolationRootOf, selectableRoots } from "../core/isolation";
@@ -482,6 +484,8 @@ export default function EditorShell(props: Props) {
   const [featherOpen, setFeatherOpen] = useState(false);
   /** 效果 > 像素化 > 马赛克 */
   const [mosaicOpen, setMosaicOpen] = useState(false);
+  /** 效果 > 像素化 > 晶格化 / 点状化（共用一个浮窗） */
+  const [pixelateOpen, setPixelateOpen] = useState<PixelateKind | null>(null);
   /** 效果 > 扭曲和变换 > 变换（副本） */
   const [transformEffectOpen, setTransformEffectOpen] = useState(false);
   /** 对象 > 混合弹窗：make 建立、edit 改步数 */
@@ -1542,6 +1546,16 @@ export default function EditorShell(props: Props) {
     if (safeSelected.length !== 1) return null;
     const n = doc.nodes[safeSelected[0]];
     return n ? mosaicEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+  const crystallizeInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? crystallizeEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+  const pointillizeInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? pointillizeEffectOf(n) : null;
   }, [doc, safeSelected, store.version]);
   const warpInitial = useMemo(() => {
     if (safeSelected.length !== 1) return null;
@@ -2697,8 +2711,16 @@ export default function EditorShell(props: Props) {
           disabled: !safeSelected.length,
           children: [
             { label: "马赛克…", run: () => setMosaicOpen(true) },
+            { label: "晶格化…", run: () => setPixelateOpen("crystallize") },
+            { label: "点状化…", run: () => setPixelateOpen("pointillize") },
             ...(mosaicInitial
               ? [{ label: `当前：${describeMosaic(mosaicInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(crystallizeInitial
+              ? [{ label: `${describeCrystallize(crystallizeInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(pointillizeInitial
+              ? [{ label: `${describePointillize(pointillizeInitial)}`, run: () => {}, disabled: true }]
               : []),
           ],
         },
@@ -3447,6 +3469,15 @@ export default function EditorShell(props: Props) {
           count={Math.max(1, safeSelected.length)}
           onApply={(fx: MosaicEffect) => applyEffectSel(fx)}
           onClose={() => setMosaicOpen(false)}
+        />
+      )}
+      {pixelateOpen && (
+        <PixelateDialog
+          kind={pixelateOpen}
+          initial={pixelateOpen === "pointillize" ? pointillizeInitial : crystallizeInitial}
+          count={Math.max(1, safeSelected.length)}
+          onApply={(fx: PixelateEffect) => applyEffectSel(fx)}
+          onClose={() => setPixelateOpen(null)}
         />
       )}
       {featherOpen && (

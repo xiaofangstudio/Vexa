@@ -6,9 +6,10 @@ import { widthHandles, widthOutline, widthPreview } from "../core/width";
 import { strokeAlignLoops } from "../core/strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
-import { effectCss, featherOf, innerGlows, mosaicOf, warpedGeometry } from "../core/effects";
+import { effectCss, crystallizeOf, featherOf, innerGlows, mosaicOf, pointillizeOf, warpedGeometry } from "../core/effects";
 import { featherRadius } from "../core/feather";
 import { mosaicCell } from "../core/mosaic";
+import { pixelCell } from "../core/pixelate";
 import { glowBlur, glowColor } from "../core/glow";
 import { outlineLayers, pixelBufferRect, pixelBufferSize, pixelGridOn, trimPolicy } from "../core/viewmode";
 import { groupBox } from "./pick";
@@ -650,11 +651,120 @@ function acquireFxLayer(w: number, h: number): HTMLCanvasElement {
   return cv;
 }
 
+/** 稳定抖动：同一个格子每帧偏移一致，缩放 / 拖动时晶体面与圆点都不闪。 */
+function cellJitter(x: number, y: number, seed: number): number {
+  const v = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453123;
+  return v - Math.floor(v);
+}
+
+/**
+ * 晶格化：先把整层缩成「格数」小图取平均色，给每格一个抖动的站点，
+ * 逐格取最近站点的颜色，最后关掉插值放大 —— 得到大小不一的多边形晶面。
+ */
+function crystallizeInto(src: HTMLCanvasElement, step: number, out: HTMLCanvasElement): boolean {
+  const gw = Math.max(2, Math.round(src.width / step));
+  const gh = Math.max(2, Math.round(src.height / step));
+  const low = document.createElement("canvas");
+  low.width = gw;
+  low.height = gh;
+  const lctx = low.getContext("2d");
+  const octx = out.getContext("2d");
+  if (!lctx || !octx) return false;
+  lctx.imageSmoothingEnabled = true;
+  lctx.drawImage(src, 0, 0, src.width, src.height, 0, 0, gw, gh);
+  const lowData = lctx.getImageData(0, 0, gw, gh).data;
+
+  const cell = document.createElement("canvas");
+  cell.width = gw;
+  cell.height = gh;
+  const cctx = cell.getContext("2d");
+  if (!cctx) return false;
+  const imgData = cctx.createImageData(gw, gh);
+  const pix = imgData.data;
+  // 站点：格子中心加一点抖动（0.8 格以内），最近站点归属形成晶面
+  const siteAt = (sx: number, sy: number) => {
+    const jx = cellJitter(sx, sy, 1) - 0.5;
+    const jy = cellJitter(sx, sy, 2) - 0.5;
+    return [sx + 0.5 + jx * 0.8, sy + 0.5 + jy * 0.8] as const;
+  };
+  for (let y = 0; y < gh; y++) {
+    for (let x = 0; x < gw; x++) {
+      let best = 1e9;
+      let bx = x;
+      let by = y;
+      for (let sy = Math.max(0, y - 1); sy <= Math.min(gh - 1, y + 1); sy++) {
+        for (let sx = Math.max(0, x - 1); sx <= Math.min(gw - 1, x + 1); sx++) {
+          const [px, py] = siteAt(sx, sy);
+          const d = (x + 0.5 - px) ** 2 + (y + 0.5 - py) ** 2;
+          if (d < best) {
+            best = d;
+            bx = sx;
+            by = sy;
+          }
+        }
+      }
+      const sampleX = Math.min(gw - 1, Math.max(0, Math.floor(siteAt(bx, by)[0])));
+      const sampleY = Math.min(gh - 1, Math.max(0, Math.floor(siteAt(bx, by)[1])));
+      const si = (sampleY * gw + sampleX) * 4;
+      const di = (y * gw + x) * 4;
+      pix[di] = lowData[si];
+      pix[di + 1] = lowData[si + 1];
+      pix[di + 2] = lowData[si + 2];
+      pix[di + 3] = lowData[si + 3];
+    }
+  }
+  cctx.putImageData(imgData, 0, 0);
+  octx.setTransform(1, 0, 0, 1, 0, 0);
+  octx.globalCompositeOperation = "source-over";
+  octx.globalAlpha = 1;
+  octx.clearRect(0, 0, out.width, out.height);
+  octx.imageSmoothingEnabled = false;
+  octx.drawImage(cell, 0, 0, gw, gh, 0, 0, gw * step, gh * step);
+  return true;
+}
+
+/**
+ * 点状化：按格撒圆点，点的位置与半径都带一点抖动，颜色取该格的平均色。
+ * 点与点之间留空，透明度来自原层 —— 底下画布能透出来。
+ */
+function pointillizeInto(src: HTMLCanvasElement, step: number, out: HTMLCanvasElement): boolean {
+  const gw = Math.max(2, Math.round(src.width / step));
+  const gh = Math.max(2, Math.round(src.height / step));
+  const low = document.createElement("canvas");
+  low.width = gw;
+  low.height = gh;
+  const lctx = low.getContext("2d");
+  const octx = out.getContext("2d");
+  if (!lctx || !octx) return false;
+  lctx.imageSmoothingEnabled = true;
+  lctx.drawImage(src, 0, 0, src.width, src.height, 0, 0, gw, gh);
+  const lowData = lctx.getImageData(0, 0, gw, gh).data;
+  octx.setTransform(1, 0, 0, 1, 0, 0);
+  octx.globalCompositeOperation = "source-over";
+  octx.globalAlpha = 1;
+  octx.clearRect(0, 0, out.width, out.height);
+  octx.imageSmoothingEnabled = true;
+  for (let y = 0; y < gh; y++) {
+    for (let x = 0; x < gw; x++) {
+      const di = (y * gw + x) * 4;
+      const a = lowData[di + 3];
+      if (a < 6) continue;
+      const cx = (x + 0.5 + (cellJitter(x, y, 3) - 0.5) * 0.6) * step;
+      const cy = (y + 0.5 + (cellJitter(x, y, 4) - 0.5) * 0.6) * step;
+      const r = step * (0.34 + cellJitter(x, y, 5) * 0.12);
+      octx.fillStyle = `rgba(${lowData[di]},${lowData[di + 1]},${lowData[di + 2]},${a / 255})`;
+      octx.beginPath();
+      octx.arc(cx, cy, r, 0, Math.PI * 2);
+      octx.fill();
+    }
+  }
+  return true;
+}
+
 /**
  * 带效果的对象先画到同尺寸离屏层，再整层套滤镜复合回来。
  * 这样投影取的是对象合并后的轮廓，而不是填充、描边各投一次。
- */
-function drawNodeWithEffects(
+ */function drawNodeWithEffects(
   ctx: CanvasRenderingContext2D,
   doc: VexaDoc,
   node: Node,
@@ -722,6 +832,18 @@ function drawNodeWithEffects(
         src = block;
       }
     }
+  }
+  // 晶格化：缩成格数小图取平均色，逐格取最近抖动站点的颜色，再关插值放大
+  const crystallize = crystallizeOf(fx);
+  if (crystallize && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (crystallizeInto(src, Math.max(2, pixelCell(crystallize.cell) * scale), out)) src = out;
+  }
+  // 点状化：按格撒带抖动的圆点，颜色取格子平均色，空隙透明
+  const pointillize = pointillizeOf(fx);
+  if (pointillize && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (pointillizeInto(src, Math.max(3, pixelCell(pointillize.cell) * scale), out)) src = out;
   }
   ctx.filter = effectCss(fx, scale);
   ctx.drawImage(src, 0, 0);

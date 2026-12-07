@@ -12,6 +12,7 @@ import { DEFAULT_TRANSFORM_EFFECT, describeTransformEffect, normalizeTransformEf
 import { defaultGlow, describeGlow, glowCss, glowSvgMarkup, isGlow, normalizeGlow, type GlowEffect, type GlowKind } from "./glow";
 import { defaultFeather, describeFeather, featherSvgMarkup, normalizeFeather, type FeatherEffect } from "./feather";
 import { defaultMosaic, describeMosaic, normalizeMosaic, type MosaicEffect } from "./mosaic";
+import { defaultCrystallize, defaultPointillize, describeCrystallize, describePointillize, normalizeCrystallize, normalizePointillize, type CrystallizeEffect, type PointillizeEffect } from "./pixelate";
 
 export interface DropShadowEffect {
   kind: "dropShadow";
@@ -61,7 +62,7 @@ export interface TransformEffectShell {
   opts: TransformEffectOptions;
 }
 
-export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect | FeatherEffect | MosaicEffect;
+export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect | FeatherEffect | MosaicEffect | CrystallizeEffect | PointillizeEffect;
 
 export const EFFECT_LABELS: [NodeEffect["kind"], string][] = [
   ["dropShadow", "投影"],
@@ -141,6 +142,42 @@ export function mosaicOf(list: NodeEffect[]): MosaicEffect | null {
 
 export function defaultMosaicEffect(): MosaicEffect {
   return defaultMosaic();
+}
+
+export function isCrystallizeEffect(fx: NodeEffect): fx is CrystallizeEffect {
+  return fx.kind === "crystallize";
+}
+
+export function crystallizeEffectOf(node: { effects?: NodeEffect[] }): CrystallizeEffect | null {
+  const hit = (node.effects ?? []).find(isCrystallizeEffect);
+  return hit ? normalizeCrystallize(hit) : null;
+}
+
+export function crystallizeOf(list: NodeEffect[]): CrystallizeEffect | null {
+  const hit = list.find(isCrystallizeEffect);
+  return hit ? normalizeCrystallize(hit) : null;
+}
+
+export function defaultCrystallizeEffect(): CrystallizeEffect {
+  return defaultCrystallize();
+}
+
+export function isPointillizeEffect(fx: NodeEffect): fx is PointillizeEffect {
+  return fx.kind === "pointillize";
+}
+
+export function pointillizeEffectOf(node: { effects?: NodeEffect[] }): PointillizeEffect | null {
+  const hit = (node.effects ?? []).find(isPointillizeEffect);
+  return hit ? normalizePointillize(hit) : null;
+}
+
+export function pointillizeOf(list: NodeEffect[]): PointillizeEffect | null {
+  const hit = list.find(isPointillizeEffect);
+  return hit ? normalizePointillize(hit) : null;
+}
+
+export function defaultPointillizeEffect(): PointillizeEffect {
+  return defaultPointillize();
 }
 
 export function isGlowEffect(fx: NodeEffect): fx is GlowEffect {
@@ -274,7 +311,7 @@ export function effectCss(list: NodeEffect[], scale = 1): string {
     } else if (fx.kind === "outerGlow") {
       const css = glowCss(fx, s);
       if (css) parts.push(css);
-    } else if (fx.kind === "innerGlow" || fx.kind === "feather" || fx.kind === "mosaic") {
+    } else if (fx.kind === "innerGlow" || fx.kind === "feather" || fx.kind === "mosaic" || fx.kind === "crystallize" || fx.kind === "pointillize") {
       // 内发光贴轮廓内侧、羽化只削边缘，都要在渲染层离屏处理，不用 CSS 滤镜
       continue;
     } else if (fx.kind === "dropShadow") {
@@ -335,6 +372,8 @@ export function describeEffect(fx: NodeEffect): string {
   if (fx.kind === "outerGlow" || fx.kind === "innerGlow") return describeGlow(normalizeGlow(fx));
   if (fx.kind === "feather") return describeFeather(normalizeFeather(fx));
   if (fx.kind === "mosaic") return describeMosaic(normalizeMosaic(fx));
+  if (fx.kind === "crystallize") return describeCrystallize(normalizeCrystallize(fx));
+  if (fx.kind === "pointillize") return describePointillize(normalizePointillize(fx));
   if (fx.kind !== "dropShadow") return "效果";
   return `投影 ${round(fx.dx)}/${round(fx.dy)} 模糊 ${round(fx.blur)} ${normHex(fx.color).toUpperCase()} ${Math.round(clampNum(fx.opacity, 0, 1, 0.45) * 100)}%`;
 }
@@ -428,6 +467,15 @@ function normEffect(fx: NodeEffect): NodeEffect | null {
   }
   if (fx.kind === "feather") {
     return normalizeFeather(fx as FeatherEffect);
+  }
+  if (fx.kind === "mosaic") {
+    return normalizeMosaic(fx as MosaicEffect);
+  }
+  if (fx.kind === "crystallize") {
+    return normalizeCrystallize(fx as CrystallizeEffect);
+  }
+  if (fx.kind === "pointillize") {
+    return normalizePointillize(fx as PointillizeEffect);
   }
   if (fx.kind === "warp") {
     const o = normalizeWarp(fx as unknown as WarpOptions);

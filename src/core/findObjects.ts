@@ -30,6 +30,8 @@ export const FIND_EFFECTS: [FindEffect, string][] = [
   ["innerGlow", "内发光"],
   ["feather", "羽化"],
   ["mosaic", "马赛克"],
+  ["crystallize", "晶格化"],
+  ["pointillize", "点状化"],
   ["warp", "变形"],
   ["distort", "扭曲和变换"],
   ["shape", "转换为形状"],

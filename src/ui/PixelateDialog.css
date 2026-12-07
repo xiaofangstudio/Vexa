@@ -1,0 +1,92 @@
+.pixelate-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pixelate-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+}
+
+.pixelate-num-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pixelate-num-row input[type="range"] {
+  flex: 1;
+}
+
+.pixelate-num-row .num {
+  width: 68px;
+  height: 26px;
+  font-size: 12px;
+}
+
+.pixelate-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pixelate-preview-label {
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+}
+
+.pixelate-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 116px;
+  border: 1px solid var(--line, #ececf2);
+  border-radius: 8px;
+  background: #f6f7fa;
+}
+
+.px-facets {
+  display: grid;
+  width: 94px;
+  height: 94px;
+  gap: 1px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.px-facets > i {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.px-dots {
+  position: relative;
+  width: 88px;
+  height: 88px;
+}
+
+.px-dots > i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.pixelate-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-3, #8a8a96);
+}
+
+.pixelate-foot-note {
+  margin-right: auto;
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+  font-variant-numeric: tabular-nums;
+}
