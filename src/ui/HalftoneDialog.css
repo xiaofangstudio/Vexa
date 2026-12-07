@@ -1,0 +1,140 @@
+.halftone-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.halftone-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+}
+
+.halftone-num-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.halftone-num-row input[type="range"] {
+  flex: 1;
+}
+
+.halftone-num-row .num {
+  width: 68px;
+  height: 26px;
+  font-size: 12px;
+}
+
+.halftone-angles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  font-size: 11px;
+}
+
+.halftone-angles-label {
+  grid-column: 1 / -1;
+  color: var(--text-3, #8a8a96);
+}
+
+.halftone-angle {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 10px;
+  align-items: center;
+  gap: 4px;
+}
+
+.halftone-plate {
+  width: 26px;
+  flex: 0 0 26px;
+  font-size: 11px;
+  color: var(--text-2, #55555f);
+}
+
+.halftone-plate-C {
+  color: #0aa6b5;
+}
+
+.halftone-plate-M {
+  color: #c2338c;
+}
+
+.halftone-plate-Y {
+  color: #b08700;
+}
+
+.halftone-plate-K {
+  color: #33333a;
+}
+
+.halftone-angle .num {
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+}
+
+.halftone-deg {
+  color: var(--text-3, #8a8a96);
+}
+
+.halftone-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.halftone-preview-label {
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+}
+
+.halftone-preview {
+  position: relative;
+  height: 116px;
+  border: 1px solid var(--line, #ececf2);
+  border-radius: 8px;
+  background: #f6f7fa;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.ht-plate {
+  position: absolute;
+  left: -22%;
+  top: -22%;
+  width: 144%;
+  height: 144%;
+  display: block;
+  transform-origin: 50% 50%;
+}
+
+.ht-disc {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  width: 104px;
+  height: 104px;
+  margin: -52px 0 0 -52px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.halftone-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-3, #8a8a96);
+}
+
+.halftone-foot-note {
+  margin-right: auto;
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+  font-variant-numeric: tabular-nums;
+}

@@ -18,11 +18,12 @@ import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, si
 import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
-import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, crystallizeEffectOf, describeEffect, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, pointillizeEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
+import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, crystallizeEffectOf, describeEffect, halftoneEffectOf, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, pointillizeEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
 import { GLOW_LABELS, describeGlow, type GlowKind } from "../core/glow";
 import { describeFeather, type FeatherEffect } from "../core/feather";
 import { describeMosaic, type MosaicEffect } from "../core/mosaic";
 import { describeCrystallize, describePointillize, type PixelateEffect, type PixelateKind } from "../core/pixelate";
+import { describeHalftone, type HalftoneEffect } from "../core/halftone";
 import { DISTORT_LABELS, describeDistort, type DistortStyle } from "../core/distort";
 import { warpSelection, type WarpOptions } from "../core/warp";
 import { BLEND_SPACING_LABELS, DEFAULT_BLEND_DISTANCE, DEFAULT_BLEND_STEPS, blendInfoOf, blendSpineInfo, clearBlendSpine, expandBlend, expandHint, expandLabel, expandableBlendIds, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, resolveBlendSteps, reverseBlendStack, setBlendSpine, type BlendOutcome, type BlendSpacing } from "../core/blend";
@@ -76,7 +77,7 @@ import type { ToolId } from "../engine/render";
 import { useDocStore } from "../stores/docStore";
 import type { VexaSettings } from "../stores/settings";
 import { exportPNG, fileNameOf, pickExport, pickImage, pickSVGOpen, pickVexSave, readImageDataURL, readTextFile, traceImage, writeBinaryBytes, writeTextFile, type TraceOptions } from "../engine/io";
-import { serializeVex } from "../core/vex";
+import { serializeVex, normalizeVexView, vexViewShowsBoard, type VexView } from "../core/vex";
 import { WIDTH_PROFILES, applyWidthProfile, detectProfile, flipProfileEnds, flipProfileSides } from "../core/widthProfiles";
 import { applyDocSettings, validateDocSettings, type DocSettings } from "../core/documentSettings";
 import { addGuide, clearGuides } from "../core/guides";
@@ -123,6 +124,7 @@ import GlowDialog from "./GlowDialog";
 import FeatherDialog from "./FeatherDialog";
 import MosaicDialog from "./MosaicDialog";
 import PixelateDialog from "./PixelateDialog";
+import HalftoneDialog from "./HalftoneDialog";
 import SimplifyDialog from "./SimplifyDialog";
 import { applySimplify, type SimplifyOptions } from "../core/simplify";
 import { canIsolate, isolationRootOf, selectableRoots } from "../core/isolation";
@@ -171,6 +173,8 @@ interface Props {
   onOpenRequest: () => void;
   onSaved: (path: string, doc: VexaDoc) => void;
   pendingTrace: string | null;
+  /** 工程文件里存下来的视口，进编辑器时还原 */
+  initialView?: VexView | null;
 }
 
 const TOOLS: Array<{ id: ToolId; icon: IconName; label: string; key: string }> = [
@@ -432,6 +436,7 @@ function fitNodes(nodes: Node[], board: Artboard, roots?: string[]): void {
 }
 
 export default function EditorShell(props: Props) {
+  const { initialView } = props;
   const store = useDocStore(props.initialDoc);
   const doc = store.doc;
   const [boardIndex, setBoardIndex] = useState(0);
@@ -486,6 +491,8 @@ export default function EditorShell(props: Props) {
   const [mosaicOpen, setMosaicOpen] = useState(false);
   /** 效果 > 像素化 > 晶格化 / 点状化（共用一个浮窗） */
   const [pixelateOpen, setPixelateOpen] = useState<PixelateKind | null>(null);
+  /** 效果 > 像素化 > 彩色半调 */
+  const [halftoneOpen, setHalftoneOpen] = useState(false);
   /** 效果 > 扭曲和变换 > 变换（副本） */
   const [transformEffectOpen, setTransformEffectOpen] = useState(false);
   /** 对象 > 混合弹窗：make 建立、edit 改步数 */
@@ -633,14 +640,21 @@ export default function EditorShell(props: Props) {
     toastTimer.current = window.setTimeout(() => setToast(null), 2800);
   }, []);
 
-  // 画布尺寸就绪后做一次适合画板
-  useEffect(() => {
-    if (vp.w > 0 && !view) setView(fitBoard(board, vp.w, vp.h));
-  }, [vp, view, board]);
-
   // 切画板时自动适合该板（画板工具在画布上切板不触发，避免拖动时视口跳）
   const boardIdRef = useRef("");
   const noFitBoardIdRef = useRef<string | null>(null);
+
+  // 画布尺寸就绪后给一次视口：工程里存过视口就先还原，否则适合画板
+  useEffect(() => {
+    if (vp.w <= 0 || view) return;
+    const saved = normalizeVexView(initialView);
+    if (saved && vexViewShowsBoard(saved, board, vp)) {
+      noFitBoardIdRef.current = board.id;
+      setView({ zoom: saved.zoom, panX: saved.panX, panY: saved.panY });
+    } else {
+      setView(fitBoard(board, vp.w, vp.h));
+    }
+  }, [vp, view, board, initialView]);
   useEffect(() => {
     const suppress = board.id === noFitBoardIdRef.current;
     if (suppress) noFitBoardIdRef.current = null;
@@ -845,7 +859,7 @@ export default function EditorShell(props: Props) {
         let path = fileName;
         if (asNew || !path) path = await pickVexSave(doc.name || "未命名");
         if (!path) return;
-        await writeTextFile(path, serializeVex(doc));
+        await writeTextFile(path, serializeVex(doc, view));
         setFileName(path);
         setSavedVersion(store.version);
         props.onSaved(path, doc);
@@ -854,7 +868,7 @@ export default function EditorShell(props: Props) {
         say(zh.vex.saveFail.replace("{msg}", String((e as Error).message ?? e)));
       }
     },
-    [doc, fileName, props, say, store.version],
+    [doc, fileName, props, say, store.version, view],
   );
 
   // 自动保存：只在已保存过路径、且有改动时悄悄写盘
@@ -1551,6 +1565,11 @@ export default function EditorShell(props: Props) {
     if (safeSelected.length !== 1) return null;
     const n = doc.nodes[safeSelected[0]];
     return n ? crystallizeEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+  const halftoneInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? halftoneEffectOf(n) : null;
   }, [doc, safeSelected, store.version]);
   const pointillizeInitial = useMemo(() => {
     if (safeSelected.length !== 1) return null;
@@ -2713,6 +2732,7 @@ export default function EditorShell(props: Props) {
             { label: "马赛克…", run: () => setMosaicOpen(true) },
             { label: "晶格化…", run: () => setPixelateOpen("crystallize") },
             { label: "点状化…", run: () => setPixelateOpen("pointillize") },
+            { label: "彩色半调…", run: () => setHalftoneOpen(true) },
             ...(mosaicInitial
               ? [{ label: `当前：${describeMosaic(mosaicInitial)}`, run: () => {}, disabled: true }]
               : []),
@@ -2721,6 +2741,9 @@ export default function EditorShell(props: Props) {
               : []),
             ...(pointillizeInitial
               ? [{ label: `${describePointillize(pointillizeInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(halftoneInitial
+              ? [{ label: `${describeHalftone(halftoneInitial)}`, run: () => {}, disabled: true }]
               : []),
           ],
         },
@@ -3469,6 +3492,14 @@ export default function EditorShell(props: Props) {
           count={Math.max(1, safeSelected.length)}
           onApply={(fx: MosaicEffect) => applyEffectSel(fx)}
           onClose={() => setMosaicOpen(false)}
+        />
+      )}
+      {halftoneOpen && (
+        <HalftoneDialog
+          initial={halftoneInitial}
+          count={Math.max(1, safeSelected.length)}
+          onApply={(fx: HalftoneEffect) => applyEffectSel(fx)}
+          onClose={() => setHalftoneOpen(false)}
         />
       )}
       {pixelateOpen && (

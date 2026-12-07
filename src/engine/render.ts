@@ -6,10 +6,11 @@ import { widthHandles, widthOutline, widthPreview } from "../core/width";
 import { strokeAlignLoops } from "../core/strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
-import { effectCss, crystallizeOf, featherOf, innerGlows, mosaicOf, pointillizeOf, warpedGeometry } from "../core/effects";
+import { effectCss, crystallizeOf, featherOf, halftoneOf, innerGlows, mosaicOf, pointillizeOf, warpedGeometry } from "../core/effects";
 import { featherRadius } from "../core/feather";
 import { mosaicCell } from "../core/mosaic";
 import { pixelCell } from "../core/pixelate";
+import { HALFTONE_INK, halftoneRadius } from "../core/halftone";
 import { glowBlur, glowColor } from "../core/glow";
 import { outlineLayers, pixelBufferRect, pixelBufferSize, pixelGridOn, trimPolicy } from "../core/viewmode";
 import { groupBox } from "./pick";
@@ -762,6 +763,77 @@ function pointillizeInto(src: HTMLCanvasElement, step: number, out: HTMLCanvasEl
 }
 
 /**
+ * 彩色半调：白纸上按四块印版（青 / 洋红 / 黄 / 黑）各自的网点角度排点，
+ * 点半径由该处各通道的覆盖率决定，墨色乘算叠色，最后用对象轮廓裁形。
+ */
+function halftoneInto(src: HTMLCanvasElement, radiusPx: number, angles: number[], out: HTMLCanvasElement): boolean {
+  const pitch = Math.max(4, radiusPx * 2);
+  const W = src.width;
+  const H = src.height;
+  const gw = Math.max(1, Math.ceil(W / (pitch / 2)));
+  const gh = Math.max(1, Math.ceil(H / (pitch / 2)));
+  const low = document.createElement("canvas");
+  low.width = gw;
+  low.height = gh;
+  const lctx = low.getContext("2d");
+  const octx = out.getContext("2d");
+  if (!lctx || !octx) return false;
+  lctx.imageSmoothingEnabled = true;
+  lctx.drawImage(src, 0, 0, W, H, 0, 0, gw, gh);
+  const lowData = lctx.getImageData(0, 0, gw, gh).data;
+
+  octx.setTransform(1, 0, 0, 1, 0, 0);
+  octx.globalAlpha = 1;
+  octx.globalCompositeOperation = "source-over";
+  octx.clearRect(0, 0, out.width, out.height);
+  octx.fillStyle = "#ffffff";
+  octx.fillRect(0, 0, out.width, out.height);
+  octx.globalCompositeOperation = "multiply";
+
+  const rMax = pitch * 0.5;
+  const span = Math.hypot(W, H) * 0.5 + pitch;
+  for (let ch = 0; ch < 4; ch++) {
+    const ang = ((angles[ch] ?? 0) * Math.PI) / 180;
+    const cos = Math.cos(ang);
+    const sin = Math.sin(ang);
+    const ink = HALFTONE_INK[ch];
+    octx.fillStyle = `rgb(${ink[0]},${ink[1]},${ink[2]})`;
+    for (let v = -span; v <= span; v += pitch) {
+      for (let u = -span; u <= span; u += pitch) {
+        const x = W / 2 + u * cos - v * sin;
+        const y = H / 2 + u * sin + v * cos;
+        if (x < -rMax || y < -rMax || x > W + rMax || y > H + rMax) continue;
+        const lx = Math.min(gw - 1, Math.max(0, Math.floor((x * gw) / W)));
+        const ly = Math.min(gh - 1, Math.max(0, Math.floor((y * gh) / H)));
+        const di = (ly * gw + lx) * 4;
+        if (lowData[di + 3] < 6) continue;
+        const r = lowData[di] / 255;
+        const g = lowData[di + 1] / 255;
+        const b = lowData[di + 2] / 255;
+        const k = 1 - Math.max(r, g, b);
+        const den = 1 - k;
+        let cov: number;
+        if (den > 0.002) {
+          cov = [(1 - r - k) / den, (1 - g - k) / den, (1 - b - k) / den, k][ch];
+        } else {
+          cov = 1;
+        }
+        const fill = Math.min(1, Math.max(0, cov));
+        const rr = rMax * Math.sqrt(fill) * 1.02;
+        if (rr < 0.5) continue;
+        octx.beginPath();
+        octx.arc(x, y, rr, 0, Math.PI * 2);
+        octx.fill();
+      }
+    }
+  }
+  octx.globalCompositeOperation = "destination-in";
+  octx.drawImage(src, 0, 0);
+  octx.globalCompositeOperation = "source-over";
+  return true;
+}
+
+/**
  * 带效果的对象先画到同尺寸离屏层，再整层套滤镜复合回来。
  * 这样投影取的是对象合并后的轮廓，而不是填充、描边各投一次。
  */function drawNodeWithEffects(
@@ -844,6 +916,12 @@ function pointillizeInto(src: HTMLCanvasElement, step: number, out: HTMLCanvasEl
   if (pointillize && src.width && src.height) {
     const out = acquireFxLayer(cv.width, cv.height);
     if (pointillizeInto(src, Math.max(3, pixelCell(pointillize.cell) * scale), out)) src = out;
+  }
+  // 彩色半调：白纸上按四块印版的角度排网点，再用原层轮廓裁形
+  const halftone = halftoneOf(fx);
+  if (halftone && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (halftoneInto(src, Math.max(2, halftoneRadius(halftone) * scale), halftone.angles, out)) src = out;
   }
   ctx.filter = effectCss(fx, scale);
   ctx.drawImage(src, 0, 0);

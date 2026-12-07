@@ -18,10 +18,50 @@ export interface VexFile {
   version: 1;
   generator: string;
   savedAt: string;
+  /** 上次看这张图时的视口（缩放 / 平移），打开时还原 */
+  view?: VexView;
   doc: VexaDoc;
 }
 
-export function serializeVex(doc: VexaDoc): string {
+/** 存进工程文件的视口：缩放与平移，都在屏幕像素里。 */
+export interface VexView {
+  zoom: number;
+  panX: number;
+  panY: number;
+}
+
+export const VIEW_ZOOM_MIN = 0.02;
+export const VIEW_ZOOM_MAX = 64;
+
+/** 视口收敛：缩放夹到 0.02–64，平移取两位小数；坏数据一律当没有。 */
+export function normalizeVexView(raw: unknown): VexView | null {
+  if (!raw || typeof raw !== "object") return null;
+  const v = raw as Record<string, unknown>;
+  const zoom = Number(v.zoom);
+  const panX = Number(v.panX);
+  const panY = Number(v.panY);
+  if (!Number.isFinite(zoom) || !Number.isFinite(panX) || !Number.isFinite(panY)) return null;
+  if (zoom < VIEW_ZOOM_MIN || zoom > VIEW_ZOOM_MAX) return null;
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  return { zoom: Math.round(zoom * 1000) / 1000, panX: round2(panX), panY: round2(panY) };
+}
+
+/** 存下来的视口是否还能看到这块画板：整块板都跑到屏幕外就不还原，退回适合画板。 */
+export function vexViewShowsBoard(
+  view: VexView,
+  board: { x: number; y: number; w: number; h: number },
+  vp: { w: number; h: number },
+): boolean {
+  const sx = view.panX + board.x * view.zoom;
+  const sy = view.panY + board.y * view.zoom;
+  const ex = sx + board.w * view.zoom;
+  const ey = sy + board.h * view.zoom;
+  const overlapW = Math.min(ex, vp.w) - Math.max(sx, 0);
+  const overlapH = Math.min(ey, vp.h) - Math.max(sy, 0);
+  return overlapW > vp.w * 0.15 && overlapH > vp.h * 0.15;
+}
+
+export function serializeVex(doc: VexaDoc, view?: VexView | null): string {
   const file: VexFile = {
     format: "vexa",
     version: 1,
@@ -29,7 +69,15 @@ export function serializeVex(doc: VexaDoc): string {
     savedAt: new Date().toISOString(),
     doc,
   };
+  const v = normalizeVexView(view);
+  if (v) file.view = v;
   return JSON.stringify(file, null, 1);
+}
+
+/** 读工程文件：文档 + 视口（老文件没有视口就是 null）。 */
+export function parseVexFile(text: string): { doc: VexaDoc; view: VexView | null } {
+  const data = JSON.parse(text) as Partial<VexFile>;
+  return { doc: parseVex(text), view: normalizeVexView(data?.view) };
 }
 
 export function parseVex(text: string): VexaDoc {

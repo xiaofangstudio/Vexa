@@ -7,7 +7,7 @@ import SettingsDialog from "./ui/SettingsDialog";
 import FloatingWindow from "./ui/FloatingWindow";
 import { zh, useTheme } from "./i18n/zh";
 import { addNode, createDoc, newId } from "./core/docOps";
-import { parseVex } from "./core/vex";
+import { parseVexFile, type VexView } from "./core/vex";
 import { svgIntrinsicSize, svgToNodes } from "./core/svg";
 import { onExternalOpen, readLaunchIntent } from "./core/launch";
 import type { VexaDoc } from "./core/types";
@@ -23,6 +23,8 @@ export default function App() {
   const [path, setPath] = useState<string | null>(null);
   const [docKey, setDocKey] = useState(0);
   const [pendingTrace, setPendingTrace] = useState<string | null>(null);
+  /** 打开的工程里存下来的视口，进编辑器时还原；新建 / 导入一律为 null */
+  const [pendingView, setPendingView] = useState<VexView | null>(null);
   const [about, setAbout] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [bootError, setBootError] = useState<string | null>(null);
@@ -87,7 +89,8 @@ export default function App() {
     window.clearTimeout(closeTimer.current);
     try {
       const text = await readTextFile(p);
-      const d = parseVex(text);
+      const { doc: d, view } = parseVexFile(text);
+      setPendingView(view);
       setDoc(d);
       setPath(p);
       setDocKey((k) => k + 1);
@@ -122,6 +125,7 @@ export default function App() {
     setPath(null);
     setDocKey((k) => k + 1);
     setPendingTrace(null);
+    setPendingView(null);
   };
 
   const openExternal = async (p: string) => {
@@ -172,6 +176,7 @@ export default function App() {
     setPath(null);
     setDocKey((k) => k + 1);
     setPendingTrace(null);
+    setPendingView(null);
   };
 
   const importAs = async (p: string, mode: "image" | "trace") => {
@@ -199,6 +204,7 @@ export default function App() {
       });
       setDoc(d);
       setPath(null);
+      setPendingView(null);
       setPendingTrace(mode === "trace" ? p : null);
     } catch (e) {
       setBootError(`导入失败：${String((e as Error).message ?? e)}`);
@@ -234,6 +240,7 @@ export default function App() {
           onOpenRequest={() => void startOpen()}
           onSaved={onSaved}
           pendingTrace={pendingTrace}
+          initialView={pendingView}
         />
       ) : (
         <StartPage
