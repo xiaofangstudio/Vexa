@@ -1,0 +1,112 @@
+.glow-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.glow-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.glow-tab {
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.glow-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+}
+
+.glow-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+}
+
+.glow-field-wide {
+  grid-column: 1 / -1;
+}
+
+.glow-color-row,
+.glow-num-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.glow-color {
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--line, #e3e3ea);
+  border-radius: 5px;
+  background: none;
+  cursor: pointer;
+}
+
+.glow-hex {
+  flex: 1;
+  height: 26px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-transform: lowercase;
+}
+
+.glow-num-row input[type="range"] {
+  flex: 1;
+}
+
+.glow-num-row .num {
+  width: 62px;
+  height: 26px;
+  font-size: 12px;
+}
+
+.glow-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.glow-preview-label {
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+}
+
+.glow-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 96px;
+  border: 1px solid var(--line, #ececf2);
+  border-radius: 8px;
+  background: #f6f7fa;
+}
+
+.glow-preview-box {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+}
+
+.glow-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-3, #8a8a96);
+}
+
+.glow-foot-note {
+  margin-right: auto;
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+  font-variant-numeric: tabular-nums;
+}

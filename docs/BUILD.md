@@ -1,3 +1,11 @@
+- 版本：`0.1.0`（第一百一十八批：效果 > 风格化 外发光 / 内发光）
+- 文件：`release\Vexa.exe`
+- 大小：`7,901,184 B`
+- SHA256：`210DA537FF51C6B8CCD4DF501D82D7E85D60B543018E18CB3C9DFA5721808701`
+- 构建时间：`2026-12-07 11:04`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_0.1.0_x64-setup.exe`（2,461,527 B，SHA256 `43EB77EC443091E7F80B857A69FA75025951A2A947AD16CFE825AF2D51819FDE`）
+- 风格化发光验收（第一百一十八批）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.glow.mts` 31 项 PASS（默认值、数值夹取、颜色归一、双层 drop-shadow 串、SVG feDropShadow 与内发光 Flood/Composite、effectCss 不收内发光、写回去重与两条上限）；全部 83 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch118.mjs`）：效果 > 风格化子菜单有「外发光…」「内发光…」，480px 浮窗默认外发光 / 10px / #ffd400 / 75%，改十六进制与数值双向同步、页脚实时预览生效；确定后画布红晕像素 0 → 31,748、蓝色填充均色 214 → 214（外发光不吃内部）；再叠内发光后填充均色 R 15 → 24（内侧变亮）而红晕仍在；清除效果后红晕回到 0、填充复原，Ctrl+Z 撤销又把外发光带回；菜单二级回显「当前：外发光 模糊 26 #FF2D2D 100%」；0 灰罩、0 浮窗残留、0 运行时异常。修掉一处实现错误：内发光初版用「模糊后的实心色再裁轮廓」，内部会被整片糊白；改成「实心色层减去模糊轮廓」（`destination-out` 再 `destination-in`），只在贴边一圈亮，Canvas 与 SVG 的 `feComposite k2=1 k3=-1` 同一算法。
 - 版本：`0.1.0`（第一百一十七批：窗口 > 链接面板）
 - 文件：`release\Vexa.exe`
 - 大小：`7,899,648 B`

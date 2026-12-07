@@ -6,7 +6,8 @@ import { widthHandles, widthOutline, widthPreview } from "../core/width";
 import { strokeAlignLoops } from "../core/strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
-import { effectCss, warpedGeometry } from "../core/effects";
+import { effectCss, innerGlows, warpedGeometry } from "../core/effects";
+import { glowBlur, glowColor } from "../core/glow";
 import { outlineLayers, pixelBufferRect, pixelBufferSize, pixelGridOn, trimPolicy } from "../core/viewmode";
 import { groupBox } from "./pick";
 import { handleLayout } from "./handles";
@@ -680,6 +681,31 @@ function drawNodeWithEffects(
   ctx.drawImage(layer, 0, 0);
   ctx.filter = "none";
   ctx.restore();
+  // 内发光 = 轮廓内「实体减去模糊后的实体」：内部被抹掉，只剩贴着边的一圈，再按原轮廓裁形
+  for (const g of innerGlows(fx)) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    const octx = out.getContext("2d");
+    if (!octx) break;
+    octx.setTransform(1, 0, 0, 1, 0, 0);
+    octx.globalCompositeOperation = "source-over";
+    octx.clearRect(0, 0, out.width, out.height);
+    octx.fillStyle = glowColor(g);
+    octx.fillRect(0, 0, out.width, out.height);
+    octx.globalCompositeOperation = "destination-out";
+    octx.filter = `blur(${Math.max(0, glowBlur(g) * scale)}px)`;
+    octx.drawImage(layer, 0, 0);
+    octx.filter = "none";
+    octx.globalCompositeOperation = "destination-in";
+    octx.drawImage(layer, 0, 0);
+    octx.globalCompositeOperation = "source-over";
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    if (node.blend && node.blend !== "normal") ctx.globalCompositeOperation = node.blend;
+    ctx.drawImage(out, 0, 0);
+    ctx.restore();
+  }
 }
 
 function drawNode(

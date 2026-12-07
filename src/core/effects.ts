@@ -9,6 +9,7 @@ import { defaultWarp } from "./warp";
 import { defaultDistort, describeDistort, distortNodeGeometry, normalizeDistort, type DistortOptions, type DistortStyle } from "./distort";
 import { convertShapeSubpaths, defaultConvertShape, describeConvertShape, normalizeConvertShape, type ConvertShapeKind, type ConvertShapeOptions } from "./convertShape";
 import { DEFAULT_TRANSFORM_EFFECT, describeTransformEffect, normalizeTransformEffect, transformEffectGeometry, type TransformEffectOptions } from "./transformEffect";
+import { defaultGlow, describeGlow, glowCss, glowSvgMarkup, isGlow, normalizeGlow, type GlowEffect, type GlowKind } from "./glow";
 
 export interface DropShadowEffect {
   kind: "dropShadow";
@@ -58,7 +59,7 @@ export interface TransformEffectShell {
   opts: TransformEffectOptions;
 }
 
-export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell;
+export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect;
 
 export const EFFECT_LABELS: [NodeEffect["kind"], string][] = [
   ["dropShadow", "投影"],
@@ -99,6 +100,25 @@ export function defaultTransformEffect(): TransformEffectShell {
 
 export function isTransformEffect(fx: NodeEffect): fx is TransformEffectShell {
   return fx.kind === "transform";
+}
+
+export function isGlowEffect(fx: NodeEffect): fx is GlowEffect {
+  return isGlow(fx.kind);
+}
+
+/** 取节点上的发光效果（外 / 内各最多一条）。 */
+export function glowEffectOf(node: { effects?: NodeEffect[] }, kind?: GlowKind): GlowEffect | null {
+  const hit = (node.effects ?? []).find((fx) => isGlowEffect(fx) && (!kind || fx.kind === kind));
+  return hit ? (hit as GlowEffect) : null;
+}
+
+export function defaultGlowEffect(kind: GlowKind): GlowEffect {
+  return defaultGlow(kind);
+}
+
+/** 渲染层要知道有没有内发光：它不能走 CSS 滤镜，得单独遮蔽。 */
+export function innerGlows(list: NodeEffect[]): GlowEffect[] {
+  return list.filter((fx): fx is GlowEffect => fx.kind === "innerGlow").map((fx) => normalizeGlow(fx));
 }
 
 export function transformEffectOf(node: { effects?: NodeEffect[] }): TransformEffectShell | null {
@@ -210,7 +230,13 @@ export function effectCss(list: NodeEffect[], scale = 1): string {
     if (fx.kind === "blur") {
       const r = clampNum(fx.radius, 0, 400, 4);
       if (r > 0) parts.push(`blur(${round(r * s)}px)`);
-    } else {
+    } else if (fx.kind === "outerGlow") {
+      const css = glowCss(fx, s);
+      if (css) parts.push(css);
+    } else if (fx.kind === "innerGlow") {
+      // 内发光贴轮廓内侧，交给渲染层离屏遮蔽，不用 CSS 滤镜
+      continue;
+    } else if (fx.kind === "dropShadow") {
       const blur = clampNum(fx.blur, 0, 400, 4);
       const dx = clampNum(fx.dx, -2000, 2000, 0);
       const dy = clampNum(fx.dy, -2000, 2000, 0);
@@ -225,6 +251,7 @@ export function effectCss(list: NodeEffect[], scale = 1): string {
 export function svgFilterMarkup(id: string, list: NodeEffect[]): string {
   const pad = 100;
   let body = "";
+  let glowIdx = 0;
   for (const fx of list) {
     if (fx.kind === "warp") continue; // 几何变形，不是滤镜
     if (fx.kind === "distort") continue; // 几何变形，不是滤镜
@@ -234,7 +261,9 @@ export function svgFilterMarkup(id: string, list: NodeEffect[]): string {
       const r = clampNum(fx.radius, 0, 400, 4);
       if (r <= 0) continue;
       body += `<feGaussianBlur stdDeviation="${round(r / 2)}"/>`;
-    } else {
+    } else if (fx.kind === "outerGlow" || fx.kind === "innerGlow") {
+      body += glowSvgMarkup(normalizeGlow(fx), glowIdx++);
+    } else if (fx.kind === "dropShadow") {
       const blur = clampNum(fx.blur, 0, 400, 4);
       const dx = clampNum(fx.dx, -2000, 2000, 0);
       const dy = clampNum(fx.dy, -2000, 2000, 0);
@@ -260,6 +289,8 @@ export function describeEffect(fx: NodeEffect): string {
   if (fx.kind === "shape") return describeConvertShape(fx.shape);
   if (fx.kind === "transform") return describeTransformEffect(fx.opts);
   if (fx.kind === "blur") return `高斯模糊 半径 ${round(fx.radius)}`;
+  if (fx.kind === "outerGlow" || fx.kind === "innerGlow") return describeGlow(normalizeGlow(fx));
+  if (fx.kind !== "dropShadow") return "效果";
   return `投影 ${round(fx.dx)}/${round(fx.dy)} 模糊 ${round(fx.blur)} ${normHex(fx.color).toUpperCase()} ${Math.round(clampNum(fx.opacity, 0, 1, 0.45) * 100)}%`;
 }
 
