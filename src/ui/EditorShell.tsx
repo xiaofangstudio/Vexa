@@ -114,6 +114,7 @@ import InfoPanel from "./InfoPanel";
 import DocInfoPanel from "./DocInfoPanel";
 import ShortcutPanel from "./ShortcutPanel";
 import FindDialog from "./FindDialog";
+import LinksPanel from "./LinksPanel";
 import SimplifyDialog from "./SimplifyDialog";
 import { applySimplify, type SimplifyOptions } from "../core/simplify";
 import { canIsolate, isolationRootOf, selectableRoots } from "../core/isolation";
@@ -494,6 +495,8 @@ export default function EditorShell(props: Props) {
   const [findOpen, setFindOpen] = useState(false);
   /** 对象 > 路径 > 简化… */
   const [simplifyOpen, setSimplifyOpen] = useState(false);
+  /** 窗口 > 链接面板 */
+  const [linksOpen, setLinksOpen] = useState(false);
   /** 隔离模式：当前隔离的组 id（null 表示未隔离） */
   const [isolationId, setIsolationId] = useState<string | null>(null);
   /** 视图 > 新建 / 编辑视图：已存视图（本机保存） */
@@ -2136,6 +2139,18 @@ export default function EditorShell(props: Props) {
     setView({ zoom: 1, panX: vp.w / 2 - (board.x + board.w / 2), panY: vp.h / 2 - (board.y + board.h / 2) });
   }, [board, vp]);
 
+  /** 链接面板「定位」：选中对象并把它居中放大到视口 80%。 */
+  const locateLink = useCallback((id: string) => {
+    const n = doc.nodes[id];
+    if (!n) return;
+    setSelected([id]);
+    const b = nodeBox(n);
+    if (!b.w || !b.h || !vp.w || !vp.h) return;
+    const zoom = Math.max(0.02, Math.min(64, Math.min((vp.w * 0.8) / b.w, (vp.h * 0.8) / b.h)));
+    setView({ zoom, panX: vp.w / 2 - (b.x + b.w / 2) * zoom, panY: vp.h / 2 - (b.y + b.h / 2) * zoom });
+    say(`已定位到「${n.name || "对象"}」`);
+  }, [doc, say, setSelected, vp]);
+
   /* ---------------- 视图管理 ---------------- */
   useEffect(() => {
     try {
@@ -2770,6 +2785,7 @@ export default function EditorShell(props: Props) {
         { label: "信息面板", key: "F8", checked: infoOpen, run: () => setInfoOpen((v) => !v) },
         { label: "文档信息面板", checked: docInfoOpen, run: () => setDocInfoOpen((v) => !v) },
         { label: "导航器面板", checked: navOpen, run: () => setNavOpen((v) => !v) },
+        { label: "链接", checked: linksOpen, run: () => setLinksOpen((v) => !v) },
         { label: "", sep: true },
         { label: "恢复默认工作区", run: () => { setTab("props"); setDockOpen(true); fit(); } },
       ],
@@ -3451,6 +3467,16 @@ export default function EditorShell(props: Props) {
             setSelected(ids);
             say(`已选中 ${ids.length} 个对象`);
           }}
+        />
+      )}
+      {linksOpen && (
+        <LinksPanel
+          doc={doc}
+          version={store.version}
+          selected={safeSelected}
+          onClose={() => setLinksOpen(false)}
+          onPick={(id) => setSelected([id])}
+          onLocate={locateLink}
         />
       )}
       {navOpen && (

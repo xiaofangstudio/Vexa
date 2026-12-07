@@ -1,3 +1,11 @@
+- 版本：`0.1.0`（第一百一十七批：窗口 > 链接面板）
+- 文件：`release\Vexa.exe`
+- 大小：`7,899,648 B`
+- SHA256：`2C23BECD7E6E663165E3EBF4857A79595600F705F36CB4A6B8A1B880A996506D`
+- 构建时间：`2026-12-07 10:06`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_0.1.0_x64-setup.exe`（2,460,232 B，SHA256 `B2C56E9FC1A272B7A2A0744B5093B77D2C4866CD66728B50397FEB2FEA30764F`）
+- 链接面板验收（第一百一十七批）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.links.mts` 28 项 PASS（递归收集、嵌入/缺失判定、符号引用计数、计数与汇总文案、搜索四路、行文本、linkAt）；全部 82 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch117.mjs`）：矩形建符号后置入 2 个实例，窗口 > 链接打开 520px 浮窗，两行都是「符号 / 符号引用 2」，副标题「2 个链接」、页脚「2 个符号实例」；搜索「符号」2 行、「zzz」0 行且空态文案正确、副标题变「0 / 2 个链接」；点「定位」缩放 33% → 185% 并高亮该行，双击行同样定位；打开时菜单打勾、Esc 关闭后取消勾选；清单 scrollWidth 485 = clientWidth 485 不横向溢出、0 灰罩、0 浮窗残留、0 运行时异常。修掉一处对比度问题：选中行文字原用 `--accent-ink`（浅色主题下是 #fff）导致名称看不清，改成 `--text-1` + 左侧 2px 强调条 + 名称加粗。
 - 版本：`0.1.0`（第一百一十六批：对象 > 混合 > 扩展）
 - 文件：`release\Vexa.exe`
 - 大小：`7,898,112 B`
