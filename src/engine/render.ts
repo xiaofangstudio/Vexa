@@ -6,7 +6,8 @@ import { widthHandles, widthOutline, widthPreview } from "../core/width";
 import { strokeAlignLoops } from "../core/strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
-import { effectCss, innerGlows, warpedGeometry } from "../core/effects";
+import { effectCss, featherOf, innerGlows, warpedGeometry } from "../core/effects";
+import { featherRadius } from "../core/feather";
 import { glowBlur, glowColor } from "../core/glow";
 import { outlineLayers, pixelBufferRect, pixelBufferSize, pixelGridOn, trimPolicy } from "../core/viewmode";
 import { groupBox } from "./pick";
@@ -677,8 +678,27 @@ function drawNodeWithEffects(
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
   if (node.blend && node.blend !== "normal") ctx.globalCompositeOperation = node.blend;
+  // 羽化：把轮廓自己模糊一遍当遮罩，原图求交后边缘变软、内部照旧清晰
+  const feather = featherOf(fx);
+  let src = layer;
+  if (feather && featherRadius(feather) > 0) {
+    const soft = acquireFxLayer(cv.width, cv.height);
+    const sctx = soft.getContext("2d");
+    if (sctx) {
+      sctx.setTransform(1, 0, 0, 1, 0, 0);
+      sctx.globalCompositeOperation = "source-over";
+      sctx.clearRect(0, 0, soft.width, soft.height);
+      sctx.filter = `blur(${featherRadius(feather) * scale}px)`;
+      sctx.drawImage(layer, 0, 0);
+      sctx.filter = "none";
+      sctx.globalCompositeOperation = "source-in";
+      sctx.drawImage(layer, 0, 0);
+      sctx.globalCompositeOperation = "source-over";
+      src = soft;
+    }
+  }
   ctx.filter = effectCss(fx, scale);
-  ctx.drawImage(layer, 0, 0);
+  ctx.drawImage(src, 0, 0);
   ctx.filter = "none";
   ctx.restore();
   // 内发光 = 轮廓内「实体减去模糊后的实体」：内部被抹掉，只剩贴着边的一圈，再按原轮廓裁形

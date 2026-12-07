@@ -1,3 +1,11 @@
+- 版本：`0.1.0`（第一百一十九批：效果 > 风格化 > 羽化）
+- 文件：`release\Vexa.exe`
+- 大小：`7,901,696 B`
+- SHA256：`21CBE080728624606BDD0735B5D9851F03047CB1D93910C4647E022CAE9588EE`
+- 构建时间：`2026-12-07 13:34`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_0.1.0_x64-setup.exe`（2,462,307 B，SHA256 `77055C788BD106AB8BA8471C6E207BE46665795DF10FCFC928FC545575C77BD4`）
+- 羽化验收（第一百一十九批）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.feather.mts` 24 项 PASS（默认 6、半径 0–250 夹取与 NaN 回退、describeEffect 文案、SVG SourceAlpha→Composite in→Merge 与编号避让、effectCss 不收羽化、与发光同用编号不撞、写回去重与两条上限）；全部 84 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch119.mjs`）：效果 > 风格化子菜单第三项「羽化…」，440px 浮窗标题「羽化」、副标题「应用到 1 个对象」、半径默认 6、滑块与数值双向同步、页脚「羽化 60px」、预览按半径柔化（封顶 14px 免得糊成一团），0 灰罩、内容无横向溢出；确定后画布软边像素 2,709 → 16,226、实心区 60,801 → 45,106、内部均色 214 → 218（只削边不糊内部）；重开回填 60，改 120 后软边再涨到 33,384；取消不写回；清除效果后软边回到 2,709、实心恢复 60,801；Ctrl+Z 撤销又带回羽化；菜单回显「羽化：羽化 半径 60」；0 浮窗残留、0 运行时异常。修掉三处问题：`svgFilterMarkup` 的 for 循环缺右括号导致 TS1005；`normEffect` 的 dropShadow 少了 `)` 且没接发光/羽化分支；弹窗预览按半径一半模糊会把 70px 方块糊成光斑，改封顶 14px。
 - 版本：`0.1.0`（第一百一十八批：效果 > 风格化 外发光 / 内发光）
 - 文件：`release\Vexa.exe`
 - 大小：`7,901,184 B`

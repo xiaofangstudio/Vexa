@@ -1,0 +1,73 @@
+.feather-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.feather-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+}
+
+.feather-num-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.feather-num-row input[type="range"] {
+  flex: 1;
+}
+
+.feather-num-row .num {
+  width: 68px;
+  height: 26px;
+  font-size: 12px;
+}
+
+.feather-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.feather-preview-label {
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+}
+
+.feather-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 110px;
+  border: 1px solid var(--line, #ececf2);
+  border-radius: 8px;
+  background: #f6f7fa;
+  overflow: hidden;
+}
+
+.feather-preview-box {
+  display: block;
+  width: 70px;
+  height: 70px;
+  border-radius: 6px;
+  background: #2d6cff;
+}
+
+.feather-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-3, #8a8a96);
+}
+
+.feather-foot-note {
+  margin-right: auto;
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+  font-variant-numeric: tabular-nums;
+}

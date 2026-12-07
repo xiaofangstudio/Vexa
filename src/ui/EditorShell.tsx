@@ -18,8 +18,9 @@ import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, si
 import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
-import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, describeEffect, distortEffectOf, glowEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
+import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, describeEffect, distortEffectOf, glowEffectOf, featherEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
 import { GLOW_LABELS, describeGlow, type GlowKind } from "../core/glow";
+import { describeFeather, type FeatherEffect } from "../core/feather";
 import { DISTORT_LABELS, describeDistort, type DistortStyle } from "../core/distort";
 import { warpSelection, type WarpOptions } from "../core/warp";
 import { BLEND_SPACING_LABELS, DEFAULT_BLEND_DISTANCE, DEFAULT_BLEND_STEPS, blendInfoOf, blendSpineInfo, clearBlendSpine, expandBlend, expandHint, expandLabel, expandableBlendIds, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, resolveBlendSteps, reverseBlendStack, setBlendSpine, type BlendOutcome, type BlendSpacing } from "../core/blend";
@@ -117,6 +118,7 @@ import ShortcutPanel from "./ShortcutPanel";
 import FindDialog from "./FindDialog";
 import LinksPanel from "./LinksPanel";
 import GlowDialog from "./GlowDialog";
+import FeatherDialog from "./FeatherDialog";
 import SimplifyDialog from "./SimplifyDialog";
 import { applySimplify, type SimplifyOptions } from "../core/simplify";
 import { canIsolate, isolationRootOf, selectableRoots } from "../core/isolation";
@@ -475,6 +477,7 @@ export default function EditorShell(props: Props) {
   const [convertShapeKind, setConvertShapeKind] = useState<ConvertShapeKind | null>(null);
   /** 效果 > 风格化：外 / 内发光 */
   const [glowOpen, setGlowOpen] = useState<GlowKind | null>(null);
+  const [featherOpen, setFeatherOpen] = useState(false);
   /** 效果 > 扭曲和变换 > 变换（副本） */
   const [transformEffectOpen, setTransformEffectOpen] = useState(false);
   /** 对象 > 混合弹窗：make 建立、edit 改步数 */
@@ -1525,6 +1528,11 @@ export default function EditorShell(props: Props) {
     if (safeSelected.length !== 1) return null;
     const n = doc.nodes[safeSelected[0]];
     return n ? glowEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+  const featherInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? featherEffectOf(n) : null;
   }, [doc, safeSelected, store.version]);
   const warpInitial = useMemo(() => {
     if (safeSelected.length !== 1) return null;
@@ -2683,8 +2691,12 @@ export default function EditorShell(props: Props) {
               label: `${label}…`,
               run: () => setGlowOpen(id),
             })),
+            { label: "羽化…", run: () => setFeatherOpen(true) },
             ...(glowInitial
               ? [{ label: "", sep: true }, { label: `当前：${describeGlow(glowInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(featherInitial
+              ? [{ label: `羽化：${describeFeather(featherInitial)}`, run: () => {}, disabled: true }]
               : []),
           ],
         },
@@ -3408,6 +3420,14 @@ export default function EditorShell(props: Props) {
           count={Math.max(1, safeSelected.length)}
           onApply={(fx) => applyEffectSel(fx)}
           onClose={() => setGlowOpen(null)}
+        />
+      )}
+      {featherOpen && (
+        <FeatherDialog
+          initial={featherInitial}
+          count={Math.max(1, safeSelected.length)}
+          onApply={(fx: FeatherEffect) => applyEffectSel(fx)}
+          onClose={() => setFeatherOpen(false)}
         />
       )}
       {warpEffectOpen && (

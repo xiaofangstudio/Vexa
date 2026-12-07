@@ -10,6 +10,7 @@ import { defaultDistort, describeDistort, distortNodeGeometry, normalizeDistort,
 import { convertShapeSubpaths, defaultConvertShape, describeConvertShape, normalizeConvertShape, type ConvertShapeKind, type ConvertShapeOptions } from "./convertShape";
 import { DEFAULT_TRANSFORM_EFFECT, describeTransformEffect, normalizeTransformEffect, transformEffectGeometry, type TransformEffectOptions } from "./transformEffect";
 import { defaultGlow, describeGlow, glowCss, glowSvgMarkup, isGlow, normalizeGlow, type GlowEffect, type GlowKind } from "./glow";
+import { defaultFeather, describeFeather, featherSvgMarkup, normalizeFeather, type FeatherEffect } from "./feather";
 
 export interface DropShadowEffect {
   kind: "dropShadow";
@@ -59,7 +60,7 @@ export interface TransformEffectShell {
   opts: TransformEffectOptions;
 }
 
-export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect;
+export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect | FeatherEffect;
 
 export const EFFECT_LABELS: [NodeEffect["kind"], string][] = [
   ["dropShadow", "投影"],
@@ -100,6 +101,26 @@ export function defaultTransformEffect(): TransformEffectShell {
 
 export function isTransformEffect(fx: NodeEffect): fx is TransformEffectShell {
   return fx.kind === "transform";
+}
+
+export function isFeatherEffect(fx: NodeEffect): fx is FeatherEffect {
+  return fx.kind === "feather";
+}
+
+/** 取节点上的羽化效果（最多一条）。 */
+export function featherEffectOf(node: { effects?: NodeEffect[] }): FeatherEffect | null {
+  const hit = (node.effects ?? []).find(isFeatherEffect);
+  return hit ? normalizeFeather(hit) : null;
+}
+
+/** 渲染层要知道羽化半径：它要在离屏层里削边缘，不能走 CSS 滤镜。 */
+export function featherOf(list: NodeEffect[]): FeatherEffect | null {
+  const hit = list.find(isFeatherEffect);
+  return hit ? normalizeFeather(hit) : null;
+}
+
+export function defaultFeatherEffect(): FeatherEffect {
+  return defaultFeather();
 }
 
 export function isGlowEffect(fx: NodeEffect): fx is GlowEffect {
@@ -233,8 +254,8 @@ export function effectCss(list: NodeEffect[], scale = 1): string {
     } else if (fx.kind === "outerGlow") {
       const css = glowCss(fx, s);
       if (css) parts.push(css);
-    } else if (fx.kind === "innerGlow") {
-      // 内发光贴轮廓内侧，交给渲染层离屏遮蔽，不用 CSS 滤镜
+    } else if (fx.kind === "innerGlow" || fx.kind === "feather") {
+      // 内发光贴轮廓内侧、羽化只削边缘，都要在渲染层离屏处理，不用 CSS 滤镜
       continue;
     } else if (fx.kind === "dropShadow") {
       const blur = clampNum(fx.blur, 0, 400, 4);
@@ -263,6 +284,8 @@ export function svgFilterMarkup(id: string, list: NodeEffect[]): string {
       body += `<feGaussianBlur stdDeviation="${round(r / 2)}"/>`;
     } else if (fx.kind === "outerGlow" || fx.kind === "innerGlow") {
       body += glowSvgMarkup(normalizeGlow(fx), glowIdx++);
+    } else if (fx.kind === "feather") {
+      body += featherSvgMarkup(normalizeFeather(fx), glowIdx++);
     } else if (fx.kind === "dropShadow") {
       const blur = clampNum(fx.blur, 0, 400, 4);
       const dx = clampNum(fx.dx, -2000, 2000, 0);
@@ -290,6 +313,7 @@ export function describeEffect(fx: NodeEffect): string {
   if (fx.kind === "transform") return describeTransformEffect(fx.opts);
   if (fx.kind === "blur") return `高斯模糊 半径 ${round(fx.radius)}`;
   if (fx.kind === "outerGlow" || fx.kind === "innerGlow") return describeGlow(normalizeGlow(fx));
+  if (fx.kind === "feather") return describeFeather(normalizeFeather(fx));
   if (fx.kind !== "dropShadow") return "效果";
   return `投影 ${round(fx.dx)}/${round(fx.dy)} 模糊 ${round(fx.blur)} ${normHex(fx.color).toUpperCase()} ${Math.round(clampNum(fx.opacity, 0, 1, 0.45) * 100)}%`;
 }
@@ -377,6 +401,12 @@ function normEffect(fx: NodeEffect): NodeEffect | null {
       color: normHex(fx.color),
       opacity: clampNum(fx.opacity, 0, 1, 0.45),
     };
+  }
+  if (fx.kind === "outerGlow" || fx.kind === "innerGlow") {
+    return normalizeGlow(fx as GlowEffect);
+  }
+  if (fx.kind === "feather") {
+    return normalizeFeather(fx as FeatherEffect);
   }
   if (fx.kind === "warp") {
     const o = normalizeWarp(fx as unknown as WarpOptions);
