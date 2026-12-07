@@ -11,6 +11,7 @@ import { convertShapeSubpaths, defaultConvertShape, describeConvertShape, normal
 import { DEFAULT_TRANSFORM_EFFECT, describeTransformEffect, normalizeTransformEffect, transformEffectGeometry, type TransformEffectOptions } from "./transformEffect";
 import { defaultGlow, describeGlow, glowCss, glowSvgMarkup, isGlow, normalizeGlow, type GlowEffect, type GlowKind } from "./glow";
 import { defaultFeather, describeFeather, featherSvgMarkup, normalizeFeather, type FeatherEffect } from "./feather";
+import { defaultMosaic, describeMosaic, normalizeMosaic, type MosaicEffect } from "./mosaic";
 
 export interface DropShadowEffect {
   kind: "dropShadow";
@@ -60,7 +61,7 @@ export interface TransformEffectShell {
   opts: TransformEffectOptions;
 }
 
-export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect | FeatherEffect;
+export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect | FeatherEffect | MosaicEffect;
 
 export const EFFECT_LABELS: [NodeEffect["kind"], string][] = [
   ["dropShadow", "投影"],
@@ -121,6 +122,25 @@ export function featherOf(list: NodeEffect[]): FeatherEffect | null {
 
 export function defaultFeatherEffect(): FeatherEffect {
   return defaultFeather();
+}
+
+export function isMosaicEffect(fx: NodeEffect): fx is MosaicEffect {
+  return fx.kind === "mosaic";
+}
+
+/** 取节点上的马赛克效果（最多一条）。 */
+export function mosaicEffectOf(node: { effects?: NodeEffect[] }): MosaicEffect | null {
+  const hit = (node.effects ?? []).find(isMosaicEffect);
+  return hit ? normalizeMosaic(hit) : null;
+}
+
+export function mosaicOf(list: NodeEffect[]): MosaicEffect | null {
+  const hit = list.find(isMosaicEffect);
+  return hit ? normalizeMosaic(hit) : null;
+}
+
+export function defaultMosaicEffect(): MosaicEffect {
+  return defaultMosaic();
 }
 
 export function isGlowEffect(fx: NodeEffect): fx is GlowEffect {
@@ -254,7 +274,7 @@ export function effectCss(list: NodeEffect[], scale = 1): string {
     } else if (fx.kind === "outerGlow") {
       const css = glowCss(fx, s);
       if (css) parts.push(css);
-    } else if (fx.kind === "innerGlow" || fx.kind === "feather") {
+    } else if (fx.kind === "innerGlow" || fx.kind === "feather" || fx.kind === "mosaic") {
       // 内发光贴轮廓内侧、羽化只削边缘，都要在渲染层离屏处理，不用 CSS 滤镜
       continue;
     } else if (fx.kind === "dropShadow") {
@@ -314,6 +334,7 @@ export function describeEffect(fx: NodeEffect): string {
   if (fx.kind === "blur") return `高斯模糊 半径 ${round(fx.radius)}`;
   if (fx.kind === "outerGlow" || fx.kind === "innerGlow") return describeGlow(normalizeGlow(fx));
   if (fx.kind === "feather") return describeFeather(normalizeFeather(fx));
+  if (fx.kind === "mosaic") return describeMosaic(normalizeMosaic(fx));
   if (fx.kind !== "dropShadow") return "效果";
   return `投影 ${round(fx.dx)}/${round(fx.dy)} 模糊 ${round(fx.blur)} ${normHex(fx.color).toUpperCase()} ${Math.round(clampNum(fx.opacity, 0, 1, 0.45) * 100)}%`;
 }

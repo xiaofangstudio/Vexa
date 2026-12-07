@@ -6,8 +6,9 @@ import { widthHandles, widthOutline, widthPreview } from "../core/width";
 import { strokeAlignLoops } from "../core/strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
-import { effectCss, featherOf, innerGlows, warpedGeometry } from "../core/effects";
+import { effectCss, featherOf, innerGlows, mosaicOf, warpedGeometry } from "../core/effects";
 import { featherRadius } from "../core/feather";
+import { mosaicCell } from "../core/mosaic";
 import { glowBlur, glowColor } from "../core/glow";
 import { outlineLayers, pixelBufferRect, pixelBufferSize, pixelGridOn, trimPolicy } from "../core/viewmode";
 import { groupBox } from "./pick";
@@ -695,6 +696,31 @@ function drawNodeWithEffects(
       sctx.drawImage(layer, 0, 0);
       sctx.globalCompositeOperation = "source-over";
       src = soft;
+    }
+  }
+  // 马赛克：整层降采样到「网格格数」再关掉插值放大，得到对齐单元格的硬边色块
+  const mosaic = mosaicOf(fx);
+  if (mosaic && mosaicCell(mosaic) > 0 && src.width && src.height) {
+    const step = Math.max(1, mosaicCell(mosaic) * scale);
+    const gw = Math.max(1, Math.round(src.width / step));
+    const gh = Math.max(1, Math.round(src.height / step));
+    const small = document.createElement("canvas");
+    small.width = gw;
+    small.height = gh;
+    const mctx = small.getContext("2d");
+    if (mctx) {
+      mctx.imageSmoothingEnabled = true;
+      mctx.drawImage(src, 0, 0, src.width, src.height, 0, 0, gw, gh);
+      const block = acquireFxLayer(cv.width, cv.height);
+      const bctx = block.getContext("2d");
+      if (bctx) {
+        bctx.setTransform(1, 0, 0, 1, 0, 0);
+        bctx.globalCompositeOperation = "source-over";
+        bctx.clearRect(0, 0, block.width, block.height);
+        bctx.imageSmoothingEnabled = false;
+        bctx.drawImage(small, 0, 0, gw, gh, 0, 0, gw * step, gh * step);
+        src = block;
+      }
     }
   }
   ctx.filter = effectCss(fx, scale);
