@@ -1,9 +1,14 @@
 import { useMemo, useState } from "react";
 import FloatingWindow from "./FloatingWindow";
 import {
+  FIND_EFFECTS,
   FIND_KINDS,
+  FIND_SORTS,
   collectFindItems,
   defaultFind,
+  effectsLabel,
+  findFonts,
+  findListText,
   findMatches,
   findResultLabel,
   findSummary,
@@ -39,10 +44,12 @@ const KIND_ICON: Record<string, string> = {
 export default function FindDialog({ doc, version, onClose, onPick, onPickAll }: Props) {
   const [raw, setRaw] = useState<FindFilter>(() => defaultFind());
   const filter = useMemo(() => normalizeFind(raw), [raw]);
+  const [copied, setCopied] = useState("");
 
   // version 进依赖：文档改了要重新算盒和颜色
   const items = useMemo(() => collectFindItems(doc), [doc, version]);
   const matches = useMemo(() => findMatches(items, filter), [items, filter]);
+  const fonts = useMemo(() => findFonts(items), [items]);
 
   const patch = (p: Partial<FindFilter>) => setRaw((f) => ({ ...f, ...p }));
 
@@ -53,12 +60,14 @@ export default function FindDialog({ doc, version, onClose, onPick, onPickAll }:
       className="fd-row"
       data-id={it.id}
       onClick={() => onPick(it.id)}
-      title={`${it.name} · ${Math.round(it.box.w)} × ${Math.round(it.box.h)}`}
+      title={`${it.name} · ${Math.round(it.box.w)} × ${Math.round(it.box.h)}${it.kind === "text" ? ` · ${it.font} ${it.size}px` : ""} · 不透明度 ${it.opacityPct}% · 效果 ${effectsLabel(it)}`}
     >
       <span className="fd-kind">{KIND_ICON[it.kind] ?? it.kind}</span>
       <span className="fd-name" style={{ paddingLeft: it.depth * 10 }}>
         {it.name}
       </span>
+      {it.kind === "text" ? <span className="fd-meta">{it.size}px</span> : null}
+      {it.effects.length ? <span className="fd-fx">{effectsLabel(it)}</span> : null}
       <span className="fd-dim">
         {Math.round(it.box.w)} × {Math.round(it.box.h)}
       </span>
@@ -66,6 +75,20 @@ export default function FindDialog({ doc, version, onClose, onPick, onPickAll }:
       {it.locked ? <span className="fd-flag">锁定</span> : null}
     </button>
   );
+
+  const copyList = async () => {
+    const text = findListText(matches, filter);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(`已复制 ${matches.length} 行`);
+    } catch {
+      setCopied("复制失败，请检查剪贴板权限");
+    }
+    window.setTimeout(() => setCopied(""), 1800);
+  };
+
+  const visValue = filter.hiddenOnly ? "only" : filter.skipHidden ? "skip" : "all";
+  const setVis = (v: string) => patch({ hiddenOnly: v === "only", skipHidden: v === "skip" });
 
   return (
     <FloatingWindow
@@ -77,8 +100,11 @@ export default function FindDialog({ doc, version, onClose, onPick, onPickAll }:
       onClose={onClose}
       footer={
         <div className="fd-foot">
-          <span>{findSummary(filter)}</span>
+          <span>{copied || findSummary(filter)}</span>
           <span className="fd-foot-btns">
+            <button className="btn" id="fd-copy" disabled={!matches.length} onClick={copyList} title="把结果按一行一个对象复制成纯文本">
+              复制清单
+            </button>
             <button className="btn" onClick={() => setRaw(defaultFind())}>
               重置
             </button>
@@ -179,14 +205,108 @@ export default function FindDialog({ doc, version, onClose, onPick, onPickAll }:
               onChange={(e) => patch({ maxH: Number(e.target.value) })}
             />
           </div>
-          <label className="fd-check">
+          <label className="fd-field">
+            <span>字体</span>
+            <select id="fd-font" value={filter.font} onChange={(e) => patch({ font: e.target.value })}>
+              <option value="">任意字体</option>
+              {fonts.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="fd-field fd-size">
+            <span>字号</span>
             <input
-              id="fd-skip"
-              type="checkbox"
-              checked={filter.skipHidden}
-              onChange={(e) => patch({ skipHidden: e.target.checked })}
+              id="fd-minsize"
+              type="number"
+              min={0}
+              value={raw.minSize || ""}
+              placeholder="≥"
+              onChange={(e) => patch({ minSize: Number(e.target.value) })}
             />
-            跳过隐藏对象
+            <i>–</i>
+            <input
+              id="fd-maxsize"
+              type="number"
+              min={0}
+              value={raw.maxSize || ""}
+              placeholder="≤"
+              onChange={(e) => patch({ maxSize: Number(e.target.value) })}
+            />
+          </div>
+          <label className="fd-field">
+            <span>效果</span>
+            <select id="fd-effect" value={filter.effect} onChange={(e) => patch({ effect: e.target.value })}>
+              {FIND_EFFECTS.map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="fd-field fd-size">
+            <span>描边宽</span>
+            <input
+              id="fd-minstroke"
+              type="number"
+              min={0}
+              step={0.5}
+              value={raw.minStroke || ""}
+              placeholder="≥"
+              onChange={(e) => patch({ minStroke: Number(e.target.value) })}
+            />
+            <i>–</i>
+            <input
+              id="fd-maxstroke"
+              type="number"
+              min={0}
+              step={0.5}
+              value={raw.maxStroke || ""}
+              placeholder="≤"
+              onChange={(e) => patch({ maxStroke: Number(e.target.value) })}
+            />
+          </div>
+          <div className="fd-field fd-size">
+            <span>不透明</span>
+            <input
+              id="fd-minopacity"
+              type="number"
+              min={0}
+              max={100}
+              value={raw.minOpacity || ""}
+              placeholder="≥%"
+              onChange={(e) => patch({ minOpacity: Number(e.target.value) })}
+            />
+            <i>–</i>
+            <input
+              id="fd-maxopacity"
+              type="number"
+              min={0}
+              max={100}
+              value={raw.maxOpacity || ""}
+              placeholder="≤%"
+              onChange={(e) => patch({ maxOpacity: Number(e.target.value) })}
+            />
+          </div>
+          <label className="fd-field">
+            <span>可见性</span>
+            <select id="fd-vis" value={visValue} onChange={(e) => setVis(e.target.value)}>
+              <option value="skip">跳过隐藏</option>
+              <option value="all">全部</option>
+              <option value="only">只看隐藏</option>
+            </select>
+          </label>
+          <label className="fd-field">
+            <span>排序</span>
+            <select id="fd-sort" value={filter.sort} onChange={(e) => patch({ sort: e.target.value as FindFilter["sort"] })}>
+              {FIND_SORTS.map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
 

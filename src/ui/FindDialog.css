@@ -26,8 +26,10 @@
 }
 
 .fd-field > span {
-  flex: 0 0 30px;
+  flex: 0 0 40px;
   font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
   color: var(--fg-dim, #8a8f98);
 }
 
@@ -53,7 +55,7 @@
 }
 
 .fd-field.fd-size > span {
-  flex-basis: 22px;
+  flex-basis: 34px;
 }
 
 .fd-field.fd-size i {
@@ -154,23 +156,49 @@
 
 .fd-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: flex-end;
+  gap: 6px 10px;
   width: 100%;
   font-size: 10.5px;
   color: var(--fg-dim, #8a8f98);
 }
 
 .fd-foot > span:first-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1 1 100%;
+  white-space: normal;
+  line-height: 1.45;
 }
 
 .fd-foot-btns {
   flex: 0 0 auto;
   display: inline-flex;
   gap: 6px;
+}
+
+.fd-meta {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-dim, #8a8f98);
+}
+
+.fd-fx {
+  flex: 0 0 auto;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 15px;
+  border-radius: 4px;
+  color: #2f6bd6;
+  background: rgba(47, 124, 246, 0.14);
+}
+
+.fd-foot-btns .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
