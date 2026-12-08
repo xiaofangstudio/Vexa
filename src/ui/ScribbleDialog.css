@@ -1,0 +1,97 @@
+.scribble-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scribble-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+}
+
+.scribble-num-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.scribble-num-row input[type="range"] {
+  flex: 1;
+}
+
+.scribble-num-row .num {
+  width: 68px;
+  height: 26px;
+  font-size: 12px;
+}
+
+.scribble-dirs {
+  display: flex;
+  border: 1px solid var(--line, #ececf2);
+  border-radius: 6px;
+  overflow: hidden;
+  width: max-content;
+}
+
+.scribble-dir {
+  height: 26px;
+  padding: 0 14px;
+  border: 0;
+  background: #fff;
+  font-size: 12px;
+  color: var(--text-2, #55555f);
+  cursor: pointer;
+}
+
+.scribble-dir + .scribble-dir {
+  border-left: 1px solid var(--line, #ececf2);
+}
+
+.scribble-dir.is-on {
+  background: var(--accent-soft, #eaf0ff);
+  color: var(--accent, #2d6cff);
+  font-weight: 600;
+}
+
+.scribble-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scribble-preview-label {
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+}
+
+.scribble-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 92px;
+  border: 1px solid var(--line, #ececf2);
+  border-radius: 8px;
+  background: #f6f7fa;
+  overflow: hidden;
+}
+
+.scribble-preview canvas {
+  display: block;
+}
+
+.scribble-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-3, #8a8a96);
+}
+
+.scribble-foot-note {
+  margin-right: auto;
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+  font-variant-numeric: tabular-nums;
+}

@@ -6,12 +6,14 @@ import { widthHandles, widthOutline, widthPreview } from "../core/width";
 import { strokeAlignLoops } from "../core/strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
-import { effectCss, crystallizeOf, featherOf, halftoneOf, innerGlows, mosaicOf, pointillizeOf, radialBlurOf, warpedGeometry } from "../core/effects";
+import { effectCss, crystallizeOf, featherOf, halftoneOf, innerGlows, mosaicOf, pointillizeOf, radialBlurOf, scribbleOf, cutoutOf, warpedGeometry } from "../core/effects";
 import { featherRadius } from "../core/feather";
 import { mosaicCell } from "../core/mosaic";
 import { pixelCell } from "../core/pixelate";
 import { HALFTONE_INK, halftoneRadius } from "../core/halftone";
 import { radialBlurCanvas } from "../core/radialBlur";
+import { scribbleCanvas, scribbleWidth } from "../core/scribble";
+import { cutoutCanvas } from "../core/cutout";
 import { glowBlur, glowColor } from "../core/glow";
 import { outlineLayers, pixelBufferRect, pixelBufferSize, pixelGridOn, trimPolicy } from "../core/viewmode";
 import { groupBox } from "./pick";
@@ -932,6 +934,18 @@ function halftoneInto(src: HTMLCanvasElement, radiusPx: number, angles: number[]
     const cyp = m.b * (b.x + b.w / 2) + m.d * (b.y + b.h / 2) + m.f;
     const out = acquireFxLayer(cv.width, cv.height);
     if (radialBlurCanvas(src, out, { x: cxp, y: cyp }, radial)) src = out;
+  }
+  // 涂抹：整层换成乱线，最后用原层 alpha 裁形（负路径重叠允许向外冒）
+  const scribble = scribbleOf(fx);
+  if (scribble && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (scribbleCanvas(src, out, { ...scribble, width: scribbleWidth(scribble) }, scale)) src = out;
+  }
+  // 木刻：边缘先糊平，再把三个通道各压到 n 个色阶，得到套色硬边
+  const cutout = cutoutOf(fx);
+  if (cutout && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (cutoutCanvas(src, out, cutout, scale)) src = out;
   }
   ctx.filter = effectCss(fx, scale);
   ctx.drawImage(src, 0, 0);

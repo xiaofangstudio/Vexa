@@ -14,6 +14,8 @@ import { defaultFeather, describeFeather, featherSvgMarkup, normalizeFeather, ty
 import { defaultMosaic, describeMosaic, normalizeMosaic, type MosaicEffect } from "./mosaic";
 import { defaultCrystallize, defaultPointillize, describeCrystallize, describePointillize, normalizeCrystallize, normalizePointillize, type CrystallizeEffect, type PointillizeEffect } from "./pixelate";
 import { defaultHalftone, describeHalftone, normalizeHalftone, type HalftoneEffect } from "./halftone";
+import { defaultScribble, describeScribble, normalizeScribble, type ScribbleEffect } from "./scribble";
+import { defaultCutout, describeCutout, normalizeCutout, type CutoutEffect } from "./cutout";
 import { defaultRadialBlur, describeRadialBlur, normalizeRadialBlur, type RadialBlurEffect } from "./radialBlur";
 
 export interface DropShadowEffect {
@@ -64,7 +66,7 @@ export interface TransformEffectShell {
   opts: TransformEffectOptions;
 }
 
-export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect | FeatherEffect | MosaicEffect | CrystallizeEffect | PointillizeEffect | HalftoneEffect | RadialBlurEffect;
+export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect | FeatherEffect | MosaicEffect | CrystallizeEffect | PointillizeEffect | HalftoneEffect | RadialBlurEffect | ScribbleEffect | CutoutEffect;
 
 export const EFFECT_LABELS: [NodeEffect["kind"], string][] = [
   ["dropShadow", "投影"],
@@ -218,6 +220,42 @@ export function defaultHalftoneEffect(): HalftoneEffect {
   return defaultHalftone();
 }
 
+export function isScribbleEffect(fx: NodeEffect): fx is ScribbleEffect {
+  return fx.kind === "scribble";
+}
+
+export function scribbleEffectOf(node: { effects?: NodeEffect[] }): ScribbleEffect | null {
+  const hit = (node.effects ?? []).find(isScribbleEffect);
+  return hit ? normalizeScribble(hit) : null;
+}
+
+export function scribbleOf(list: NodeEffect[]): ScribbleEffect | null {
+  const hit = list.find(isScribbleEffect);
+  return hit ? normalizeScribble(hit) : null;
+}
+
+export function defaultScribbleEffect(): ScribbleEffect {
+  return defaultScribble();
+}
+
+export function isCutoutEffect(fx: NodeEffect): fx is CutoutEffect {
+  return fx.kind === "cutout";
+}
+
+export function cutoutEffectOf(node: { effects?: NodeEffect[] }): CutoutEffect | null {
+  const hit = (node.effects ?? []).find(isCutoutEffect);
+  return hit ? normalizeCutout(hit) : null;
+}
+
+export function cutoutOf(list: NodeEffect[]): CutoutEffect | null {
+  const hit = list.find(isCutoutEffect);
+  return hit ? normalizeCutout(hit) : null;
+}
+
+export function defaultCutoutEffect(): CutoutEffect {
+  return defaultCutout();
+}
+
 export function isGlowEffect(fx: NodeEffect): fx is GlowEffect {
   return isGlow(fx.kind);
 }
@@ -349,7 +387,7 @@ export function effectCss(list: NodeEffect[], scale = 1): string {
     } else if (fx.kind === "outerGlow") {
       const css = glowCss(fx, s);
       if (css) parts.push(css);
-    } else if (fx.kind === "innerGlow" || fx.kind === "feather" || fx.kind === "mosaic" || fx.kind === "crystallize" || fx.kind === "pointillize" || fx.kind === "halftone" || fx.kind === "radialBlur") {
+    } else if (fx.kind === "innerGlow" || fx.kind === "feather" || fx.kind === "mosaic" || fx.kind === "crystallize" || fx.kind === "pointillize" || fx.kind === "halftone" || fx.kind === "radialBlur" || fx.kind === "scribble" || fx.kind === "cutout") {
       // 内发光贴轮廓内侧、羽化只削边缘，都要在渲染层离屏处理，不用 CSS 滤镜
       continue;
     } else if (fx.kind === "dropShadow") {
@@ -413,6 +451,8 @@ export function describeEffect(fx: NodeEffect): string {
   if (fx.kind === "crystallize") return describeCrystallize(normalizeCrystallize(fx));
   if (fx.kind === "pointillize") return describePointillize(normalizePointillize(fx));
   if (fx.kind === "halftone") return describeHalftone(normalizeHalftone(fx));
+    if (fx.kind === "scribble") return describeScribble(normalizeScribble(fx));
+    if (fx.kind === "cutout") return describeCutout(normalizeCutout(fx));
   if (fx.kind === "radialBlur") return describeRadialBlur(normalizeRadialBlur(fx));
   if (fx.kind !== "dropShadow") return "效果";
   return `投影 ${round(fx.dx)}/${round(fx.dy)} 模糊 ${round(fx.blur)} ${normHex(fx.color).toUpperCase()} ${Math.round(clampNum(fx.opacity, 0, 1, 0.45) * 100)}%`;
@@ -522,6 +562,12 @@ function normEffect(fx: NodeEffect): NodeEffect | null {
   }
   if (fx.kind === "radialBlur") {
     return normalizeRadialBlur(fx as RadialBlurEffect);
+  }
+  if (fx.kind === "scribble") {
+    return normalizeScribble(fx as ScribbleEffect);
+  }
+  if (fx.kind === "cutout") {
+    return normalizeCutout(fx as CutoutEffect);
   }
   if (fx.kind === "warp") {
     const o = normalizeWarp(fx as unknown as WarpOptions);

@@ -18,13 +18,15 @@ import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, si
 import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
-import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, crystallizeEffectOf, describeEffect, halftoneEffectOf, radialBlurEffectOf, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, pointillizeEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
+import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, crystallizeEffectOf, describeEffect, halftoneEffectOf, radialBlurEffectOf, scribbleEffectOf, cutoutEffectOf, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, pointillizeEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
 import { GLOW_LABELS, describeGlow, type GlowKind } from "../core/glow";
 import { describeFeather, type FeatherEffect } from "../core/feather";
 import { describeMosaic, type MosaicEffect } from "../core/mosaic";
 import { describeCrystallize, describePointillize, type PixelateEffect, type PixelateKind } from "../core/pixelate";
 import { describeHalftone, type HalftoneEffect } from "../core/halftone";
 import { describeRadialBlur, type RadialBlurEffect } from "../core/radialBlur";
+import { describeScribble, type ScribbleEffect } from "../core/scribble";
+import { describeCutout, type CutoutEffect } from "../core/cutout";
 import { DISTORT_LABELS, describeDistort, type DistortStyle } from "../core/distort";
 import { warpSelection, type WarpOptions } from "../core/warp";
 import { BLEND_SPACING_LABELS, DEFAULT_BLEND_DISTANCE, DEFAULT_BLEND_STEPS, blendInfoOf, blendSpineInfo, clearBlendSpine, expandBlend, expandHint, expandLabel, expandableBlendIds, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, resolveBlendSteps, reverseBlendStack, setBlendSpine, type BlendOutcome, type BlendSpacing } from "../core/blend";
@@ -127,6 +129,8 @@ import MosaicDialog from "./MosaicDialog";
 import PixelateDialog from "./PixelateDialog";
 import HalftoneDialog from "./HalftoneDialog";
 import RadialBlurDialog from "./RadialBlurDialog";
+import ScribbleDialog from "./ScribbleDialog";
+import CutoutDialog from "./CutoutDialog";
 import SimplifyDialog from "./SimplifyDialog";
 import { applySimplify, type SimplifyOptions } from "../core/simplify";
 import { canIsolate, isolationRootOf, selectableRoots } from "../core/isolation";
@@ -497,6 +501,10 @@ export default function EditorShell(props: Props) {
   const [halftoneOpen, setHalftoneOpen] = useState(false);
   /** 效果 > 模糊 > 径向模糊 */
   const [radialOpen, setRadialOpen] = useState(false);
+  /** 效果 > 风格化 > 涂抹 */
+  const [scribbleOpen, setScribbleOpen] = useState(false);
+  /** 效果 > 艺术效果 > 木刻 */
+  const [cutoutOpen, setCutoutOpen] = useState(false);
   /** 效果 > 扭曲和变换 > 变换（副本） */
   const [transformEffectOpen, setTransformEffectOpen] = useState(false);
   /** 对象 > 混合弹窗：make 建立、edit 改步数 */
@@ -1574,6 +1582,16 @@ export default function EditorShell(props: Props) {
     if (safeSelected.length !== 1) return null;
     const n = doc.nodes[safeSelected[0]];
     return n ? radialBlurEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+  const scribbleInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? scribbleEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+  const cutoutInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? cutoutEffectOf(n) : null;
   }, [doc, safeSelected, store.version]);
   const halftoneInitial = useMemo(() => {
     if (safeSelected.length !== 1) return null;
@@ -2775,11 +2793,25 @@ export default function EditorShell(props: Props) {
               run: () => setGlowOpen(id),
             })),
             { label: "羽化…", run: () => setFeatherOpen(true) },
+            { label: "涂抹…", run: () => setScribbleOpen(true) },
             ...(glowInitial
               ? [{ label: "", sep: true }, { label: `当前：${describeGlow(glowInitial)}`, run: () => {}, disabled: true }]
               : []),
             ...(featherInitial
               ? [{ label: `羽化：${describeFeather(featherInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(scribbleInitial
+              ? [{ label: `${describeScribble(scribbleInitial)}`, run: () => {}, disabled: true }]
+              : []),
+          ],
+        },
+        {
+          label: "艺术效果",
+          disabled: !safeSelected.length,
+          children: [
+            { label: "木刻…", run: () => setCutoutOpen(true) },
+            ...(cutoutInitial
+              ? [{ label: "", sep: true }, { label: `${describeCutout(cutoutInitial)}`, run: () => {}, disabled: true }]
               : []),
           ],
         },
@@ -3511,6 +3543,22 @@ export default function EditorShell(props: Props) {
           count={Math.max(1, safeSelected.length)}
           onApply={(fx: MosaicEffect) => applyEffectSel(fx)}
           onClose={() => setMosaicOpen(false)}
+        />
+      )}
+      {scribbleOpen && (
+        <ScribbleDialog
+          initial={scribbleInitial}
+          count={Math.max(1, safeSelected.length)}
+          onApply={(fx: ScribbleEffect) => applyEffectSel(fx)}
+          onClose={() => setScribbleOpen(false)}
+        />
+      )}
+      {cutoutOpen && (
+        <CutoutDialog
+          initial={cutoutInitial}
+          count={Math.max(1, safeSelected.length)}
+          onApply={(fx: CutoutEffect) => applyEffectSel(fx)}
+          onClose={() => setCutoutOpen(false)}
         />
       )}
       {radialOpen && (
