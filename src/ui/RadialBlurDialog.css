@@ -1,0 +1,105 @@
+.radial-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.radial-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+}
+
+.radial-num-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.radial-num-row input[type="range"] {
+  flex: 1;
+}
+
+.radial-num-row .num {
+  width: 68px;
+  height: 26px;
+  font-size: 12px;
+}
+
+.radial-methods {
+  display: flex;
+  gap: 0;
+  border: 1px solid var(--line, #ececf2);
+  border-radius: 6px;
+  overflow: hidden;
+  width: max-content;
+}
+
+.radial-method {
+  height: 26px;
+  padding: 0 14px;
+  border: 0;
+  background: #fff;
+  font-size: 12px;
+  color: var(--text-2, #55555f);
+  cursor: pointer;
+}
+
+.radial-method + .radial-method {
+  border-left: 1px solid var(--line, #ececf2);
+}
+
+.radial-method.is-on {
+  background: var(--accent-soft, #eaf0ff);
+  color: var(--accent, #2d6cff);
+  font-weight: 600;
+}
+
+.radial-select {
+  width: 120px;
+  height: 26px;
+  font-size: 12px;
+}
+
+.radial-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.radial-preview-label {
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+}
+
+.radial-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 128px;
+  border: 1px solid var(--line, #ececf2);
+  border-radius: 8px;
+  background: #f6f7fa;
+  overflow: hidden;
+}
+
+.radial-preview canvas {
+  display: block;
+  border-radius: 6px;
+}
+
+.radial-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-3, #8a8a96);
+}
+
+.radial-foot-note {
+  margin-right: auto;
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+  font-variant-numeric: tabular-nums;
+}

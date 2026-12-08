@@ -33,6 +33,7 @@ export const FIND_EFFECTS: [FindEffect, string][] = [
   ["crystallize", "晶格化"],
   ["pointillize", "点状化"],
   ["halftone", "彩色半调"],
+  ["radialBlur", "径向模糊"],
   ["warp", "变形"],
   ["distort", "扭曲和变换"],
   ["shape", "转换为形状"],

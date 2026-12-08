@@ -2,7 +2,7 @@
  "format": "vexa",
  "version": 1,
  "generator": "Vexa 0.1.0 · 小方工作室",
- "savedAt": "2026-11-25T12:05:23.955Z",
+ "savedAt": "2026-12-07T23:52:23.186Z",
  "doc": {
   "format": "vexa",
   "version": 1,
@@ -299,6 +299,7 @@
    "title",
    "hint"
   ],
-  "seq": 20
+  "seq": 20,
+  "swatches": []
  }
 }

@@ -6,11 +6,12 @@ import { widthHandles, widthOutline, widthPreview } from "../core/width";
 import { strokeAlignLoops } from "../core/strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
-import { effectCss, crystallizeOf, featherOf, halftoneOf, innerGlows, mosaicOf, pointillizeOf, warpedGeometry } from "../core/effects";
+import { effectCss, crystallizeOf, featherOf, halftoneOf, innerGlows, mosaicOf, pointillizeOf, radialBlurOf, warpedGeometry } from "../core/effects";
 import { featherRadius } from "../core/feather";
 import { mosaicCell } from "../core/mosaic";
 import { pixelCell } from "../core/pixelate";
 import { HALFTONE_INK, halftoneRadius } from "../core/halftone";
+import { radialBlurCanvas } from "../core/radialBlur";
 import { glowBlur, glowColor } from "../core/glow";
 import { outlineLayers, pixelBufferRect, pixelBufferSize, pixelGridOn, trimPolicy } from "../core/viewmode";
 import { groupBox } from "./pick";
@@ -922,6 +923,15 @@ function halftoneInto(src: HTMLCanvasElement, radiusPx: number, angles: number[]
   if (halftone && src.width && src.height) {
     const out = acquireFxLayer(cv.width, cv.height);
     if (halftoneInto(src, Math.max(2, halftoneRadius(halftone) * scale), halftone.angles, out)) src = out;
+  }
+  // 径向模糊：绕对象包围盒中心，按圆弧（旋转）或射线（缩放）拉出运动模糊
+  const radial = radialBlurOf(fx);
+  if (radial && src.width && src.height) {
+    const b = nodeBox(node);
+    const cxp = m.a * (b.x + b.w / 2) + m.c * (b.y + b.h / 2) + m.e;
+    const cyp = m.b * (b.x + b.w / 2) + m.d * (b.y + b.h / 2) + m.f;
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (radialBlurCanvas(src, out, { x: cxp, y: cyp }, radial)) src = out;
   }
   ctx.filter = effectCss(fx, scale);
   ctx.drawImage(src, 0, 0);

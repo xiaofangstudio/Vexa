@@ -2,7 +2,7 @@
  "format": "vexa",
  "version": 1,
  "generator": "Vexa 0.1.0 · 小方工作室",
- "savedAt": "2026-11-24T12:32:15.323Z",
+ "savedAt": "2026-12-07T23:52:21.359Z",
  "doc": {
   "format": "vexa",
   "version": 1,
@@ -389,6 +389,7 @@
    "card-group",
    "foot"
   ],
-  "seq": 30
+  "seq": 30,
+  "swatches": []
  }
 }

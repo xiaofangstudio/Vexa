@@ -18,12 +18,13 @@ import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, si
 import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
-import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, crystallizeEffectOf, describeEffect, halftoneEffectOf, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, pointillizeEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
+import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, crystallizeEffectOf, describeEffect, halftoneEffectOf, radialBlurEffectOf, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, pointillizeEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
 import { GLOW_LABELS, describeGlow, type GlowKind } from "../core/glow";
 import { describeFeather, type FeatherEffect } from "../core/feather";
 import { describeMosaic, type MosaicEffect } from "../core/mosaic";
 import { describeCrystallize, describePointillize, type PixelateEffect, type PixelateKind } from "../core/pixelate";
 import { describeHalftone, type HalftoneEffect } from "../core/halftone";
+import { describeRadialBlur, type RadialBlurEffect } from "../core/radialBlur";
 import { DISTORT_LABELS, describeDistort, type DistortStyle } from "../core/distort";
 import { warpSelection, type WarpOptions } from "../core/warp";
 import { BLEND_SPACING_LABELS, DEFAULT_BLEND_DISTANCE, DEFAULT_BLEND_STEPS, blendInfoOf, blendSpineInfo, clearBlendSpine, expandBlend, expandHint, expandLabel, expandableBlendIds, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, resolveBlendSteps, reverseBlendStack, setBlendSpine, type BlendOutcome, type BlendSpacing } from "../core/blend";
@@ -125,6 +126,7 @@ import FeatherDialog from "./FeatherDialog";
 import MosaicDialog from "./MosaicDialog";
 import PixelateDialog from "./PixelateDialog";
 import HalftoneDialog from "./HalftoneDialog";
+import RadialBlurDialog from "./RadialBlurDialog";
 import SimplifyDialog from "./SimplifyDialog";
 import { applySimplify, type SimplifyOptions } from "../core/simplify";
 import { canIsolate, isolationRootOf, selectableRoots } from "../core/isolation";
@@ -493,6 +495,8 @@ export default function EditorShell(props: Props) {
   const [pixelateOpen, setPixelateOpen] = useState<PixelateKind | null>(null);
   /** 效果 > 像素化 > 彩色半调 */
   const [halftoneOpen, setHalftoneOpen] = useState(false);
+  /** 效果 > 模糊 > 径向模糊 */
+  const [radialOpen, setRadialOpen] = useState(false);
   /** 效果 > 扭曲和变换 > 变换（副本） */
   const [transformEffectOpen, setTransformEffectOpen] = useState(false);
   /** 对象 > 混合弹窗：make 建立、edit 改步数 */
@@ -1565,6 +1569,11 @@ export default function EditorShell(props: Props) {
     if (safeSelected.length !== 1) return null;
     const n = doc.nodes[safeSelected[0]];
     return n ? crystallizeEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+  const radialInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? radialBlurEffectOf(n) : null;
   }, [doc, safeSelected, store.version]);
   const halftoneInitial = useMemo(() => {
     if (safeSelected.length !== 1) return null;
@@ -2723,7 +2732,17 @@ export default function EditorShell(props: Props) {
       label: "效果",
       items: [
         { label: "投影…", run: () => setEffectOpen("dropShadow"), disabled: !safeSelected.length },
-        { label: "高斯模糊…", run: () => setEffectOpen("blur"), disabled: !safeSelected.length },
+        {
+          label: "模糊",
+          disabled: !safeSelected.length,
+          children: [
+            { label: "高斯模糊…", run: () => setEffectOpen("blur") },
+            { label: "径向模糊…", run: () => setRadialOpen(true) },
+            ...(radialInitial
+              ? [{ label: "", sep: true }, { label: `${describeRadialBlur(radialInitial)}`, run: () => {}, disabled: true }]
+              : []),
+          ],
+        },
         { label: "变形…", run: () => setWarpEffectOpen(true), disabled: !safeSelected.length },
         {
           label: "像素化",
@@ -3492,6 +3511,14 @@ export default function EditorShell(props: Props) {
           count={Math.max(1, safeSelected.length)}
           onApply={(fx: MosaicEffect) => applyEffectSel(fx)}
           onClose={() => setMosaicOpen(false)}
+        />
+      )}
+      {radialOpen && (
+        <RadialBlurDialog
+          initial={radialInitial}
+          count={Math.max(1, safeSelected.length)}
+          onApply={(fx: RadialBlurEffect) => applyEffectSel(fx)}
+          onClose={() => setRadialOpen(false)}
         />
       )}
       {halftoneOpen && (

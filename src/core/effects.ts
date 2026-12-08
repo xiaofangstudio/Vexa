@@ -14,6 +14,7 @@ import { defaultFeather, describeFeather, featherSvgMarkup, normalizeFeather, ty
 import { defaultMosaic, describeMosaic, normalizeMosaic, type MosaicEffect } from "./mosaic";
 import { defaultCrystallize, defaultPointillize, describeCrystallize, describePointillize, normalizeCrystallize, normalizePointillize, type CrystallizeEffect, type PointillizeEffect } from "./pixelate";
 import { defaultHalftone, describeHalftone, normalizeHalftone, type HalftoneEffect } from "./halftone";
+import { defaultRadialBlur, describeRadialBlur, normalizeRadialBlur, type RadialBlurEffect } from "./radialBlur";
 
 export interface DropShadowEffect {
   kind: "dropShadow";
@@ -63,7 +64,7 @@ export interface TransformEffectShell {
   opts: TransformEffectOptions;
 }
 
-export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect | FeatherEffect | MosaicEffect | CrystallizeEffect | PointillizeEffect | HalftoneEffect;
+export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect | FeatherEffect | MosaicEffect | CrystallizeEffect | PointillizeEffect | HalftoneEffect | RadialBlurEffect;
 
 export const EFFECT_LABELS: [NodeEffect["kind"], string][] = [
   ["dropShadow", "投影"],
@@ -179,6 +180,24 @@ export function pointillizeOf(list: NodeEffect[]): PointillizeEffect | null {
 
 export function defaultPointillizeEffect(): PointillizeEffect {
   return defaultPointillize();
+}
+
+export function isRadialBlurEffect(fx: NodeEffect): fx is RadialBlurEffect {
+  return fx.kind === "radialBlur";
+}
+
+export function radialBlurEffectOf(node: { effects?: NodeEffect[] }): RadialBlurEffect | null {
+  const hit = (node.effects ?? []).find(isRadialBlurEffect);
+  return hit ? normalizeRadialBlur(hit) : null;
+}
+
+export function radialBlurOf(list: NodeEffect[]): RadialBlurEffect | null {
+  const hit = list.find(isRadialBlurEffect);
+  return hit ? normalizeRadialBlur(hit) : null;
+}
+
+export function defaultRadialBlurEffect(): RadialBlurEffect {
+  return defaultRadialBlur();
 }
 
 export function isHalftoneEffect(fx: NodeEffect): fx is HalftoneEffect {
@@ -330,7 +349,7 @@ export function effectCss(list: NodeEffect[], scale = 1): string {
     } else if (fx.kind === "outerGlow") {
       const css = glowCss(fx, s);
       if (css) parts.push(css);
-    } else if (fx.kind === "innerGlow" || fx.kind === "feather" || fx.kind === "mosaic" || fx.kind === "crystallize" || fx.kind === "pointillize" || fx.kind === "halftone") {
+    } else if (fx.kind === "innerGlow" || fx.kind === "feather" || fx.kind === "mosaic" || fx.kind === "crystallize" || fx.kind === "pointillize" || fx.kind === "halftone" || fx.kind === "radialBlur") {
       // 内发光贴轮廓内侧、羽化只削边缘，都要在渲染层离屏处理，不用 CSS 滤镜
       continue;
     } else if (fx.kind === "dropShadow") {
@@ -394,6 +413,7 @@ export function describeEffect(fx: NodeEffect): string {
   if (fx.kind === "crystallize") return describeCrystallize(normalizeCrystallize(fx));
   if (fx.kind === "pointillize") return describePointillize(normalizePointillize(fx));
   if (fx.kind === "halftone") return describeHalftone(normalizeHalftone(fx));
+  if (fx.kind === "radialBlur") return describeRadialBlur(normalizeRadialBlur(fx));
   if (fx.kind !== "dropShadow") return "效果";
   return `投影 ${round(fx.dx)}/${round(fx.dy)} 模糊 ${round(fx.blur)} ${normHex(fx.color).toUpperCase()} ${Math.round(clampNum(fx.opacity, 0, 1, 0.45) * 100)}%`;
 }
@@ -499,6 +519,9 @@ function normEffect(fx: NodeEffect): NodeEffect | null {
   }
   if (fx.kind === "halftone") {
     return normalizeHalftone(fx as HalftoneEffect);
+  }
+  if (fx.kind === "radialBlur") {
+    return normalizeRadialBlur(fx as RadialBlurEffect);
   }
   if (fx.kind === "warp") {
     const o = normalizeWarp(fx as unknown as WarpOptions);
