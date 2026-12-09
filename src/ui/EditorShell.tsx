@@ -18,7 +18,7 @@ import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, si
 import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
-import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, crystallizeEffectOf, describeEffect, halftoneEffectOf, radialBlurEffectOf, scribbleEffectOf, cutoutEffectOf, watercolorEffectOf, dryBrushEffectOf, posterEdgesEffectOf, plasticWrapEffectOf, filmGrainEffectOf, frescoEffectOf, roughPastelsEffectOf, spongeEffectOf, coloredPencilEffectOf, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, pointillizeEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
+import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, crystallizeEffectOf, describeEffect, halftoneEffectOf, radialBlurEffectOf, scribbleEffectOf, cutoutEffectOf, watercolorEffectOf, dryBrushEffectOf, posterEdgesEffectOf, plasticWrapEffectOf, filmGrainEffectOf, frescoEffectOf, roughPastelsEffectOf, spongeEffectOf, coloredPencilEffectOf, texturizerEffectOf, smudgeStickEffectOf, neonGlowEffectOf, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, pointillizeEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
 import { GLOW_LABELS, describeGlow, type GlowKind } from "../core/glow";
 import { describeFeather, type FeatherEffect } from "../core/feather";
 import { describeMosaic, type MosaicEffect } from "../core/mosaic";
@@ -36,6 +36,9 @@ import { describeFresco, type FrescoEffect } from "../core/fresco";
 import { describeRoughPastels, type RoughPastelsEffect } from "../core/roughPastels";
 import { describeSponge, type SpongeEffect } from "../core/sponge";
 import { describeColoredPencil, type ColoredPencilEffect } from "../core/coloredPencil";
+import { describeTexturizer, type TexturizerEffect } from "../core/texturizer";
+import { describeSmudgeStick, type SmudgeStickEffect } from "../core/smudgeStick";
+import { describeNeonGlow, type NeonGlowEffect } from "../core/neonGlow";
 import { DISTORT_LABELS, describeDistort, type DistortStyle } from "../core/distort";
 import { warpSelection, type WarpOptions } from "../core/warp";
 import { BLEND_SPACING_LABELS, DEFAULT_BLEND_DISTANCE, DEFAULT_BLEND_STEPS, blendInfoOf, blendSpineInfo, clearBlendSpine, expandBlend, expandHint, expandLabel, expandableBlendIds, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, resolveBlendSteps, reverseBlendStack, setBlendSpine, type BlendOutcome, type BlendSpacing } from "../core/blend";
@@ -1645,6 +1648,21 @@ export default function EditorShell(props: Props) {
     const n = doc.nodes[safeSelected[0]];
     return n ? coloredPencilEffectOf(n) : null;
   }, [doc, safeSelected, store.version]);
+  const texturizerInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? texturizerEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+  const smudgeStickInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? smudgeStickEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+  const neonGlowInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? neonGlowEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
   const cutoutInitial = useMemo(() => {
     if (safeSelected.length !== 1) return null;
     const n = doc.nodes[safeSelected[0]];
@@ -2876,6 +2894,9 @@ export default function EditorShell(props: Props) {
           { label: "粗糙蜡笔…", run: () => setArtOpen("roughPastels") },
           { label: "海绵…", run: () => setArtOpen("sponge") },
           { label: "彩色铅笔…", run: () => setArtOpen("coloredPencil") },
+          { label: "底纹化…", run: () => setArtOpen("texturizer") },
+          { label: "涂抹棒…", run: () => setArtOpen("smudgeStick") },
+          { label: "霓虹灯光…", run: () => setArtOpen("neonGlow") },
             ...(cutoutInitial
               ? [{ label: "", sep: true }, { label: `${describeCutout(cutoutInitial)}`, run: () => {}, disabled: true }]
               : []),
@@ -2905,6 +2926,15 @@ export default function EditorShell(props: Props) {
               : []),
             ...(coloredPencilInitial
               ? [{ label: `${describeColoredPencil(coloredPencilInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(texturizerInitial
+              ? [{ label: `${describeTexturizer(texturizerInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(smudgeStickInitial
+              ? [{ label: `${describeSmudgeStick(smudgeStickInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(neonGlowInitial
+              ? [{ label: `${describeNeonGlow(neonGlowInitial)}`, run: () => {}, disabled: true }]
               : []),
           ],
         },
@@ -3504,7 +3534,7 @@ export default function EditorShell(props: Props) {
         {(screenMode !== "normal") && (
           <span className="status-mode faint">{screenModeLabel(screenMode)}</span>
         )}
-        <span className="status-ver faint">Vexa 0.1.0</span>
+        <span className="status-ver faint">Vexa 1.2.9</span>
       </div>
 
       {(screenMode !== "normal" || chromeHidden) && (
@@ -3666,10 +3696,16 @@ export default function EditorShell(props: Props) {
                           ? roughPastelsInitial
                           : artOpen === "sponge"
                             ? spongeInitial
-                            : coloredPencilInitial
+                            : artOpen === "coloredPencil"
+                              ? coloredPencilInitial
+                              : artOpen === "texturizer"
+                                ? texturizerInitial
+                                : artOpen === "smudgeStick"
+                                  ? smudgeStickInitial
+                                  : neonGlowInitial
           }
           count={Math.max(1, safeSelected.length)}
-          onApply={(fx) => applyEffectSel(fx as WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect | RoughPastelsEffect | SpongeEffect | ColoredPencilEffect)}
+          onApply={(fx) => applyEffectSel(fx as WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect | RoughPastelsEffect | SpongeEffect | ColoredPencilEffect | TexturizerEffect | SmudgeStickEffect | NeonGlowEffect)}
           onClose={() => setArtOpen(null)}
         />
       )}
@@ -6107,7 +6143,7 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
             <div className="info-row"><span>工程</span><span className="info-val">{doc.name}</span></div>
             <div className="info-row"><span>画板</span><span className="info-val num">{doc.artboards.length} 块 · {Math.round(doc.artboards[boardIndex]?.w ?? 0)} × {Math.round(doc.artboards[boardIndex]?.h ?? 0)}</span></div>
             <div className="info-row"><span>对象</span><span className="info-val num">{doc.root.length} 个 · {doc.unit}</span></div>
-            <div className="info-row"><span>格式</span><span className="info-val">.vex · Vexa 0.1.0</span></div>
+            <div className="info-row"><span>格式</span><span className="info-val">.vex · Vexa 1.2.9</span></div>
           </section>
         </div>
       ) : tab === "layers" ? (

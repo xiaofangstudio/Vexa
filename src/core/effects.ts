@@ -22,6 +22,9 @@ import { defaultFresco, describeFresco, normalizeFresco, type FrescoEffect } fro
 import { defaultRoughPastels, describeRoughPastels, normalizeRoughPastels, type RoughPastelsEffect } from "./roughPastels";
 import { defaultSponge, describeSponge, normalizeSponge, type SpongeEffect } from "./sponge";
 import { defaultColoredPencil, describeColoredPencil, normalizeColoredPencil, type ColoredPencilEffect } from "./coloredPencil";
+import { defaultTexturizer, describeTexturizer, normalizeTexturizer, type TexturizerEffect } from "./texturizer";
+import { defaultSmudgeStick, describeSmudgeStick, normalizeSmudgeStick, type SmudgeStickEffect } from "./smudgeStick";
+import { defaultNeonGlow, describeNeonGlow, normalizeNeonGlow, type NeonGlowEffect } from "./neonGlow";
 import { defaultWatercolor, describeWatercolor, normalizeWatercolor, type WatercolorEffect } from "./watercolor";
 import { defaultDryBrush, describeDryBrush, normalizeDryBrush, type DryBrushEffect } from "./dryBrush";
 import { defaultPosterEdges, describePosterEdges, normalizePosterEdges, type PosterEdgesEffect } from "./posterEdges";
@@ -75,7 +78,7 @@ export interface TransformEffectShell {
   opts: TransformEffectOptions;
 }
 
-export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect | FeatherEffect | MosaicEffect | CrystallizeEffect | PointillizeEffect | HalftoneEffect | RadialBlurEffect | ScribbleEffect | CutoutEffect | WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect | RoughPastelsEffect | SpongeEffect | ColoredPencilEffect;
+export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect | FeatherEffect | MosaicEffect | CrystallizeEffect | PointillizeEffect | HalftoneEffect | RadialBlurEffect | ScribbleEffect | CutoutEffect | WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect | RoughPastelsEffect | SpongeEffect | ColoredPencilEffect | TexturizerEffect | SmudgeStickEffect | NeonGlowEffect;
 
 export const EFFECT_LABELS: [NodeEffect["kind"], string][] = [
   ["dropShadow", "投影"],
@@ -369,6 +372,60 @@ export function defaultColoredPencilEffect(): ColoredPencilEffect {
   return defaultColoredPencil();
 }
 
+export function isTexturizerEffect(fx: NodeEffect): fx is TexturizerEffect {
+  return fx.kind === "texturizer";
+}
+
+export function texturizerEffectOf(node: { effects?: NodeEffect[] }): TexturizerEffect | null {
+  const hit = (node.effects ?? []).find(isTexturizerEffect);
+  return hit ? normalizeTexturizer(hit) : null;
+}
+
+export function texturizerOf(list: NodeEffect[]): TexturizerEffect | null {
+  const hit = list.find(isTexturizerEffect);
+  return hit ? normalizeTexturizer(hit) : null;
+}
+
+export function isSmudgeStickEffect(fx: NodeEffect): fx is SmudgeStickEffect {
+  return fx.kind === "smudgeStick";
+}
+
+export function smudgeStickEffectOf(node: { effects?: NodeEffect[] }): SmudgeStickEffect | null {
+  const hit = (node.effects ?? []).find(isSmudgeStickEffect);
+  return hit ? normalizeSmudgeStick(hit) : null;
+}
+
+export function smudgeStickOf(list: NodeEffect[]): SmudgeStickEffect | null {
+  const hit = list.find(isSmudgeStickEffect);
+  return hit ? normalizeSmudgeStick(hit) : null;
+}
+
+export function isNeonGlowEffect(fx: NodeEffect): fx is NeonGlowEffect {
+  return fx.kind === "neonGlow";
+}
+
+export function neonGlowEffectOf(node: { effects?: NodeEffect[] }): NeonGlowEffect | null {
+  const hit = (node.effects ?? []).find(isNeonGlowEffect);
+  return hit ? normalizeNeonGlow(hit) : null;
+}
+
+export function neonGlowOf(list: NodeEffect[]): NeonGlowEffect | null {
+  const hit = list.find(isNeonGlowEffect);
+  return hit ? normalizeNeonGlow(hit) : null;
+}
+
+export function defaultTexturizerEffect(): TexturizerEffect {
+  return defaultTexturizer();
+}
+
+export function defaultSmudgeStickEffect(): SmudgeStickEffect {
+  return defaultSmudgeStick();
+}
+
+export function defaultNeonGlowEffect(): NeonGlowEffect {
+  return defaultNeonGlow();
+}
+
 export function defaultPlasticWrapEffect(): PlasticWrapEffect {
   return defaultPlasticWrap();
 }
@@ -558,7 +615,7 @@ export function effectCss(list: NodeEffect[], scale = 1): string {
     } else if (fx.kind === "outerGlow") {
       const css = glowCss(fx, s);
       if (css) parts.push(css);
-    } else if (fx.kind === "innerGlow" || fx.kind === "feather" || fx.kind === "mosaic" || fx.kind === "crystallize" || fx.kind === "pointillize" || fx.kind === "halftone" || fx.kind === "radialBlur" || fx.kind === "scribble" || fx.kind === "cutout" || fx.kind === "watercolor" || fx.kind === "dryBrush" || fx.kind === "posterEdges" || fx.kind === "plasticWrap" || fx.kind === "filmGrain" || fx.kind === "fresco" || fx.kind === "roughPastels" || fx.kind === "sponge" || fx.kind === "coloredPencil") {
+    } else if (fx.kind === "innerGlow" || fx.kind === "feather" || fx.kind === "mosaic" || fx.kind === "crystallize" || fx.kind === "pointillize" || fx.kind === "halftone" || fx.kind === "radialBlur" || fx.kind === "scribble" || fx.kind === "cutout" || fx.kind === "watercolor" || fx.kind === "dryBrush" || fx.kind === "posterEdges" || fx.kind === "plasticWrap" || fx.kind === "filmGrain" || fx.kind === "fresco" || fx.kind === "roughPastels" || fx.kind === "sponge" || fx.kind === "coloredPencil" || fx.kind === "texturizer" || fx.kind === "smudgeStick" || fx.kind === "neonGlow") {
       // 内发光贴轮廓内侧、羽化只削边缘，都要在渲染层离屏处理，不用 CSS 滤镜
       continue;
     } else if (fx.kind === "dropShadow") {
@@ -630,6 +687,9 @@ export function describeEffect(fx: NodeEffect): string {
   if (fx.kind === "roughPastels") return describeRoughPastels(normalizeRoughPastels(fx));
   if (fx.kind === "sponge") return describeSponge(normalizeSponge(fx));
   if (fx.kind === "coloredPencil") return describeColoredPencil(normalizeColoredPencil(fx));
+  if (fx.kind === "texturizer") return describeTexturizer(normalizeTexturizer(fx));
+  if (fx.kind === "smudgeStick") return describeSmudgeStick(normalizeSmudgeStick(fx));
+  if (fx.kind === "neonGlow") return describeNeonGlow(normalizeNeonGlow(fx));
     if (fx.kind === "watercolor") return describeWatercolor(normalizeWatercolor(fx));
     if (fx.kind === "dryBrush") return describeDryBrush(normalizeDryBrush(fx));
     if (fx.kind === "posterEdges") return describePosterEdges(normalizePosterEdges(fx));
@@ -775,6 +835,15 @@ function normEffect(fx: NodeEffect): NodeEffect | null {
   }
   if (fx.kind === "coloredPencil") {
     return normalizeColoredPencil(fx as ColoredPencilEffect);
+  }
+  if (fx.kind === "texturizer") {
+    return normalizeTexturizer(fx as TexturizerEffect);
+  }
+  if (fx.kind === "smudgeStick") {
+    return normalizeSmudgeStick(fx as SmudgeStickEffect);
+  }
+  if (fx.kind === "neonGlow") {
+    return normalizeNeonGlow(fx as NeonGlowEffect);
   }
   if (fx.kind === "warp") {
     const o = normalizeWarp(fx as unknown as WarpOptions);

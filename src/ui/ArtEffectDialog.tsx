@@ -9,10 +9,13 @@ import { defaultFresco, describeFresco, frescoCanvas, frescoPreview, normalizeFr
 import { defaultRoughPastels, describeRoughPastels, normalizeRoughPastels, roughPastelsCanvas, roughPastelsPreview, type RoughPastelsEffect } from "../core/roughPastels";
 import { defaultSponge, describeSponge, normalizeSponge, spongeCanvas, spongePreview, type SpongeEffect } from "../core/sponge";
 import { defaultColoredPencil, coloredPencilCanvas, coloredPencilPreview, describeColoredPencil, normalizeColoredPencil, type ColoredPencilEffect } from "../core/coloredPencil";
+import { defaultTexturizer, describeTexturizer, normalizeTexturizer, texturizerCanvas, texturizerPreview, type TexturizerEffect } from "../core/texturizer";
+import { defaultSmudgeStick, describeSmudgeStick, normalizeSmudgeStick, smudgeStickCanvas, smudgeStickPreview, type SmudgeStickEffect } from "../core/smudgeStick";
+import { defaultNeonGlow, describeNeonGlow, neonGlowCanvas, neonGlowPreview, normalizeNeonGlow, type NeonGlowEffect } from "../core/neonGlow";
 import "./ArtEffectDialog.css";
 
-export type ArtKind = "watercolor" | "dryBrush" | "posterEdges" | "plasticWrap" | "filmGrain" | "fresco" | "roughPastels" | "sponge" | "coloredPencil";
-type ArtEffect = WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect | RoughPastelsEffect | SpongeEffect | ColoredPencilEffect;
+export type ArtKind = "watercolor" | "dryBrush" | "posterEdges" | "plasticWrap" | "filmGrain" | "fresco" | "roughPastels" | "sponge" | "coloredPencil" | "texturizer" | "smudgeStick" | "neonGlow";
+type ArtEffect = WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect | RoughPastelsEffect | SpongeEffect | ColoredPencilEffect | TexturizerEffect | SmudgeStickEffect | NeonGlowEffect;
 
 interface Field {
   key: string;
@@ -58,6 +61,18 @@ const TITLES: Record<ArtKind, { title: string; note: string }> = {
   coloredPencil: {
     title: "彩色铅笔",
     note: "斜向排线叠纸纹，颜色往纸白提；「铅笔宽度」定线距、「描边压力」定压得多实、「纸张亮度」定纸白透出多少。SVG / PDF 导出保留原图。",
+  },
+  texturizer: {
+    title: "底纹化",
+    note: "铺一层程序化纹理再按「浮雕」压明暗；纹理可选砖、粗麻、帆布、砂岩，「缩放」定纹理疏密。SVG / PDF 导出保留原图。",
+  },
+  smudgeStick: {
+    title: "涂抹棒",
+    note: "沿斜向反复拖色，笔触被拉长、颜色压脏；「高光区域」越大亮部越不被拖，「强度」定拖得多狠。SVG / PDF 导出保留原图。",
+  },
+  neonGlow: {
+    title: "霓虹灯光",
+    note: "按对象轮廓拉一圈彩色辉光，再把原图压在上面；「发光大小」定扩散、「发光亮度」定浓淡、「色相」定光的颜色。SVG / PDF 导出保留原图。",
   },
 };
 
@@ -107,6 +122,21 @@ const FIELDS: Record<ArtKind, Field[]> = {
     { key: "pressure", label: "描边压力", min: 0, max: 10, step: 1 },
     { key: "paperBrightness", label: "纸张亮度", min: 0, max: 50, step: 1 },
   ],
+  texturizer: [
+    { key: "texture", label: "纹理（1 砖 / 2 麻 / 3 布 / 4 砂）", min: 1, max: 4, step: 1 },
+    { key: "scaling", label: "缩放", min: 1, max: 10, step: 1 },
+    { key: "relief", label: "浮雕", min: 0, max: 10, step: 1 },
+  ],
+  smudgeStick: [
+    { key: "strokeLength", label: "笔触长度", min: 1, max: 15, step: 1 },
+    { key: "highlight", label: "高光区域", min: 0, max: 10, step: 1 },
+    { key: "intensity", label: "强度", min: 0, max: 10, step: 1 },
+  ],
+  neonGlow: [
+    { key: "glowSize", label: "发光大小", min: 1, max: 20, step: 1 },
+    { key: "glowBright", label: "发光亮度", min: 0, max: 10, step: 1 },
+    { key: "hue", label: "色相", min: 0, max: 360, step: 1 },
+  ],
 };
 
 function defaultsOf(kind: ArtKind): ArtEffect {
@@ -118,7 +148,10 @@ function defaultsOf(kind: ArtKind): ArtEffect {
   if (kind === "fresco") return defaultFresco();
   if (kind === "roughPastels") return defaultRoughPastels();
   if (kind === "sponge") return defaultSponge();
-  return defaultColoredPencil();
+  if (kind === "coloredPencil") return defaultColoredPencil();
+  if (kind === "texturizer") return defaultTexturizer();
+  if (kind === "smudgeStick") return defaultSmudgeStick();
+  return defaultNeonGlow();
 }
 
 function normalizeOf(kind: ArtKind, fx: ArtEffect): ArtEffect {
@@ -130,7 +163,10 @@ function normalizeOf(kind: ArtKind, fx: ArtEffect): ArtEffect {
   if (kind === "fresco") return normalizeFresco(fx as FrescoEffect);
   if (kind === "roughPastels") return normalizeRoughPastels(fx as RoughPastelsEffect);
   if (kind === "sponge") return normalizeSponge(fx as SpongeEffect);
-  return normalizeColoredPencil(fx as ColoredPencilEffect);
+  if (kind === "coloredPencil") return normalizeColoredPencil(fx as ColoredPencilEffect);
+  if (kind === "texturizer") return normalizeTexturizer(fx as TexturizerEffect);
+  if (kind === "smudgeStick") return normalizeSmudgeStick(fx as SmudgeStickEffect);
+  return normalizeNeonGlow(fx as NeonGlowEffect);
 }
 
 function describeOf(kind: ArtKind, fx: ArtEffect): string {
@@ -142,7 +178,10 @@ function describeOf(kind: ArtKind, fx: ArtEffect): string {
   if (kind === "fresco") return describeFresco(fx as FrescoEffect);
   if (kind === "roughPastels") return describeRoughPastels(fx as RoughPastelsEffect);
   if (kind === "sponge") return describeSponge(fx as SpongeEffect);
-  return describeColoredPencil(fx as ColoredPencilEffect);
+  if (kind === "coloredPencil") return describeColoredPencil(fx as ColoredPencilEffect);
+  if (kind === "texturizer") return describeTexturizer(fx as TexturizerEffect);
+  if (kind === "smudgeStick") return describeSmudgeStick(fx as SmudgeStickEffect);
+  return describeNeonGlow(fx as NeonGlowEffect);
 }
 
 function previewOf(kind: ArtKind, fx: ArtEffect): string {
@@ -154,7 +193,10 @@ function previewOf(kind: ArtKind, fx: ArtEffect): string {
   if (kind === "fresco") return frescoPreview(fx as FrescoEffect);
   if (kind === "roughPastels") return roughPastelsPreview(fx as RoughPastelsEffect);
   if (kind === "sponge") return spongePreview(fx as SpongeEffect);
-  return coloredPencilPreview(fx as ColoredPencilEffect);
+  if (kind === "coloredPencil") return coloredPencilPreview(fx as ColoredPencilEffect);
+  if (kind === "texturizer") return texturizerPreview(fx as TexturizerEffect);
+  if (kind === "smudgeStick") return smudgeStickPreview(fx as SmudgeStickEffect);
+  return neonGlowPreview(fx as NeonGlowEffect);
 }
 
 function runCanvas(kind: ArtKind, base: HTMLCanvasElement, out: HTMLCanvasElement, fx: ArtEffect, scale: number): void {
@@ -166,7 +208,10 @@ function runCanvas(kind: ArtKind, base: HTMLCanvasElement, out: HTMLCanvasElemen
   else if (kind === "fresco") frescoCanvas(base, out, fx as FrescoEffect, scale);
   else if (kind === "roughPastels") roughPastelsCanvas(base, out, fx as RoughPastelsEffect, scale);
   else if (kind === "sponge") spongeCanvas(base, out, fx as SpongeEffect, scale);
-  else coloredPencilCanvas(base, out, fx as ColoredPencilEffect, scale);
+  else if (kind === "coloredPencil") coloredPencilCanvas(base, out, fx as ColoredPencilEffect, scale);
+  else if (kind === "texturizer") texturizerCanvas(base, out, fx as TexturizerEffect, scale);
+  else if (kind === "smudgeStick") smudgeStickCanvas(base, out, fx as SmudgeStickEffect, scale);
+  else neonGlowCanvas(base, out, fx as NeonGlowEffect, scale);
 }
 
 interface Props {

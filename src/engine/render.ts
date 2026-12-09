@@ -6,7 +6,7 @@ import { widthHandles, widthOutline, widthPreview } from "../core/width";
 import { strokeAlignLoops } from "../core/strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
-import { effectCss, crystallizeOf, featherOf, halftoneOf, innerGlows, mosaicOf, pointillizeOf, radialBlurOf, scribbleOf, cutoutOf, watercolorOf, dryBrushOf, posterEdgesOf, plasticWrapOf, filmGrainOf, frescoOf, roughPastelsOf, spongeOf, coloredPencilOf, warpedGeometry } from "../core/effects";
+import { effectCss, crystallizeOf, featherOf, halftoneOf, innerGlows, mosaicOf, pointillizeOf, radialBlurOf, scribbleOf, cutoutOf, watercolorOf, dryBrushOf, posterEdgesOf, plasticWrapOf, filmGrainOf, frescoOf, roughPastelsOf, spongeOf, coloredPencilOf, texturizerOf, smudgeStickOf, neonGlowOf, warpedGeometry } from "../core/effects";
 import { featherRadius } from "../core/feather";
 import { mosaicCell } from "../core/mosaic";
 import { pixelCell } from "../core/pixelate";
@@ -21,6 +21,9 @@ import { plasticWrapCanvas } from "../core/plasticWrap";
 import { roughPastelsCanvas } from "../core/roughPastels";
 import { spongeCanvas } from "../core/sponge";
 import { coloredPencilCanvas } from "../core/coloredPencil";
+import { texturizerCanvas } from "../core/texturizer";
+import { smudgeStickCanvas } from "../core/smudgeStick";
+import { neonGlowCanvas } from "../core/neonGlow";
 import { filmGrainCanvas } from "../core/filmGrain";
 import { frescoCanvas } from "../core/fresco";
 import { glowBlur, glowColor } from "../core/glow";
@@ -1009,6 +1012,24 @@ function halftoneInto(src: HTMLCanvasElement, radiusPx: number, angles: number[]
   if (cp && src.width && src.height) {
     const out = acquireFxLayer(cv.width, cv.height);
     if (coloredPencilCanvas(src, out, cp, scale)) src = out;
+  }
+  // 底纹化：程序化砖 / 粗麻 / 帆布 / 砂岩
+  const tx = texturizerOf(fx);
+  if (tx && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (texturizerCanvas(src, out, tx, scale)) src = out;
+  }
+  // 涂抹棒：斜向反复拖色，亮部保留
+  const ss = smudgeStickOf(fx);
+  if (ss && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (smudgeStickCanvas(src, out, ss, scale)) src = out;
+  }
+  // 霓虹灯光：按 alpha 拉彩色辉光
+  const ng = neonGlowOf(fx);
+  if (ng && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (neonGlowCanvas(src, out, ng, scale)) src = out;
   }
   ctx.filter = effectCss(fx, scale);
   ctx.drawImage(src, 0, 0);
