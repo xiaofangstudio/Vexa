@@ -31,8 +31,8 @@ ok("角度跨 360 回绕（370 → 10，-10 → 350）", normalizeHalftone({ ...
 ok("角度非数字回退默认角", String(normalizeHalftone({ ...fx, angles: [Number.NaN, 75, 0, 45] as [number, number, number, number] }).angles) === String(HALFTONE_ANGLES));
 ok("角度缺失整组回退", String(normalizeHalftone({ ...fx, angles: undefined as unknown as [number, number, number, number] }).angles) === String(HALFTONE_ANGLES));
 ok("halftoneRadius 与归一一致", halftoneRadius({ ...fx, radius: 9999 }) === HALFTONE_MAX);
-ok("describeHalftone 带半径与四角", describeHalftone({ ...fx, radius: 20, angles: [15, 75, 0, 45] }) === "彩色半调 半径 20 角度 15/75/0/45", describeHalftone({ ...fx, radius: 20, angles: [15, 75, 0, 45] }));
-ok("halftonePreview 带 px", halftonePreview(fx) === "彩色半调 12px");
+ok("describeHalftone 带半径与四角", describeHalftone({ ...fx, radius: 20, angles: [15, 75, 0, 45] }) === "彩色半调 半径 20 圆点 角度 15/75/0/45", describeHalftone({ ...fx, radius: 20, angles: [15, 75, 0, 45] }));
+ok("halftonePreview 带 px", halftonePreview(fx) === "彩色半调 12px · 圆点");
 ok("describeEffect 走同一套", describeEffect(fx) === describeHalftone(fx));
 ok("isHalftoneEffect 只认 halftone", isHalftoneEffect(fx) && !isHalftoneEffect({ kind: "mosaic", cell: 8 }));
 ok("effectCss 不把彩色半调塞进滤镜", effectCss([fx], 1) === "none", effectCss([fx], 1));

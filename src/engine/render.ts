@@ -6,11 +6,11 @@ import { widthHandles, widthOutline, widthPreview } from "../core/width";
 import { strokeAlignLoops } from "../core/strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
-import { effectCss, crystallizeOf, featherOf, halftoneOf, innerGlows, mosaicOf, pointillizeOf, radialBlurOf, scribbleOf, cutoutOf, watercolorOf, dryBrushOf, posterEdgesOf, plasticWrapOf, filmGrainOf, frescoOf, roughPastelsOf, spongeOf, coloredPencilOf, texturizerOf, smudgeStickOf, neonGlowOf, warpedGeometry } from "../core/effects";
+import { effectCss, crystallizeOf, featherOf, halftoneOf, innerGlows, mosaicOf, pointillizeOf, radialBlurOf, scribbleOf, cutoutOf, watercolorOf, dryBrushOf, posterEdgesOf, plasticWrapOf, filmGrainOf, frescoOf, roughPastelsOf, spongeOf, coloredPencilOf, texturizerOf, smudgeStickOf, neonGlowOf, paletteKnifeOf, warpedGeometry } from "../core/effects";
 import { featherRadius } from "../core/feather";
 import { mosaicCell } from "../core/mosaic";
 import { pixelCell } from "../core/pixelate";
-import { HALFTONE_INK, halftoneRadius } from "../core/halftone";
+import { HALFTONE_INK, halftoneRadius, type HalftoneShape } from "../core/halftone";
 import { radialBlurCanvas } from "../core/radialBlur";
 import { scribbleCanvas, scribbleWidth } from "../core/scribble";
 import { cutoutCanvas } from "../core/cutout";
@@ -24,6 +24,7 @@ import { coloredPencilCanvas } from "../core/coloredPencil";
 import { texturizerCanvas } from "../core/texturizer";
 import { smudgeStickCanvas } from "../core/smudgeStick";
 import { neonGlowCanvas } from "../core/neonGlow";
+import { paletteKnifeCanvas } from "../core/paletteKnife";
 import { filmGrainCanvas } from "../core/filmGrain";
 import { frescoCanvas } from "../core/fresco";
 import { glowBlur, glowColor } from "../core/glow";
@@ -781,7 +782,13 @@ function pointillizeInto(src: HTMLCanvasElement, step: number, out: HTMLCanvasEl
  * 彩色半调：白纸上按四块印版（青 / 洋红 / 黄 / 黑）各自的网点角度排点，
  * 点半径由该处各通道的覆盖率决定，墨色乘算叠色，最后用对象轮廓裁形。
  */
-function halftoneInto(src: HTMLCanvasElement, radiusPx: number, angles: number[], out: HTMLCanvasElement): boolean {
+function halftoneInto(
+  src: HTMLCanvasElement,
+  radiusPx: number,
+  angles: number[],
+  out: HTMLCanvasElement,
+  shape: HalftoneShape = "round",
+): boolean {
   const pitch = Math.max(4, radiusPx * 2);
   const W = src.width;
   const H = src.height;
@@ -836,9 +843,34 @@ function halftoneInto(src: HTMLCanvasElement, radiusPx: number, angles: number[]
         const fill = Math.min(1, Math.max(0, cov));
         const rr = rMax * Math.sqrt(fill) * 1.02;
         if (rr < 0.5) continue;
-        octx.beginPath();
-        octx.arc(x, y, rr, 0, Math.PI * 2);
-        octx.fill();
+        if (shape === "round") {
+          octx.beginPath();
+          octx.arc(x, y, rr, 0, Math.PI * 2);
+          octx.fill();
+        } else if (shape === "square") {
+          // 方块：同面积，边长 = 圆面积开方
+          const s = rr * 1.772;
+          octx.fillRect(x - s / 2, y - s / 2, s, s);
+        } else if (shape === "line") {
+          // 线条：沿印版角度拉成短刃，宽度收窄、长度 = 直径
+          octx.save();
+          octx.translate(x, y);
+          octx.rotate(ang + Math.PI / 2);
+          const wide = rr * 2;
+          const thick = rr * 0.9;
+          octx.fillRect(-wide / 2, -thick / 2, wide, thick);
+          octx.restore();
+        } else {
+          // 菱形：同面积，对角线 = 圆直径
+          const d = rr * 1.414;
+          octx.beginPath();
+          octx.moveTo(x, y - d);
+          octx.lineTo(x + d, y);
+          octx.lineTo(x, y + d);
+          octx.lineTo(x - d, y);
+          octx.closePath();
+          octx.fill();
+        }
       }
     }
   }
@@ -936,7 +968,7 @@ function halftoneInto(src: HTMLCanvasElement, radiusPx: number, angles: number[]
   const halftone = halftoneOf(fx);
   if (halftone && src.width && src.height) {
     const out = acquireFxLayer(cv.width, cv.height);
-    if (halftoneInto(src, Math.max(2, halftoneRadius(halftone) * scale), halftone.angles, out)) src = out;
+    if (halftoneInto(src, Math.max(2, halftoneRadius(halftone) * scale), halftone.angles, out, halftone.shape)) src = out;
   }
   // 径向模糊：绕对象包围盒中心，按圆弧（旋转）或射线（缩放）拉出运动模糊
   const radial = radialBlurOf(fx);
@@ -1030,6 +1062,12 @@ function halftoneInto(src: HTMLCanvasElement, radiusPx: number, angles: number[]
   if (ng && src.width && src.height) {
     const out = acquireFxLayer(cv.width, cv.height);
     if (neonGlowCanvas(src, out, ng, scale)) src = out;
+  }
+  // 调色刀：斜向刀带整体拖色、刀口留脊光
+  const pk = paletteKnifeOf(fx);
+  if (pk && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (paletteKnifeCanvas(src, out, pk, scale)) src = out;
   }
   ctx.filter = effectCss(fx, scale);
   ctx.drawImage(src, 0, 0);

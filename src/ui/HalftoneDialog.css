@@ -28,6 +28,20 @@
   font-size: 12px;
 }
 
+.halftone-select {
+  height: 28px;
+  width: 100%;
+  font-size: 12px;
+}
+
+.halftone-reset {
+  margin-left: auto;
+  align-self: center;
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
 .halftone-angles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -36,7 +50,6 @@
 }
 
 .halftone-angles-label {
-  grid-column: 1 / -1;
   color: var(--text-3, #8a8a96);
 }
 

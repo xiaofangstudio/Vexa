@@ -60,12 +60,14 @@ export default function FindDialog({ doc, version, onClose, onPick, onPickAll }:
       className="fd-row"
       data-id={it.id}
       onClick={() => onPick(it.id)}
-      title={`${it.name} · ${Math.round(it.box.w)} × ${Math.round(it.box.h)}${it.kind === "text" ? ` · ${it.font} ${it.size}px` : ""} · 不透明度 ${it.opacityPct}% · 效果 ${effectsLabel(it)}`}
+      title={`${it.name} · ${Math.round(it.box.w)} × ${Math.round(it.box.h)}${it.layer ? ` · 图层 ${it.layer}` : ""}${it.symbol ? ` · 符号 ${it.symbol}` : ""}${it.link ? ` · 链接 ${it.link}` : ""}${it.kind === "text" ? ` · ${it.font} ${it.size}px` : ""} · 不透明度 ${it.opacityPct}% · 效果 ${effectsLabel(it)}`}
     >
       <span className="fd-kind">{KIND_ICON[it.kind] ?? it.kind}</span>
       <span className="fd-name" style={{ paddingLeft: it.depth * 10 }}>
         {it.name}
       </span>
+      {it.symbol ? <span className="fd-meta">{it.symbol}</span> : null}
+      {it.link ? <span className="fd-meta">{it.link}</span> : null}
       {it.kind === "text" ? <span className="fd-meta">{it.size}px</span> : null}
       {it.effects.length ? <span className="fd-fx">{effectsLabel(it)}</span> : null}
       <span className="fd-dim">
@@ -143,6 +145,36 @@ export default function FindDialog({ doc, version, onClose, onPick, onPickAll }:
               value={raw.name}
               placeholder="包含这些字"
               onChange={(e) => patch({ name: e.target.value })}
+            />
+          </label>
+          <label className="fd-field">
+            <span>图层</span>
+            <input
+              id="fd-layer"
+              type="text"
+              value={raw.layer}
+              placeholder="所属组名包含"
+              onChange={(e) => patch({ layer: e.target.value })}
+            />
+          </label>
+          <label className="fd-field">
+            <span>符号</span>
+            <input
+              id="fd-symbol"
+              type="text"
+              value={raw.symbol}
+              placeholder="符号名包含"
+              onChange={(e) => patch({ symbol: e.target.value })}
+            />
+          </label>
+          <label className="fd-field">
+            <span>链接源</span>
+            <input
+              id="fd-link"
+              type="text"
+              value={raw.link}
+              placeholder="文件名 / 嵌入位图"
+              onChange={(e) => patch({ link: e.target.value })}
             />
           </label>
           <label className="fd-field">

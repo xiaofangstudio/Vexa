@@ -18,7 +18,7 @@ import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, si
 import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
-import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, crystallizeEffectOf, describeEffect, halftoneEffectOf, radialBlurEffectOf, scribbleEffectOf, cutoutEffectOf, watercolorEffectOf, dryBrushEffectOf, posterEdgesEffectOf, plasticWrapEffectOf, filmGrainEffectOf, frescoEffectOf, roughPastelsEffectOf, spongeEffectOf, coloredPencilEffectOf, texturizerEffectOf, smudgeStickEffectOf, neonGlowEffectOf, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, pointillizeEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
+import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, crystallizeEffectOf, describeEffect, halftoneEffectOf, radialBlurEffectOf, scribbleEffectOf, cutoutEffectOf, watercolorEffectOf, dryBrushEffectOf, posterEdgesEffectOf, plasticWrapEffectOf, filmGrainEffectOf, frescoEffectOf, roughPastelsEffectOf, spongeEffectOf, coloredPencilEffectOf, texturizerEffectOf, smudgeStickEffectOf, neonGlowEffectOf, paletteKnifeEffectOf, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, pointillizeEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
 import { GLOW_LABELS, describeGlow, type GlowKind } from "../core/glow";
 import { describeFeather, type FeatherEffect } from "../core/feather";
 import { describeMosaic, type MosaicEffect } from "../core/mosaic";
@@ -39,6 +39,7 @@ import { describeColoredPencil, type ColoredPencilEffect } from "../core/colored
 import { describeTexturizer, type TexturizerEffect } from "../core/texturizer";
 import { describeSmudgeStick, type SmudgeStickEffect } from "../core/smudgeStick";
 import { describeNeonGlow, type NeonGlowEffect } from "../core/neonGlow";
+import { describePaletteKnife, type PaletteKnifeEffect } from "../core/paletteKnife";
 import { DISTORT_LABELS, describeDistort, type DistortStyle } from "../core/distort";
 import { warpSelection, type WarpOptions } from "../core/warp";
 import { BLEND_SPACING_LABELS, DEFAULT_BLEND_DISTANCE, DEFAULT_BLEND_STEPS, blendInfoOf, blendSpineInfo, clearBlendSpine, expandBlend, expandHint, expandLabel, expandableBlendIds, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, resolveBlendSteps, reverseBlendStack, setBlendSpine, type BlendOutcome, type BlendSpacing } from "../core/blend";
@@ -1663,6 +1664,11 @@ export default function EditorShell(props: Props) {
     const n = doc.nodes[safeSelected[0]];
     return n ? neonGlowEffectOf(n) : null;
   }, [doc, safeSelected, store.version]);
+  const paletteKnifeInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? paletteKnifeEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
   const cutoutInitial = useMemo(() => {
     if (safeSelected.length !== 1) return null;
     const n = doc.nodes[safeSelected[0]];
@@ -2897,6 +2903,7 @@ export default function EditorShell(props: Props) {
           { label: "底纹化…", run: () => setArtOpen("texturizer") },
           { label: "涂抹棒…", run: () => setArtOpen("smudgeStick") },
           { label: "霓虹灯光…", run: () => setArtOpen("neonGlow") },
+          { label: "调色刀…", run: () => setArtOpen("paletteKnife") },
             ...(cutoutInitial
               ? [{ label: "", sep: true }, { label: `${describeCutout(cutoutInitial)}`, run: () => {}, disabled: true }]
               : []),
@@ -2935,6 +2942,9 @@ export default function EditorShell(props: Props) {
               : []),
             ...(neonGlowInitial
               ? [{ label: `${describeNeonGlow(neonGlowInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(paletteKnifeInitial
+              ? [{ label: `${describePaletteKnife(paletteKnifeInitial)}`, run: () => {}, disabled: true }]
               : []),
           ],
         },
@@ -3534,7 +3544,7 @@ export default function EditorShell(props: Props) {
         {(screenMode !== "normal") && (
           <span className="status-mode faint">{screenModeLabel(screenMode)}</span>
         )}
-        <span className="status-ver faint">Vexa 1.2.9</span>
+        <span className="status-ver faint">Vexa 1.3.0</span>
       </div>
 
       {(screenMode !== "normal" || chromeHidden) && (
@@ -3702,10 +3712,12 @@ export default function EditorShell(props: Props) {
                                 ? texturizerInitial
                                 : artOpen === "smudgeStick"
                                   ? smudgeStickInitial
-                                  : neonGlowInitial
+                                  : artOpen === "neonGlow"
+                                    ? neonGlowInitial
+                                    : paletteKnifeInitial
           }
           count={Math.max(1, safeSelected.length)}
-          onApply={(fx) => applyEffectSel(fx as WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect | RoughPastelsEffect | SpongeEffect | ColoredPencilEffect | TexturizerEffect | SmudgeStickEffect | NeonGlowEffect)}
+          onApply={(fx) => applyEffectSel(fx as WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect | RoughPastelsEffect | SpongeEffect | ColoredPencilEffect | TexturizerEffect | SmudgeStickEffect | NeonGlowEffect | PaletteKnifeEffect)}
           onClose={() => setArtOpen(null)}
         />
       )}
@@ -6143,7 +6155,7 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
             <div className="info-row"><span>工程</span><span className="info-val">{doc.name}</span></div>
             <div className="info-row"><span>画板</span><span className="info-val num">{doc.artboards.length} 块 · {Math.round(doc.artboards[boardIndex]?.w ?? 0)} × {Math.round(doc.artboards[boardIndex]?.h ?? 0)}</span></div>
             <div className="info-row"><span>对象</span><span className="info-val num">{doc.root.length} 个 · {doc.unit}</span></div>
-            <div className="info-row"><span>格式</span><span className="info-val">.vex · Vexa 1.2.9</span></div>
+            <div className="info-row"><span>格式</span><span className="info-val">.vex · Vexa 1.3.0</span></div>
           </section>
         </div>
       ) : tab === "layers" ? (

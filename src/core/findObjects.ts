@@ -48,6 +48,7 @@ export const FIND_EFFECTS: [FindEffect, string][] = [
   ["texturizer", "底纹化"],
   ["smudgeStick", "涂抹棒"],
   ["neonGlow", "霓虹灯光"],
+  ["paletteKnife", "调色刀"],
   ["warp", "变形"],
   ["distort", "扭曲和变换"],
   ["shape", "转换为形状"],
@@ -70,6 +71,12 @@ export interface FindFilter {
   kind: FindKind;
   /** 名称包含（空 = 不限），大小写不敏感 */
   name: string;
+  /** 所属图层（最近一层组）名包含 */
+  layer: string;
+  /** 符号定义的名称包含（只对符号实例生效） */
+  symbol: string;
+  /** 链接源名称包含（图像地址 / 嵌入标记） */
+  link: string;
   /** 填充色，大写 #RRGGBB 或空 */
   fill: string;
   /** 描边色 */
@@ -103,6 +110,9 @@ export function defaultFind(): FindFilter {
   return {
     kind: "any",
     name: "",
+    layer: "",
+    symbol: "",
+    link: "",
     fill: "",
     stroke: "",
     minW: 0,
@@ -171,6 +181,9 @@ export function normalizeFind(f: Partial<FindFilter> | null | undefined): FindFi
   return {
     kind,
     name: (src.name ?? "").trim().slice(0, 60),
+    layer: (src.layer ?? "").trim().slice(0, 60),
+    symbol: (src.symbol ?? "").trim().slice(0, 60),
+    link: (src.link ?? "").trim().slice(0, 60),
     fill: normHex(src.fill ?? ""),
     stroke: normHex(src.stroke ?? ""),
     minW,
@@ -196,6 +209,9 @@ export function isEmptyFilter(f: FindFilter): boolean {
   return (
     f.kind === "any" &&
     !f.name &&
+    !f.layer &&
+    !f.symbol &&
+    !f.link &&
     !f.fill &&
     !f.stroke &&
     !f.minW &&
@@ -237,6 +253,12 @@ export interface FindItem {
   opacityPct: number;
   /** 效果栈里的效果种类，按顺序 */
   effects: string[];
+  /** 最近一层组的名称，顶层为 "" */
+  layer: string;
+  /** 符号实例引用的符号定义名，非符号为 "" */
+  symbol: string;
+  /** 图像链接源名：嵌入位图 / 文件名 / URL 末段，缺失为 "缺失" */
+  link: string;
 }
 
 function paintHex(p: { kind?: string; color?: string } | null | undefined): string | null {
@@ -264,10 +286,27 @@ function boxOf(doc: VexaDoc, n: Node, seen = new Set<string>()): Box | null {
   return b;
 }
 
+/** 图像 src 的短名：嵌入数据 URL、远程 URL、本地路径都收敛成一句可搜的字。 */
+function linkNameOf(src: string | undefined): string {
+  if (!src) return "缺失";
+  if (src.startsWith("data:")) return "嵌入位图";
+  const clean = src.split("?")[0].split("#")[0];
+  const seg = clean.split("/").filter(Boolean).pop() ?? "";
+  let name = seg;
+  try {
+    name = decodeURIComponent(seg);
+  } catch {
+    name = seg;
+  }
+  return name || clean.slice(0, 40);
+}
+
 /** 按文档顺序（画布从下到上）收集对象，组也作为一条列出。 */
 export function collectFindItems(doc: VexaDoc): FindItem[] {
   const out: FindItem[] = [];
-  const walk = (ids: string[], depth: number, seen: Set<string>) => {
+  const defs = new Map<string, string>();
+  for (const def of doc.symbols ?? []) defs.set(def.id, def.name);
+  const walk = (ids: string[], depth: number, seen: Set<string>, layer: string) => {
     for (const id of ids) {
       const n = doc.nodes[id];
       if (!n || seen.has(id)) continue;
@@ -295,12 +334,15 @@ export function collectFindItems(doc: VexaDoc): FindItem[] {
         strokeW: n.kind === "group" ? 0 : Math.max(0, Number(anyN.stroke?.width) || 0),
         opacityPct: Math.round(Math.max(0, Math.min(1, Number(anyN.opacity ?? 1))) * 100),
         effects: Array.isArray(anyN.effects) ? anyN.effects.map((e) => String(e?.kind ?? "")) : [],
+        layer,
+        symbol: n.kind === "symbol" ? defs.get(n.symbolId) ?? "" : "",
+        link: n.kind === "image" ? linkNameOf(n.src) : "",
       });
       const kids = childrenOf(n);
-      if (kids.length) walk(kids, depth + 1, seen);
+      if (kids.length) walk(kids, depth + 1, seen, n.kind === "group" ? n.name || "未命名组" : layer);
     }
   };
-  walk(doc.root, 0, new Set());
+  walk(doc.root, 0, new Set(), "");
   return out;
 }
 
@@ -311,6 +353,15 @@ export function matchItem(it: FindItem, f: FindFilter): boolean {
     if (!it.hidden) return false;
   } else if (f.skipHidden && it.hidden) return false;
   if (f.name && !it.name.toLowerCase().includes(f.name.toLowerCase())) return false;
+  if (f.layer) {
+    if (!it.layer || !it.layer.toLowerCase().includes(f.layer.toLowerCase())) return false;
+  }
+  if (f.symbol) {
+    if (!it.symbol || !it.symbol.toLowerCase().includes(f.symbol.toLowerCase())) return false;
+  }
+  if (f.link) {
+    if (!it.link || !it.link.toLowerCase().includes(f.link.toLowerCase())) return false;
+  }
   if (f.fill && !(it.kind !== "group" && hexEq(it.fill, f.fill))) return false;
   if (f.stroke && !(it.kind !== "group" && hexEq(it.stroke, f.stroke))) return false;
   if (f.minW && it.box.w < f.minW) return false;
@@ -373,6 +424,9 @@ export function findSummary(f: FindFilter): string {
   const kindLabel = FIND_KINDS.find(([k]) => k === f.kind)?.[1] ?? "任意对象";
   if (f.kind !== "any") parts.push(kindLabel);
   if (f.name) parts.push(`名称含「${f.name}」`);
+  if (f.layer) parts.push(`图层含「${f.layer}」`);
+  if (f.symbol) parts.push(`符号含「${f.symbol}」`);
+  if (f.link) parts.push(`链接源含「${f.link}」`);
   if (f.fill) parts.push(`填充 ${f.fill}`);
   if (f.stroke) parts.push(`描边 ${f.stroke}`);
   if (f.font) parts.push(`字体含「${f.font}」`);

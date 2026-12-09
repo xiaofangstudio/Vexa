@@ -12,10 +12,11 @@ import { defaultColoredPencil, coloredPencilCanvas, coloredPencilPreview, descri
 import { defaultTexturizer, describeTexturizer, normalizeTexturizer, texturizerCanvas, texturizerPreview, type TexturizerEffect } from "../core/texturizer";
 import { defaultSmudgeStick, describeSmudgeStick, normalizeSmudgeStick, smudgeStickCanvas, smudgeStickPreview, type SmudgeStickEffect } from "../core/smudgeStick";
 import { defaultNeonGlow, describeNeonGlow, neonGlowCanvas, neonGlowPreview, normalizeNeonGlow, type NeonGlowEffect } from "../core/neonGlow";
+import { defaultPaletteKnife, describePaletteKnife, normalizePaletteKnife, paletteKnifeCanvas, paletteKnifePreview, type PaletteKnifeEffect } from "../core/paletteKnife";
 import "./ArtEffectDialog.css";
 
-export type ArtKind = "watercolor" | "dryBrush" | "posterEdges" | "plasticWrap" | "filmGrain" | "fresco" | "roughPastels" | "sponge" | "coloredPencil" | "texturizer" | "smudgeStick" | "neonGlow";
-type ArtEffect = WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect | RoughPastelsEffect | SpongeEffect | ColoredPencilEffect | TexturizerEffect | SmudgeStickEffect | NeonGlowEffect;
+export type ArtKind = "watercolor" | "dryBrush" | "posterEdges" | "plasticWrap" | "filmGrain" | "fresco" | "roughPastels" | "sponge" | "coloredPencil" | "texturizer" | "smudgeStick" | "neonGlow" | "paletteKnife";
+type ArtEffect = WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect | RoughPastelsEffect | SpongeEffect | ColoredPencilEffect | TexturizerEffect | SmudgeStickEffect | NeonGlowEffect | PaletteKnifeEffect;
 
 interface Field {
   key: string;
@@ -73,6 +74,10 @@ const TITLES: Record<ArtKind, { title: string; note: string }> = {
   neonGlow: {
     title: "霓虹灯光",
     note: "按对象轮廓拉一圈彩色辉光，再把原图压在上面；「发光大小」定扩散、「发光亮度」定浓淡、「色相」定光的颜色。SVG / PDF 导出保留原图。",
+  },
+  paletteKnife: {
+    title: "调色刀",
+    note: "把画面切成斜向刀带，每段整体拖色压平、刀口留一道浅脊光；「描边大小」定刀宽、「描边细节」定刀段抖动、「软化度」定过渡糊不糊。SVG / PDF 导出保留原图。",
   },
 };
 
@@ -137,6 +142,11 @@ const FIELDS: Record<ArtKind, Field[]> = {
     { key: "glowBright", label: "发光亮度", min: 0, max: 10, step: 1 },
     { key: "hue", label: "色相", min: 0, max: 360, step: 1 },
   ],
+  paletteKnife: [
+    { key: "strokeSize", label: "描边大小", min: 1, max: 50, step: 1 },
+    { key: "strokeDetail", label: "描边细节（1–3）", min: 1, max: 3, step: 1 },
+    { key: "softness", label: "软化度", min: 0, max: 15, step: 1 },
+  ],
 };
 
 function defaultsOf(kind: ArtKind): ArtEffect {
@@ -151,6 +161,7 @@ function defaultsOf(kind: ArtKind): ArtEffect {
   if (kind === "coloredPencil") return defaultColoredPencil();
   if (kind === "texturizer") return defaultTexturizer();
   if (kind === "smudgeStick") return defaultSmudgeStick();
+  if (kind === "paletteKnife") return defaultPaletteKnife();
   return defaultNeonGlow();
 }
 
@@ -166,6 +177,7 @@ function normalizeOf(kind: ArtKind, fx: ArtEffect): ArtEffect {
   if (kind === "coloredPencil") return normalizeColoredPencil(fx as ColoredPencilEffect);
   if (kind === "texturizer") return normalizeTexturizer(fx as TexturizerEffect);
   if (kind === "smudgeStick") return normalizeSmudgeStick(fx as SmudgeStickEffect);
+  if (kind === "paletteKnife") return normalizePaletteKnife(fx as PaletteKnifeEffect);
   return normalizeNeonGlow(fx as NeonGlowEffect);
 }
 
@@ -181,6 +193,7 @@ function describeOf(kind: ArtKind, fx: ArtEffect): string {
   if (kind === "coloredPencil") return describeColoredPencil(fx as ColoredPencilEffect);
   if (kind === "texturizer") return describeTexturizer(fx as TexturizerEffect);
   if (kind === "smudgeStick") return describeSmudgeStick(fx as SmudgeStickEffect);
+  if (kind === "paletteKnife") return describePaletteKnife(fx as PaletteKnifeEffect);
   return describeNeonGlow(fx as NeonGlowEffect);
 }
 
@@ -196,6 +209,7 @@ function previewOf(kind: ArtKind, fx: ArtEffect): string {
   if (kind === "coloredPencil") return coloredPencilPreview(fx as ColoredPencilEffect);
   if (kind === "texturizer") return texturizerPreview(fx as TexturizerEffect);
   if (kind === "smudgeStick") return smudgeStickPreview(fx as SmudgeStickEffect);
+  if (kind === "paletteKnife") return paletteKnifePreview(fx as PaletteKnifeEffect);
   return neonGlowPreview(fx as NeonGlowEffect);
 }
 
@@ -211,6 +225,7 @@ function runCanvas(kind: ArtKind, base: HTMLCanvasElement, out: HTMLCanvasElemen
   else if (kind === "coloredPencil") coloredPencilCanvas(base, out, fx as ColoredPencilEffect, scale);
   else if (kind === "texturizer") texturizerCanvas(base, out, fx as TexturizerEffect, scale);
   else if (kind === "smudgeStick") smudgeStickCanvas(base, out, fx as SmudgeStickEffect, scale);
+  else if (kind === "paletteKnife") paletteKnifeCanvas(base, out, fx as PaletteKnifeEffect, scale);
   else neonGlowCanvas(base, out, fx as NeonGlowEffect, scale);
 }
 

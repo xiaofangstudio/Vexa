@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import FloatingWindow from "./FloatingWindow";
 import {
+  HALFTONE_ANGLES,
   HALFTONE_MAX,
   HALFTONE_MIN,
   HALFTONE_PLATES,
+  HALFTONE_SHAPES,
   defaultHalftone,
   halftonePreview,
   normalizeHalftone,
   type HalftoneEffect,
+  type HalftoneShape,
 } from "../core/halftone";
 import "./HalftoneDialog.css";
 
@@ -18,13 +21,29 @@ interface Props {
   onClose: () => void;
 }
 
-/** 效果 > 像素化 > 彩色半调：最大半径 + 青 / 洋红 / 黄 / 黑四块印版的网点角度。 */
+/** 预览里的印版纹样：形状跟着下拉走，圆 / 方 / 菱用 conic 拼，线条用重复条纹。 */
+function platePattern(shape: HalftoneShape, color: string, size: number): string {
+  if (shape === "square") {
+    return `conic-gradient(from 0deg at 50% 50%, ${color} 0 25%, transparent 25% 50%, ${color} 50% 75%, transparent 75% 100%)`;
+  }
+  if (shape === "diamond") {
+    return `conic-gradient(from 45deg at 50% 50%, ${color} 0 25%, transparent 25% 50%, ${color} 50% 75%, transparent 75% 100%)`;
+  }
+  if (shape === "line") {
+    const thick = Math.max(1, size * 0.34);
+    return `repeating-linear-gradient(90deg, ${color} 0 ${thick}px, transparent ${thick}px ${size}px)`;
+  }
+  return `radial-gradient(circle at 50% 50%, ${color} 0 ${size * 0.28}px, transparent ${size * 0.30}px)`;
+}
+
+/** 效果 > 像素化 > 彩色半调：最大半径 + 网点形状 + 青 / 洋红 / 黄 / 黑四块印版的网点角度。 */
 export default function HalftoneDialog({ initial, count, onApply, onClose }: Props) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const start = normalizeHalftone(initial ?? defaultHalftone());
   const [radius, setRadius] = useState(start.radius);
   const [angles, setAngles] = useState<[number, number, number, number]>([...start.angles] as [number, number, number, number]);
+  const [shape, setShape] = useState<HalftoneShape>(start.shape);
   const submitRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -38,7 +57,7 @@ export default function HalftoneDialog({ initial, count, onApply, onClose }: Pro
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
-  const current = normalizeHalftone({ kind: "halftone", radius, angles });
+  const current = normalizeHalftone({ kind: "halftone", radius, angles, shape });
   const submit = () => {
     onApply(current);
     closeRef.current();
@@ -98,8 +117,33 @@ export default function HalftoneDialog({ initial, count, onApply, onClose }: Pro
           </span>
         </label>
 
+        <label className="halftone-field">
+          <span>网点形状</span>
+          <select
+            id="ht-shape"
+            className="halftone-select"
+            value={shape}
+            onChange={(e) => setShape(e.target.value as HalftoneShape)}
+          >
+            {HALFTONE_SHAPES.map(([k, label]) => (
+              <option key={k} value={k}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+
         <div className="halftone-angles">
           <span className="halftone-angles-label">印版角度</span>
+          <button
+            type="button"
+            className="btn btn-ghost halftone-reset"
+            id="ht-angle-reset"
+            title="恢复青 15°、洋红 75°、黄 0°、黑 45°"
+            onClick={() => setAngles([...HALFTONE_ANGLES] as [number, number, number, number])}
+          >
+            重置角度
+          </button>
           {HALFTONE_PLATES.map(([name, code], i) => (
             <label className="halftone-angle" key={code}>
               <span className={`halftone-plate halftone-plate-${code}`}>{name}</span>
@@ -126,8 +170,9 @@ export default function HalftoneDialog({ initial, count, onApply, onClose }: Pro
               <i
                 key={i}
                 className="ht-plate"
+                data-shape={shape}
                 style={{
-                  backgroundImage: `radial-gradient(circle at 50% 50%, ${color} 0 ${dotSize * 0.28}px, transparent ${dotSize * 0.30}px)`,
+                  backgroundImage: platePattern(shape, color, dotSize),
                   backgroundSize: `${dotSize}px ${dotSize}px`,
                   transform: `rotate(${angles[i]}deg)`,
                   mixBlendMode: "multiply",
