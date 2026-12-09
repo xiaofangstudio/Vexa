@@ -3,10 +3,13 @@ import FloatingWindow from "./FloatingWindow";
 import { defaultWatercolor, describeWatercolor, normalizeWatercolor, watercolorCanvas, watercolorPreview, type WatercolorEffect } from "../core/watercolor";
 import { defaultDryBrush, describeDryBrush, dryBrushCanvas, dryBrushPreview, normalizeDryBrush, type DryBrushEffect } from "../core/dryBrush";
 import { defaultPosterEdges, describePosterEdges, normalizePosterEdges, posterEdgesCanvas, posterEdgesPreview, type PosterEdgesEffect } from "../core/posterEdges";
+import { defaultPlasticWrap, describePlasticWrap, normalizePlasticWrap, plasticWrapCanvas, plasticWrapPreview, type PlasticWrapEffect } from "../core/plasticWrap";
+import { defaultFilmGrain, describeFilmGrain, filmGrainCanvas, filmGrainPreview, normalizeFilmGrain, type FilmGrainEffect } from "../core/filmGrain";
+import { defaultFresco, describeFresco, frescoCanvas, frescoPreview, normalizeFresco, type FrescoEffect } from "../core/fresco";
 import "./ArtEffectDialog.css";
 
-export type ArtKind = "watercolor" | "dryBrush" | "posterEdges";
-type ArtEffect = WatercolorEffect | DryBrushEffect | PosterEdgesEffect;
+export type ArtKind = "watercolor" | "dryBrush" | "posterEdges" | "plasticWrap" | "filmGrain" | "fresco";
+type ArtEffect = WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect;
 
 interface Field {
   key: string;
@@ -29,6 +32,18 @@ const TITLES: Record<ArtKind, { title: string; note: string }> = {
     title: "海报边缘",
     note: "先把颜色压到「色调分离」对应的几档，再按亮度梯度描一圈深色边；「边缘厚度」加粗、「边缘强度」加深。SVG / PDF 导出保留原图。",
   },
+  plasticWrap: {
+    title: "塑料包装",
+    note: "沿轮廓与大块噪声的梯度提亮，做出膜的脊线；「高光强度」定亮度、「细节」定碎度、「平滑度」定过渡软硬。SVG / PDF 导出保留原图。",
+  },
+  filmGrain: {
+    title: "胶片颗粒",
+    note: "给整层撒单色颗粒，「颗粒」定大小、「强度」定浓淡；「高光区域」越大，亮部越不吃颗粒。SVG / PDF 导出保留原图。",
+  },
+  fresco: {
+    title: "壁画",
+    note: "按「画笔大小」取错位的块平均色压成短笔触，再撒灰泥颗粒；「细节」定块边抖动、「纹理」定墙面颗粒。SVG / PDF 导出保留原图。",
+  },
 };
 
 const FIELDS: Record<ArtKind, Field[]> = {
@@ -47,36 +62,66 @@ const FIELDS: Record<ArtKind, Field[]> = {
     { key: "intensity", label: "边缘强度", min: 0, max: 6, step: 1 },
     { key: "posterize", label: "色调分离", min: 0, max: 10, step: 1 },
   ],
+  plasticWrap: [
+    { key: "highlight", label: "高光强度", min: 0, max: 20, step: 1 },
+    { key: "detail", label: "细节", min: 1, max: 15, step: 1 },
+    { key: "smoothness", label: "平滑度", min: 1, max: 15, step: 1 },
+  ],
+  filmGrain: [
+    { key: "grain", label: "颗粒", min: 0, max: 20, step: 1 },
+    { key: "highlight", label: "高光区域", min: 0, max: 10, step: 1 },
+    { key: "intensity", label: "强度", min: 0, max: 10, step: 1 },
+  ],
+  fresco: [
+    { key: "brushSize", label: "画笔大小", min: 1, max: 10, step: 1 },
+    { key: "detail", label: "细节", min: 1, max: 15, step: 1 },
+    { key: "texture", label: "纹理", min: 1, max: 3, step: 1 },
+  ],
 };
 
 function defaultsOf(kind: ArtKind): ArtEffect {
   if (kind === "watercolor") return defaultWatercolor();
   if (kind === "dryBrush") return defaultDryBrush();
-  return defaultPosterEdges();
+  if (kind === "posterEdges") return defaultPosterEdges();
+  if (kind === "plasticWrap") return defaultPlasticWrap();
+  if (kind === "filmGrain") return defaultFilmGrain();
+  return defaultFresco();
 }
 
 function normalizeOf(kind: ArtKind, fx: ArtEffect): ArtEffect {
   if (kind === "watercolor") return normalizeWatercolor(fx as WatercolorEffect);
   if (kind === "dryBrush") return normalizeDryBrush(fx as DryBrushEffect);
-  return normalizePosterEdges(fx as PosterEdgesEffect);
+  if (kind === "posterEdges") return normalizePosterEdges(fx as PosterEdgesEffect);
+  if (kind === "plasticWrap") return normalizePlasticWrap(fx as PlasticWrapEffect);
+  if (kind === "filmGrain") return normalizeFilmGrain(fx as FilmGrainEffect);
+  return normalizeFresco(fx as FrescoEffect);
 }
 
 function describeOf(kind: ArtKind, fx: ArtEffect): string {
   if (kind === "watercolor") return describeWatercolor(fx as WatercolorEffect);
   if (kind === "dryBrush") return describeDryBrush(fx as DryBrushEffect);
-  return describePosterEdges(fx as PosterEdgesEffect);
+  if (kind === "posterEdges") return describePosterEdges(fx as PosterEdgesEffect);
+  if (kind === "plasticWrap") return describePlasticWrap(fx as PlasticWrapEffect);
+  if (kind === "filmGrain") return describeFilmGrain(fx as FilmGrainEffect);
+  return describeFresco(fx as FrescoEffect);
 }
 
 function previewOf(kind: ArtKind, fx: ArtEffect): string {
   if (kind === "watercolor") return watercolorPreview(fx as WatercolorEffect);
   if (kind === "dryBrush") return dryBrushPreview(fx as DryBrushEffect);
-  return posterEdgesPreview(fx as PosterEdgesEffect);
+  if (kind === "posterEdges") return posterEdgesPreview(fx as PosterEdgesEffect);
+  if (kind === "plasticWrap") return plasticWrapPreview(fx as PlasticWrapEffect);
+  if (kind === "filmGrain") return filmGrainPreview(fx as FilmGrainEffect);
+  return frescoPreview(fx as FrescoEffect);
 }
 
 function runCanvas(kind: ArtKind, base: HTMLCanvasElement, out: HTMLCanvasElement, fx: ArtEffect, scale: number): void {
   if (kind === "watercolor") watercolorCanvas(base, out, fx as WatercolorEffect, scale);
   else if (kind === "dryBrush") dryBrushCanvas(base, out, fx as DryBrushEffect, scale);
-  else posterEdgesCanvas(base, out, fx as PosterEdgesEffect, scale);
+  else if (kind === "posterEdges") posterEdgesCanvas(base, out, fx as PosterEdgesEffect, scale);
+  else if (kind === "plasticWrap") plasticWrapCanvas(base, out, fx as PlasticWrapEffect, scale);
+  else if (kind === "filmGrain") filmGrainCanvas(base, out, fx as FilmGrainEffect, scale);
+  else frescoCanvas(base, out, fx as FrescoEffect, scale);
 }
 
 interface Props {

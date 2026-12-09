@@ -110,8 +110,9 @@
 
   --editor-mat: rgba(128, 128, 140, 0.09);
   --canvas-vignette: rgba(20, 20, 30, 0.07);
-  --toast-bg: rgba(28, 28, 33, 0.92);
-  --toast-ink: #ffffff;
+  --toast-bg: #ffffff;
+  --toast-ink: #17171c;
+  --toast-border: #d2d2d8;
 
   --paper: #ffffff;
   --mask: rgba(16, 16, 22, 0.42);
@@ -158,6 +159,7 @@
   --canvas-vignette: rgba(0, 0, 0, 0.32);
   --toast-bg: rgba(238, 238, 242, 0.94);
   --toast-ink: #17171c;
+  --toast-border: #3a3a42;
 
   --paper: #ffffff;
   --mask: rgba(0, 0, 0, 0.6);

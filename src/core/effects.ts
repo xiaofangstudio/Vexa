@@ -16,6 +16,9 @@ import { defaultCrystallize, defaultPointillize, describeCrystallize, describePo
 import { defaultHalftone, describeHalftone, normalizeHalftone, type HalftoneEffect } from "./halftone";
 import { defaultScribble, describeScribble, normalizeScribble, type ScribbleEffect } from "./scribble";
 import { defaultCutout, describeCutout, normalizeCutout, type CutoutEffect } from "./cutout";
+import { defaultPlasticWrap, describePlasticWrap, normalizePlasticWrap, type PlasticWrapEffect } from "./plasticWrap";
+import { defaultFilmGrain, describeFilmGrain, normalizeFilmGrain, type FilmGrainEffect } from "./filmGrain";
+import { defaultFresco, describeFresco, normalizeFresco, type FrescoEffect } from "./fresco";
 import { defaultWatercolor, describeWatercolor, normalizeWatercolor, type WatercolorEffect } from "./watercolor";
 import { defaultDryBrush, describeDryBrush, normalizeDryBrush, type DryBrushEffect } from "./dryBrush";
 import { defaultPosterEdges, describePosterEdges, normalizePosterEdges, type PosterEdgesEffect } from "./posterEdges";
@@ -69,7 +72,7 @@ export interface TransformEffectShell {
   opts: TransformEffectOptions;
 }
 
-export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect | FeatherEffect | MosaicEffect | CrystallizeEffect | PointillizeEffect | HalftoneEffect | RadialBlurEffect | ScribbleEffect | CutoutEffect | WatercolorEffect | DryBrushEffect | PosterEdgesEffect;
+export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect | FeatherEffect | MosaicEffect | CrystallizeEffect | PointillizeEffect | HalftoneEffect | RadialBlurEffect | ScribbleEffect | CutoutEffect | WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect;
 
 export const EFFECT_LABELS: [NodeEffect["kind"], string][] = [
   ["dropShadow", "投影"],
@@ -267,6 +270,60 @@ export function cutoutOf(list: NodeEffect[]): CutoutEffect | null {
   return hit ? normalizeCutout(hit) : null;
 }
 
+export function isPlasticWrapEffect(fx: NodeEffect): fx is PlasticWrapEffect {
+  return fx.kind === "plasticWrap";
+}
+
+export function plasticWrapEffectOf(node: { effects?: NodeEffect[] }): PlasticWrapEffect | null {
+  const hit = (node.effects ?? []).find(isPlasticWrapEffect);
+  return hit ? normalizePlasticWrap(hit) : null;
+}
+
+export function plasticWrapOf(list: NodeEffect[]): PlasticWrapEffect | null {
+  const hit = list.find(isPlasticWrapEffect);
+  return hit ? normalizePlasticWrap(hit) : null;
+}
+
+export function isFilmGrainEffect(fx: NodeEffect): fx is FilmGrainEffect {
+  return fx.kind === "filmGrain";
+}
+
+export function filmGrainEffectOf(node: { effects?: NodeEffect[] }): FilmGrainEffect | null {
+  const hit = (node.effects ?? []).find(isFilmGrainEffect);
+  return hit ? normalizeFilmGrain(hit) : null;
+}
+
+export function filmGrainOf(list: NodeEffect[]): FilmGrainEffect | null {
+  const hit = list.find(isFilmGrainEffect);
+  return hit ? normalizeFilmGrain(hit) : null;
+}
+
+export function isFrescoEffect(fx: NodeEffect): fx is FrescoEffect {
+  return fx.kind === "fresco";
+}
+
+export function frescoEffectOf(node: { effects?: NodeEffect[] }): FrescoEffect | null {
+  const hit = (node.effects ?? []).find(isFrescoEffect);
+  return hit ? normalizeFresco(hit) : null;
+}
+
+export function frescoOf(list: NodeEffect[]): FrescoEffect | null {
+  const hit = list.find(isFrescoEffect);
+  return hit ? normalizeFresco(hit) : null;
+}
+
+export function defaultPlasticWrapEffect(): PlasticWrapEffect {
+  return defaultPlasticWrap();
+}
+
+export function defaultFilmGrainEffect(): FilmGrainEffect {
+  return defaultFilmGrain();
+}
+
+export function defaultFrescoEffect(): FrescoEffect {
+  return defaultFresco();
+}
+
 export function defaultCutoutEffect(): CutoutEffect {
   return defaultCutout();
 }
@@ -444,7 +501,7 @@ export function effectCss(list: NodeEffect[], scale = 1): string {
     } else if (fx.kind === "outerGlow") {
       const css = glowCss(fx, s);
       if (css) parts.push(css);
-    } else if (fx.kind === "innerGlow" || fx.kind === "feather" || fx.kind === "mosaic" || fx.kind === "crystallize" || fx.kind === "pointillize" || fx.kind === "halftone" || fx.kind === "radialBlur" || fx.kind === "scribble" || fx.kind === "cutout" || fx.kind === "watercolor" || fx.kind === "dryBrush" || fx.kind === "posterEdges") {
+    } else if (fx.kind === "innerGlow" || fx.kind === "feather" || fx.kind === "mosaic" || fx.kind === "crystallize" || fx.kind === "pointillize" || fx.kind === "halftone" || fx.kind === "radialBlur" || fx.kind === "scribble" || fx.kind === "cutout" || fx.kind === "watercolor" || fx.kind === "dryBrush" || fx.kind === "posterEdges" || fx.kind === "plasticWrap" || fx.kind === "filmGrain" || fx.kind === "fresco") {
       // 内发光贴轮廓内侧、羽化只削边缘，都要在渲染层离屏处理，不用 CSS 滤镜
       continue;
     } else if (fx.kind === "dropShadow") {
@@ -510,6 +567,9 @@ export function describeEffect(fx: NodeEffect): string {
   if (fx.kind === "halftone") return describeHalftone(normalizeHalftone(fx));
     if (fx.kind === "scribble") return describeScribble(normalizeScribble(fx));
     if (fx.kind === "cutout") return describeCutout(normalizeCutout(fx));
+  if (fx.kind === "plasticWrap") return describePlasticWrap(normalizePlasticWrap(fx));
+  if (fx.kind === "filmGrain") return describeFilmGrain(normalizeFilmGrain(fx));
+  if (fx.kind === "fresco") return describeFresco(normalizeFresco(fx));
     if (fx.kind === "watercolor") return describeWatercolor(normalizeWatercolor(fx));
     if (fx.kind === "dryBrush") return describeDryBrush(normalizeDryBrush(fx));
     if (fx.kind === "posterEdges") return describePosterEdges(normalizePosterEdges(fx));
@@ -637,6 +697,15 @@ function normEffect(fx: NodeEffect): NodeEffect | null {
   }
   if (fx.kind === "posterEdges") {
     return normalizePosterEdges(fx as PosterEdgesEffect);
+  }
+  if (fx.kind === "plasticWrap") {
+    return normalizePlasticWrap(fx as PlasticWrapEffect);
+  }
+  if (fx.kind === "filmGrain") {
+    return normalizeFilmGrain(fx as FilmGrainEffect);
+  }
+  if (fx.kind === "fresco") {
+    return normalizeFresco(fx as FrescoEffect);
   }
   if (fx.kind === "warp") {
     const o = normalizeWarp(fx as unknown as WarpOptions);

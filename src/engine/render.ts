@@ -6,7 +6,7 @@ import { widthHandles, widthOutline, widthPreview } from "../core/width";
 import { strokeAlignLoops } from "../core/strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
-import { effectCss, crystallizeOf, featherOf, halftoneOf, innerGlows, mosaicOf, pointillizeOf, radialBlurOf, scribbleOf, cutoutOf, watercolorOf, dryBrushOf, posterEdgesOf, warpedGeometry } from "../core/effects";
+import { effectCss, crystallizeOf, featherOf, halftoneOf, innerGlows, mosaicOf, pointillizeOf, radialBlurOf, scribbleOf, cutoutOf, watercolorOf, dryBrushOf, posterEdgesOf, plasticWrapOf, filmGrainOf, frescoOf, warpedGeometry } from "../core/effects";
 import { featherRadius } from "../core/feather";
 import { mosaicCell } from "../core/mosaic";
 import { pixelCell } from "../core/pixelate";
@@ -17,6 +17,9 @@ import { cutoutCanvas } from "../core/cutout";
 import { watercolorCanvas } from "../core/watercolor";
 import { dryBrushCanvas } from "../core/dryBrush";
 import { posterEdgesCanvas } from "../core/posterEdges";
+import { plasticWrapCanvas } from "../core/plasticWrap";
+import { filmGrainCanvas } from "../core/filmGrain";
+import { frescoCanvas } from "../core/fresco";
 import { glowBlur, glowColor } from "../core/glow";
 import { outlineLayers, pixelBufferRect, pixelBufferSize, pixelGridOn, trimPolicy } from "../core/viewmode";
 import { groupBox } from "./pick";
@@ -967,6 +970,24 @@ function halftoneInto(src: HTMLCanvasElement, radiusPx: number, angles: number[]
   if (pe && src.width && src.height) {
     const out = acquireFxLayer(cv.width, cv.height);
     if (posterEdgesCanvas(src, out, pe, scale)) src = out;
+  }
+  // 塑料包装：轮廓处的高光脊 + 大块斜向高光带
+  const pw = plasticWrapOf(fx);
+  if (pw && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (plasticWrapCanvas(src, out, pw, scale)) src = out;
+  }
+  // 胶片颗粒：单色颗粒，亮部按「高光区域」减淡
+  const fg = filmGrainOf(fx);
+  if (fg && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (filmGrainCanvas(src, out, fg, scale)) src = out;
+  }
+  // 壁画：错位取平均色成短笔触块，撒灰泥颗粒
+  const fr = frescoOf(fx);
+  if (fr && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (frescoCanvas(src, out, fr, scale)) src = out;
   }
   ctx.filter = effectCss(fx, scale);
   ctx.drawImage(src, 0, 0);

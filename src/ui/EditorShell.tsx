@@ -18,7 +18,7 @@ import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, si
 import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
-import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, crystallizeEffectOf, describeEffect, halftoneEffectOf, radialBlurEffectOf, scribbleEffectOf, cutoutEffectOf, watercolorEffectOf, dryBrushEffectOf, posterEdgesEffectOf, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, pointillizeEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
+import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, crystallizeEffectOf, describeEffect, halftoneEffectOf, radialBlurEffectOf, scribbleEffectOf, cutoutEffectOf, watercolorEffectOf, dryBrushEffectOf, posterEdgesEffectOf, plasticWrapEffectOf, filmGrainEffectOf, frescoEffectOf, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, pointillizeEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
 import { GLOW_LABELS, describeGlow, type GlowKind } from "../core/glow";
 import { describeFeather, type FeatherEffect } from "../core/feather";
 import { describeMosaic, type MosaicEffect } from "../core/mosaic";
@@ -30,6 +30,9 @@ import { describeCutout, type CutoutEffect } from "../core/cutout";
 import { describeWatercolor, type WatercolorEffect } from "../core/watercolor";
 import { describeDryBrush, type DryBrushEffect } from "../core/dryBrush";
 import { describePosterEdges, type PosterEdgesEffect } from "../core/posterEdges";
+import { describePlasticWrap, type PlasticWrapEffect } from "../core/plasticWrap";
+import { describeFilmGrain, type FilmGrainEffect } from "../core/filmGrain";
+import { describeFresco, type FrescoEffect } from "../core/fresco";
 import { DISTORT_LABELS, describeDistort, type DistortStyle } from "../core/distort";
 import { warpSelection, type WarpOptions } from "../core/warp";
 import { BLEND_SPACING_LABELS, DEFAULT_BLEND_DISTANCE, DEFAULT_BLEND_STEPS, blendInfoOf, blendSpineInfo, clearBlendSpine, expandBlend, expandHint, expandLabel, expandableBlendIds, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, resolveBlendSteps, reverseBlendStack, setBlendSpine, type BlendOutcome, type BlendSpacing } from "../core/blend";
@@ -1609,6 +1612,21 @@ export default function EditorShell(props: Props) {
     const n = doc.nodes[safeSelected[0]];
     return n ? posterEdgesEffectOf(n) : null;
   }, [doc, safeSelected, store.version]);
+  const plasticWrapInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? plasticWrapEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+  const filmGrainInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? filmGrainEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+  const frescoInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? frescoEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
   const cutoutInitial = useMemo(() => {
     if (safeSelected.length !== 1) return null;
     const n = doc.nodes[safeSelected[0]];
@@ -2834,6 +2852,9 @@ export default function EditorShell(props: Props) {
             { label: "水彩…", run: () => setArtOpen("watercolor") },
             { label: "干画笔…", run: () => setArtOpen("dryBrush") },
             { label: "海报边缘…", run: () => setArtOpen("posterEdges") },
+            { label: "塑料包装…", run: () => setArtOpen("plasticWrap") },
+            { label: "胶片颗粒…", run: () => setArtOpen("filmGrain") },
+            { label: "壁画…", run: () => setArtOpen("fresco") },
             ...(cutoutInitial
               ? [{ label: "", sep: true }, { label: `${describeCutout(cutoutInitial)}`, run: () => {}, disabled: true }]
               : []),
@@ -2845,6 +2866,15 @@ export default function EditorShell(props: Props) {
               : []),
             ...(posterEdgesInitial
               ? [{ label: `${describePosterEdges(posterEdgesInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(plasticWrapInitial
+              ? [{ label: `${describePlasticWrap(plasticWrapInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(filmGrainInitial
+              ? [{ label: `${describeFilmGrain(filmGrainInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(frescoInitial
+              ? [{ label: `${describeFresco(frescoInitial)}`, run: () => {}, disabled: true }]
               : []),
           ],
         },
@@ -3594,10 +3624,16 @@ export default function EditorShell(props: Props) {
               ? watercolorInitial
               : artOpen === "dryBrush"
                 ? dryBrushInitial
-                : posterEdgesInitial
+                : artOpen === "posterEdges"
+                  ? posterEdgesInitial
+                  : artOpen === "plasticWrap"
+                    ? plasticWrapInitial
+                    : artOpen === "filmGrain"
+                      ? filmGrainInitial
+                      : frescoInitial
           }
           count={Math.max(1, safeSelected.length)}
-          onApply={(fx) => applyEffectSel(fx as WatercolorEffect | DryBrushEffect | PosterEdgesEffect)}
+          onApply={(fx) => applyEffectSel(fx as WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect)}
           onClose={() => setArtOpen(null)}
         />
       )}

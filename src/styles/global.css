@@ -451,6 +451,7 @@ a {
   font-size: var(--fs-sm);
   color: var(--toast-ink);
   background: var(--toast-bg);
+  border: 1px solid var(--toast-border);
   border-radius: var(--r-full);
   box-shadow: var(--shadow-md);
   transform: translateX(-50%);

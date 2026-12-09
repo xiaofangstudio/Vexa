@@ -349,6 +349,7 @@
   line-height: 1.2;
   color: var(--toast-ink);
   background: var(--toast-bg);
+  border: 1px solid var(--toast-border);
   border-radius: var(--r-xs);
   box-shadow: var(--shadow-sm);
   white-space: nowrap;
