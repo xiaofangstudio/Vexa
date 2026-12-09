@@ -1,3 +1,11 @@
+- 版本：`1.3.2`（第一百三十二批：补手感 · Alt 从中心建形 / Alt 对称缩放 / 双击空白退选 / Esc 取消拖拽 / 方向键连按合并撤销 / 橡皮悬停笔刷圈）
+- 文件：`release\Vexa.exe`
+- 大小：`7,923,712 B`
+- SHA256：`7B60B032322601D19D57EF7A44F761E0792EF0555B58941895D897DC84022317`
+- 构建时间：`2026-12-09 22:27`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.3.2_x64-setup.exe`（2,485,112 B，SHA256 `CECF07064BDE3FE62AF8FAC0D34564E60550BD57C3BE2A4F8F0DAC6A533C8968`）
+- 手感补全验收（第一百三十二批）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.gestures132.mts` 38 项 PASS（矩形 / 椭圆 / 圆角与多边形星形三套 Alt 从中心换算、Alt+Shift 正方形、Alt 对称缩放四向、最小边长、方向键连按窗口 700ms 边界）；全部 97 个冒烟脚本 0 真实失败（4 个脚本摘要里的 "FAILED=0 / FAIL 0" 属误报，逐个复跑确认）。真实 1600×1000 窗口（`tools/cdp-batch132.mjs`，ALL PASS）：Alt 拖建矩形 274×183 → 549×366（尺寸翻倍、中心落在按下点）；双击空白后状态栏从「已选 1」变「1 个对象」；Esc 拖拽中回滚位置 0,0；方向键 8 连击右移 11 文档单位，一次 Ctrl+Z 全部回退；Alt 拖角 201→122 宽、中心不动；橡皮悬停画 24px 双圈笔刷；状态栏 1.3.2；0 灰罩、0 异常。
 - 版本：`1.3.1`（第一百三十一批：钢笔长度手柄 / Shift 45° / Backspace 回退锚点 / 查找按标记·锁定）
 - 文件：`release\Vexa.exe`
 - 大小：`7,923,200 B`

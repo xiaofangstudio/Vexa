@@ -5,6 +5,16 @@
 > 本文件只记录**事实**：已对齐 / 部分对齐 / 未实现。每完成一批就更新这里，并附验收方式。
 
 
+## 2.02 第一百三十二批已对齐（补手感：Alt 从中心 / 对称缩放 / 双击空白 / Esc 取消 / 连按合并 + 版本 1.3.2）
+
+- 版本号：按批号三段制升到 **1.3.2**（132 → 1.3.2）；`package.json`、`Cargo.toml`、`tauri.conf.json`、关于框、状态栏、启动页、工程生成器、信息面板、README、安装包名同步为 `Vexa_1.3.2_x64-setup.exe`。
+- Alt 从中心建形（矩形 / 圆角矩形 / 椭圆 / 正圆 / 多边形 / 星形）：`src/core/gestures.ts` 新增 `rectFromDrag` / `ellipseFromDrag` / `cornersFromDrag`，按下时 `e.altKey` 写进 `drag.fromCenter`，实时换算成「以按下点为中心、向两侧各展开一半」；圆仍兼容「从中心绘制」的粘性设置。Shift 继续压成正方形并保留方向。
+- Alt 绕中心对称缩放：选中后拖包围框手柄时按住 Alt，`resizeFromCenter` 以起始框中心为锚取目标宽高（向两侧对折），Shift 维持原比例；中心在缩放过程中不动，和 Illustrator 的 Alt 拖角一致。
+- 双击空白取消选择：选择 / 直接选择工具下双击没有命中对象或画板的位置，直接清空选区并退出隔离（`isolationRoot` 置空），不再需要先按 Esc。
+- Esc 取消拖拽：`docStore` 新增 `restore(before)`（原地 parse 回写 + bump，不进撤销栈）；拖拽 / 建形 / 移动中按 Esc 用捕获阶段监听回滚到按下前快照，`stopPropagation` 拦住后续的「Esc 清选区」，选中状态保持。
+- 橡皮悬停笔刷圈：`RenderState.brushHover` + 渲染双圈（外圈实线、内圈淡线，半径 `eraserRadius/2/zoom`），未按下时指针移动也实时重绘；按下后沿用原来的轨迹预览。
+- 方向键连按合并撤销：`isNudgeBurst(lastAt, now, lastDir, dir, 700)`；首击 `commit`，700ms 内同方向继续 `live`，整段连按只留一个撤销点；换方向或超时重新入栈。
+- 验收：`npx tsx scripts/smoke.gestures132.mts` 38 项 PASS；全部 97 个冒烟脚本 0 真实失败（4 个脚本摘要的 "FAILED=0 / FAIL 0" 为误报，逐个复跑确认）。真机 `tools/cdp-batch132.mjs` ALL PASS：Alt 矩形 274×183 → 549×366、双击空白清选、Esc 回滚 0,0、8 连击右移 11 单位一次撤销回起点、Alt 对称缩放中心不动、橡皮 24px 双圈；0 灰罩、0 异常。
 ## 2.01 第一百三十一批已对齐（钢笔长度手柄 / Shift 45° / 回退锚点 / 查找标记·锁定 + 版本 1.3.1）
 
 - 版本号：按批号三段制升到 **1.3.1**（131 → 1.3.1）；`package.json`、`Cargo.toml`、`tauri.conf.json`、关于框、状态栏、启动页、工程生成器、信息面板、README、安装包名同步为 `Vexa_1.3.1_x64-setup.exe`。

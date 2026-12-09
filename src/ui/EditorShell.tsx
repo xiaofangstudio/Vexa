@@ -1,6 +1,7 @@
 /** 主编辑壳：顶栏 + 文档标签 + 三栏（工具轨 / 选项栏+画布 / 面板坞）+ 状态栏。 */
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 import { zh } from "../i18n/zh";
+import { isNudgeBurst } from "../core/gestures";
 import { addNode, circlePath, newId, removeNode } from "../core/docOps";
 import {
   alignAnchors,
@@ -2236,15 +2237,23 @@ export default function EditorShell(props: Props) {
     [doc, safeSelected, store, say],
   );
 
+  // 方向键连按合并成一步撤销：首击 commit，700ms 内同方向继续走 live
+  const nudgeBurstRef = useRef({ at: 0, dir: "" });
   const nudge = useCallback(
     (dx: number, dy: number) => {
       if (!safeSelected.length) return;
-      store.commit((d) => {
+      const dir = `${Math.sign(dx)},${Math.sign(dy)}`;
+      const now = Date.now();
+      const burst = isNudgeBurst(nudgeBurstRef.current.at, now, nudgeBurstRef.current.dir, dir, 700);
+      nudgeBurstRef.current = { at: now, dir };
+      const apply = (d: VexaDoc) => {
         for (const id of safeSelected) {
           const n = d.nodes[id];
           if (n) translateNode(d, n, dx, dy);
         }
-      });
+      };
+      if (burst) store.live(apply);
+      else store.commit(apply);
     },
     [safeSelected, store],
   );
@@ -3544,7 +3553,7 @@ export default function EditorShell(props: Props) {
         {(screenMode !== "normal") && (
           <span className="status-mode faint">{screenModeLabel(screenMode)}</span>
         )}
-        <span className="status-ver faint">Vexa 1.3.1</span>
+        <span className="status-ver faint">Vexa 1.3.2</span>
       </div>
 
       {(screenMode !== "normal" || chromeHidden) && (
@@ -6155,7 +6164,7 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
             <div className="info-row"><span>工程</span><span className="info-val">{doc.name}</span></div>
             <div className="info-row"><span>画板</span><span className="info-val num">{doc.artboards.length} 块 · {Math.round(doc.artboards[boardIndex]?.w ?? 0)} × {Math.round(doc.artboards[boardIndex]?.h ?? 0)}</span></div>
             <div className="info-row"><span>对象</span><span className="info-val num">{doc.root.length} 个 · {doc.unit}</span></div>
-            <div className="info-row"><span>格式</span><span className="info-val">.vex · Vexa 1.3.1</span></div>
+            <div className="info-row"><span>格式</span><span className="info-val">.vex · Vexa 1.3.2</span></div>
           </section>
         </div>
       ) : tab === "layers" ? (

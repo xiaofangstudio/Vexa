@@ -86,6 +86,8 @@ export interface RenderState {
   activeBoardId?: string;
   /** 橡皮笔刷预览（文档坐标） */
   eraser?: { points: Pt[]; r: number } | null;
+  /** 橡皮悬停时的笔刷圈（未按下也显示） */
+  brushHover?: { x: number; y: number; r: number } | null;
   /** 宽度工具悬停位置：节点 id + 弧长比例 */
   widthHover?: { nodeId: string; t: number } | null;
   /** 渐变工具悬停的色标 */
@@ -1313,6 +1315,21 @@ function drawOverlay(
   const accent = css("--accent", "#0f76d6");
   // 画板裁剪开启时，手柄中心落在板外的整颗都不画，避免沿着板边留下半个白方块。
   const chromeInside = (p: Pt) => state.hideOutsideBoards === false || !doc.artboards.length || pointInArtboards(doc, p);
+  if (state.brushHover) {
+    const bh = state.brushHover;
+    ctx.save();
+    ctx.strokeStyle = accent;
+    ctx.globalAlpha = 0.6;
+    ctx.lineWidth = 1 / view.zoom;
+    ctx.beginPath();
+    ctx.arc(bh.x, bh.y, bh.r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 0.35;
+    ctx.beginPath();
+    ctx.arc(bh.x, bh.y, Math.max(0.5, bh.r - 1 / view.zoom), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
   if (state.eraser && state.eraser.points.length) {
     const pts = state.eraser.points;
     ctx.save();

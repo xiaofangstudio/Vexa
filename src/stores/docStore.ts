@@ -19,6 +19,8 @@ export interface DocStore {
   canUndo: boolean;
   canRedo: boolean;
   reset: (next: VexaDoc) => void;
+  /** 原地回滚到快照（拖拽中按 Esc 用），不进撤销栈 */
+  restore: (before: string) => void;
   touch: () => void;
   /** 画布专用订阅：live 只通知这里，不触发 React 壳层重渲染。 */
   subscribeCanvas: (fn: () => void) => () => void;
@@ -116,6 +118,15 @@ export function useDocStore(initial: VexaDoc): DocStore {
     [bump],
   );
 
+  const restore = useCallback(
+    (before: string) => {
+      docRef.current = JSON.parse(before) as VexaDoc;
+      refreshBlends(docRef.current);
+      bump();
+    },
+    [bump],
+  );
+
   const touch = useCallback(() => bump(), [bump]);
 
   return {
@@ -130,6 +141,7 @@ export function useDocStore(initial: VexaDoc): DocStore {
     canUndo: undoRef.current.length > 0,
     canRedo: redoRef.current.length > 0,
     reset,
+    restore,
     touch,
     subscribeCanvas,
   };

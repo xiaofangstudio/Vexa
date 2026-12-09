@@ -5,6 +5,8 @@ import { anchorsInBox } from "../core/anchorOps";
 import { addNode, circlePath, dragHandle, ellipsePath, findAnchor, findSegment, insertAnchorOnSegment, newId, nudgeAnchors, rectPath, removeNode } from "../core/docOps";
 import { circleFromDrag, circleThroughThree, constrain45 } from "../core/circle";
 import { shapeFromDrag } from "../core/shapes";
+import { cornersFromDrag, ellipseFromDrag, rectFromDrag, resizeFromCenter } from "../core/gestures";
+import { selectionBox } from "../core/vectorOps";
 import { translateNode, scaleNodes, rotateNodesAround, shearNodesAround, clampSkewAngle, splitPathAtPoint, segmentPoint, smoothPathNear, makeSmoothLimits, freehandAnchors, type SmoothLimit } from "../core/vectorOps";
 import { boxOfPoints, nodeBox, unionBox, type Box } from "../core/geom";
 import { gradAxis, gradHandlePoints, paintStops, toLinearGradient } from "../core/paint";
@@ -164,6 +166,7 @@ export default function CanvasView(props: Props) {
   const hoverRef = useRef<string | null>(null);
   const penRef = useRef<PenState | null>(null);
   const eraserRef = useRef<RenderState["eraser"]>(null);
+  const cursorRef = useRef<Pt | null>(null);
   const widthHoverRef = useRef<RenderState["widthHover"]>(null);
   const gradientHoverRef = useRef<RenderState["gradientHover"]>(null);
   const anchorSelRef = useRef<AnchorRef[]>([]);
@@ -237,6 +240,10 @@ export default function CanvasView(props: Props) {
       emptyHint: p.emptyHint ?? null,
       activeBoardId: p.activeBoardId,
       eraser: eraserRef.current,
+      brushHover:
+        p.tool === "eraser" && !dragRef.current && cursorRef.current
+          ? { x: cursorRef.current.x, y: cursorRef.current.y, r: (p.eraserRadius ?? 24) / 2 / viewRef.current.zoom }
+          : null,
       widthHover: widthHoverRef.current,
       gradientHover: gradientHoverRef.current,
       anchorSel: anchorSelRef.current,
@@ -252,6 +259,11 @@ export default function CanvasView(props: Props) {
     // 调试观测点：当前钢笔草稿的锚点数与手柄尖端（屏幕坐标），给真机验收脚本读
     const wrap = wrapRef.current;
     if (wrap) {
+      const vv = viewRef.current;
+      wrap.dataset.view = JSON.stringify({ zoom: vv.zoom, panX: vv.panX, panY: vv.panY });
+      const sb = selectionBox(p.doc, state.selected);
+      if (sb) wrap.dataset.sel = JSON.stringify({ x: sb.x, y: sb.y, w: sb.w, h: sb.h });
+      else delete wrap.dataset.sel;
       const pen = penRef.current;
       if (pen && pen.anchors.length) {
         const v = viewRef.current;
@@ -517,6 +529,24 @@ export default function CanvasView(props: Props) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [draw]);
+
+  // 拖拽中按 Esc：原地回滚到按下前快照（不进撤销栈），并拦住后续的“取消选择”
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const dg = dragRef.current as { before?: string } | null;
+      if (!dg || !dg.before) return;
+      e.preventDefault();
+      e.stopPropagation();
+      store.restore(dg.before);
+      dragRef.current = null;
+      marqueeRef.current = null;
+      eraserRef.current = null;
+      draw();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [store, draw]);
 
   // 切走钢笔时丢弃未完成的预览
   useEffect(() => {
@@ -907,7 +937,8 @@ export default function CanvasView(props: Props) {
       const before = store.snapshot();
       const shape = prev.tool;
       const id = `${doc.seq}`;
-      const fromCenter = shape === "circle" ? (prev.circleFromCenter ?? false) : false;
+      // Alt 按下：所有形状都从中心展开（圆还认“从中心绘制”的粘性设置）
+      const fromCenter = shape === "circle" ? (prev.circleFromCenter ?? false) || e.altKey : e.altKey;
       store.live((d) => {
         d.seq += 1;
         const nid = `n${id}`;
@@ -1163,6 +1194,9 @@ export default function CanvasView(props: Props) {
 
   const onMove = (e: RPointerEvent<HTMLDivElement>) => {
     const p = docPt(e);
+    cursorRef.current = p;
+    // 橡皮悬停：没按下也要让笔刷圈跟手
+    if (!dragRef.current && propsRef.current.tool === "eraser") draw();
     propsRef.current.onCursor(p);
     const drag = dragRef.current;
 
@@ -1282,8 +1316,14 @@ export default function CanvasView(props: Props) {
       const last = pen.anchors[pen.anchors.length - 1];
       if (!last) return;
       last.hOut = { x: p.x, y: p.y };
-      last.hIn = { x: 2 * last.x - p.x, y: 2 * last.y - p.y };
-      last.smooth = true;
+      // Alt：只改出向手柄，另一侧不镜像 —— 得到尖角（Illustrator 的手感）
+      if (e.altKey) {
+        last.hIn = null;
+        last.smooth = false;
+      } else {
+        last.hIn = { x: 2 * last.x - p.x, y: 2 * last.y - p.y };
+        last.smooth = true;
+      }
       draw();
       return;
     }
@@ -1512,37 +1552,21 @@ export default function CanvasView(props: Props) {
         const n = d.nodes[drag.id];
         if (!n || n.kind !== "path") return;
         if (drag.shape === "rect") {
-          let w = p.x - drag.start.x;
-          let h = p.y - drag.start.y;
-          if (shift) {
-            const s = Math.max(Math.abs(w), Math.abs(h));
-            w = Math.sign(w || 1) * s;
-            h = Math.sign(h || 1) * s;
-          }
-          const node = rectPath(n.id, n.name, Math.min(drag.start.x, drag.start.x + w), Math.min(drag.start.y, drag.start.y + h), Math.abs(w), Math.abs(h));
+          const r = rectFromDrag(drag.start, p, drag.fromCenter ?? false, shift);
+          const node = rectPath(n.id, n.name, r.x, r.y, r.w, r.h);
           n.subpaths = node.subpaths;
         } else if (drag.shape === "ellipse") {
-          let rx = Math.abs(p.x - drag.start.x) / 2;
-          let ry = Math.abs(p.y - drag.start.y) / 2;
-          if (shift) rx = ry = Math.max(rx, ry);
-          const cx = (drag.start.x + p.x) / 2;
-          const cy = (drag.start.y + p.y) / 2;
-          const node = ellipsePath(n.id, n.name, cx, cy, rx, ry);
+          const el = ellipseFromDrag(drag.start, p, drag.fromCenter ?? false, shift);
+          const node = ellipsePath(n.id, n.name, el.cx, el.cy, el.rx, el.ry);
           n.subpaths = node.subpaths;
         } else if (drag.shape === "circle") {
           const geom = circleFromDrag(drag.start, p, drag.fromCenter ?? false, shift, e.altKey, propsRef.current.view.zoom);
           const node = circlePath(n.id, n.name, geom.cx, geom.cy, geom.r);
           n.subpaths = node.subpaths;
         } else {
-          // 圆角矩形 / 多边形 / 星形：按拖拽框实时重算
-          let x1 = p.x;
-          let y1 = p.y;
-          if (shift) {
-            const s = Math.max(Math.abs(p.x - drag.start.x), Math.abs(p.y - drag.start.y));
-            x1 = drag.start.x + Math.sign(p.x - drag.start.x || 1) * s;
-            y1 = drag.start.y + Math.sign(p.y - drag.start.y || 1) * s;
-          }
-          const node = shapeFromDrag(drag.shape, n.id, drag.start.x, drag.start.y, x1, y1, propsRef.current.shapeOpts);
+          // 圆角矩形 / 多边形 / 星形：按拖拽框实时重算（Alt 从中心）
+          const c = cornersFromDrag(drag.start, p, drag.fromCenter ?? false, shift);
+          const node = shapeFromDrag(drag.shape, n.id, c.x1, c.y1, c.x2, c.y2, propsRef.current.shapeOpts);
           n.subpaths = node.subpaths;
         }
       });
@@ -1572,7 +1596,6 @@ export default function CanvasView(props: Props) {
     if (drag.kind === "resize") {
       const cur = boxOfIds(drag.ids);
       if (!cur) return;
-      const a = drag.anchor;
       const h = drag.handle;
       const usesX = h.includes("e") || h.includes("w");
       const usesY = h.includes("n") || h.includes("s");
@@ -1580,13 +1603,24 @@ export default function CanvasView(props: Props) {
       const sp = snapPointTo(propsRef.current.doc, p, drag.ids, snapCfg(), snapTol);
       const px = sp ? sp.x : p.x;
       const py = sp ? sp.y : p.y;
+      // Alt：以起始包围盒中心为锚，向两侧对称缩放
+      const alt = e.altKey;
+      const a = alt
+        ? { x: drag.startBox.x + drag.startBox.w / 2, y: drag.startBox.y + drag.startBox.h / 2 }
+        : drag.anchor;
       let w = usesX ? Math.max(1, Math.abs(px - a.x)) : drag.startBox.w;
       let hh = usesY ? Math.max(1, Math.abs(py - a.y)) : drag.startBox.h;
-      const ratio = drag.startBox.w / (drag.startBox.h || 1);
-      if (e.shiftKey) {
-        if (usesX && !usesY) hh = w / ratio;
-        else if (usesY && !usesX) w = hh * ratio;
-        else hh = w / ratio;
+      if (alt) {
+        const r = resizeFromCenter(drag.startBox, { x: px, y: py }, h, e.shiftKey);
+        w = r.w;
+        hh = r.h;
+      } else {
+        const ratio = drag.startBox.w / (drag.startBox.h || 1);
+        if (e.shiftKey) {
+          if (usesX && !usesY) hh = w / ratio;
+          else if (usesY && !usesX) w = hh * ratio;
+          else hh = w / ratio;
+        }
       }
       const sx = usesX ? w / Math.max(0.01, cur.w) : 1;
       const sy = usesY ? hh / Math.max(0.01, cur.h) : 1;
@@ -2005,6 +2039,16 @@ export default function CanvasView(props: Props) {
 
   const onDouble = (e: MouseEvent<HTMLDivElement>) => {
     const prev = propsRef.current;
+    // 双击空白：取消选择并退出隔离（Illustrator 手感）
+    if ((prev.tool === "select" || prev.tool === "direct") && !e.altKey) {
+      const p0 = docPt(e);
+      const hit0 = pointInArtboards(prev.doc, p0) ? pickScope(prev.doc, p0, 4, true) : null;
+      if (!hit0) {
+        if (prev.selected.length) prev.onSelect([]);
+        if (prev.isolationRoot && prev.onIsolation) prev.onIsolation(null);
+        return;
+      }
+    }
     if (prev.dblClickIsolate && prev.tool === "select" && prev.onIsolation) {
       // 双击组进入隔离：命中的若是组内子对象，就往上找最近的组
       const p = docPt(e);
@@ -2090,6 +2134,8 @@ export default function CanvasView(props: Props) {
       onContextMenu={onCtx}
       onPointerLeave={() => {
         props.onCursor(null);
+        cursorRef.current = null;
+        draw();
         if (widthHoverRef.current) {
           widthHoverRef.current = null;
           draw();
