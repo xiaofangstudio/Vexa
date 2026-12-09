@@ -58,25 +58,17 @@ export default function FeatherDialog({ initial, count, onApply, onClose }: Prop
         <label className="feather-field">
           <span>羽化半径</span>
           <span className="feather-num-row">
-            <input
-              id="ft-radius"
-              type="range"
-              min={0}
-              max={80}
-              step={0.5}
-              value={radius}
-              onChange={(e) => setRadius(Number(e.target.value))}
-            />
+            
             <input
               id="ft-radius-num"
               className="num"
-              type="number"
+              type="text" inputMode="decimal"
               min={0}
               max={FEATHER_MAX}
               step={0.5}
               value={radius}
               onChange={(e) => setRadius(Number(e.target.value))}
-            />
+             data-scrub />
           </span>
         </label>
 

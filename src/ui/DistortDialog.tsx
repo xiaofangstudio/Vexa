@@ -88,20 +88,18 @@ export default function DistortDialog({ count, style, initial, onApply, onClose 
         {opt.style === "pucker" && (
           <label className="warp-slider">
             <span className="warp-label">数量</span>
-            <input id="dis-amount" type="range" min={-200} max={200} step={1} value={opt.amount}
+            <input id="dis-amount" type="text" inputMode="decimal" data-scrub min={-200} max={200} step={1} value={opt.amount}
               onChange={(e) => set({ amount: Number(e.target.value) })} />
-            <input id="dis-amount-num" className="warp-num num" type="number" min={-200} max={200} value={opt.amount}
-              onChange={(e) => set({ amount: Number(e.target.value) })} />
+            
           </label>
         )}
 
         {opt.style === "twirl" && (
           <label className="warp-slider">
             <span className="warp-label">角度</span>
-            <input id="dis-angle" type="range" min={-360} max={360} step={1} value={opt.angle}
+            <input id="dis-angle" type="text" inputMode="decimal" data-scrub min={-360} max={360} step={1} value={opt.angle}
               onChange={(e) => set({ angle: Number(e.target.value) })} />
-            <input id="dis-angle-num" className="warp-num num" type="number" min={-360} max={360} value={opt.angle}
-              onChange={(e) => set({ angle: Number(e.target.value) })} />
+            
           </label>
         )}
 
@@ -109,27 +107,24 @@ export default function DistortDialog({ count, style, initial, onApply, onClose 
           <>
             <label className="warp-slider">
               <span className="warp-label">大小</span>
-              <input id="dis-size" type="range" min={0} max={100} step={1} value={opt.size}
+              <input id="dis-size" type="text" inputMode="decimal" data-scrub min={0} max={100} step={1} value={opt.size}
                 onChange={(e) => set({ size: Number(e.target.value) })} />
-              <input id="dis-size-num" className="warp-num num" type="number" min={0} max={100} value={opt.size}
-                onChange={(e) => set({ size: Number(e.target.value) })} />
+              
             </label>
             {opt.style === "roughen" && (
               <label className="warp-slider">
                 <span className="warp-label">细节</span>
-                <input id="dis-detail" type="range" min={0} max={100} step={1} value={opt.detail}
+                <input id="dis-detail" type="text" inputMode="decimal" data-scrub min={0} max={100} step={1} value={opt.detail}
                   onChange={(e) => set({ detail: Number(e.target.value) })} />
-                <input id="dis-detail-num" className="warp-num num" type="number" min={0} max={100} value={opt.detail}
-                  onChange={(e) => set({ detail: Number(e.target.value) })} />
+                
               </label>
             )}
             {opt.style === "zigzag" && (
               <label className="warp-slider">
                 <span className="warp-label">隆起</span>
-                <input id="dis-ridges" type="range" min={1} max={100} step={1} value={opt.ridges}
+                <input id="dis-ridges" type="text" inputMode="decimal" data-scrub min={1} max={100} step={1} value={opt.ridges}
                   onChange={(e) => set({ ridges: Number(e.target.value) })} />
-                <input id="dis-ridges-num" className="warp-num num" type="number" min={1} max={100} value={opt.ridges}
-                  onChange={(e) => set({ ridges: Number(e.target.value) })} />
+                
               </label>
             )}
             <div className="warp-field">

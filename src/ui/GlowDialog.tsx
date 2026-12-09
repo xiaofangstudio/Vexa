@@ -96,49 +96,33 @@ export default function GlowDialog({ kind, initial, count, onApply, onClose }: P
           <label className="glow-field">
             <span>模糊</span>
             <span className="glow-num-row">
-              <input
-                id="gl-blur"
-                type="range"
-                min={0}
-                max={80}
-                step={0.5}
-                value={blur}
-                onChange={(e) => setBlur(Number(e.target.value))}
-              />
+              
               <input
                 id="gl-blur-num"
                 className="num"
-                type="number"
+                type="text" inputMode="decimal"
                 min={0}
                 max={250}
                 step={0.5}
                 value={blur}
                 onChange={(e) => setBlur(Number(e.target.value))}
-              />
+               data-scrub />
             </span>
           </label>
           <label className="glow-field glow-field-wide">
             <span>不透明度 {opacity}%</span>
             <span className="glow-num-row">
-              <input
-                id="gl-opacity"
-                type="range"
-                min={0}
-                max={100}
-                step={1}
-                value={opacity}
-                onChange={(e) => setOpacity(Number(e.target.value))}
-              />
+              
               <input
                 id="gl-opacity-num"
                 className="num"
-                type="number"
+                type="text" inputMode="decimal"
                 min={0}
                 max={100}
                 step={1}
                 value={opacity}
                 onChange={(e) => setOpacity(Number(e.target.value))}
-              />
+               data-scrub />
             </span>
           </label>
         </div>

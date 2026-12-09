@@ -5,6 +5,15 @@
 > 本文件只记录**事实**：已对齐 / 部分对齐 / 未实现。每完成一批就更新这里，并附验收方式。
 
 
+## 2.03 第一百三十三批已对齐（全局去滑块：所有数值改阈值擦洗框 + 版本 1.3.3）
+
+- 版本号：按批号三段制升到 **1.3.3**（133 → 1.3.3）；`package.json`、`Cargo.toml`、`tauri.conf.json`、关于框、状态栏、启动页、工程生成器、信息面板、README、安装包名同步为 `Vexa_1.3.3_x64-setup.exe`。
+- 滑块清零：全工程 35 处 `type="range"` 全部移除（`src/**/*.tsx`、`src/**/*.css` 中 0 处残留），涉及 ArtEffect / Blend / Cutout / Distort / Effect / Feather / Glow / Halftone / Mosaic / Pixelate / RadialBlur / Recolor / Scribble / Simplify / Warp / WarpEffect、属性坞不透明度、追踪描边粗细、导航器缩放。原有 `-num` 精确值框与滑块重复的（Blend 2、Distort 5、Warp 3、WarpEffect 3、Effect 1）合并为单一框。
+- 统一擦洗内核：`src/core/scrubValue.ts` 管 `scrubPerPx`（320px 走满阈值、且不低于 1 步）/ `scrubValue`（水平位移 → 步长量化 → min·max 夹紧，Shift ×10，带浮点消尾）/ `scrubWheel` / `formatScrub`；`src/ui/scrub.ts` 全局捕获 `input[data-scrub]` 的指针、滚轮、键盘、粘贴事件。
+- 手感：悬停 `ew-resize`，按住拖动超过 3px 才进入擦洗（否则抬起后聚焦并全选），拖动期整页锁定左右光标并禁选中，松手立即落值；单击未聚焦框＝进入输入并全选，已聚焦时保留原生光标定位；上下键按步长走（Shift ×10），Esc / Enter 退出输入；滚轮一格走 1 步（Shift ×10）；粘贴自动剔除非数字字符。
+- 阈值：每个擦洗框都带 `min` / `max` / `step`，范围与步长沿用原滑条（角度 0–180、重叠 -50–50、变化 1–15、宽度 0.5–10、半径 0–250、透明度 0–100 等），不再受控件宽度影响。
+- 外观：`src/styles/global.css` 统一 26px 高、右对齐等宽数字、1px 边框、圆角与 accent 焦点环；弹窗内行内框固定 96px 宽、靠右对齐，导航器缩放框吃满剩余宽度，属性坞透明度与追踪面板保留整行宽。
+- 导航器：缩放滑条改为百分比擦洗框（1–6400%），显示与状态栏一致的真实缩放，不再暴露 0–1000 的内部刻度。
 ## 2.02 第一百三十二批已对齐（补手感：Alt 从中心 / 对称缩放 / 双击空白 / Esc 取消 / 连按合并 + 版本 1.3.2）
 
 - 版本号：按批号三段制升到 **1.3.2**（132 → 1.3.2）；`package.json`、`Cargo.toml`、`tauri.conf.json`、关于框、状态栏、启动页、工程生成器、信息面板、README、安装包名同步为 `Vexa_1.3.2_x64-setup.exe`。

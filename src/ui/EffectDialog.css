@@ -62,7 +62,7 @@
   outline: none;
 }
 
-.win.effect-modal .effect-field input[type="range"] {
+.win.effect-modal .effect-field input[data-scrub] {
   width: 100%;
 }
 

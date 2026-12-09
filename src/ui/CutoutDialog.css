@@ -18,7 +18,7 @@
   gap: 8px;
 }
 
-.cutout-num-row input[type="range"] {
+.cutout-num-row input[data-scrub] {
   flex: 1;
 }
 

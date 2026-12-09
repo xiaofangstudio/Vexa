@@ -325,22 +325,11 @@ export default function ArtEffectDialog({ kind, initial, count, onApply, onClose
           <label className="art-field" key={f.key}>
             <span>{f.label}</span>
             <span className="art-num-row">
-              <input
-                id={`art-${kind}-${f.key}`}
-                type="range"
-                min={f.min}
-                max={f.max}
-                step={f.step}
-                value={vals[f.key] ?? f.min}
-                onChange={(e) => {
-                  const v = Number(e.target.value);
-                  setVals((prev) => ({ ...prev, [f.key]: v }));
-                }}
-              />
+              
               <input
                 id={`art-${kind}-${f.key}-num`}
                 className="num"
-                type="number"
+                type="text" inputMode="decimal"
                 min={f.min}
                 max={f.max}
                 step={f.step}
@@ -349,7 +338,7 @@ export default function ArtEffectDialog({ kind, initial, count, onApply, onClose
                   const v = Number(e.target.value);
                   setVals((prev) => ({ ...prev, [f.key]: v }));
                 }}
-              />
+               data-scrub />
             </span>
           </label>
         ))}

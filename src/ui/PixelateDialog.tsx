@@ -124,25 +124,17 @@ export default function PixelateDialog({ kind, initial, count, onApply, onClose 
         <label className="pixelate-field">
           <span>单元格大小</span>
           <span className="pixelate-num-row">
-            <input
-              id="px-cell"
-              type="range"
-              min={2}
-              max={60}
-              step={0.5}
-              value={cell}
-              onChange={(e) => setCell(Number(e.target.value))}
-            />
+            
             <input
               id="px-cell-num"
               className="num"
-              type="number"
+              type="text" inputMode="decimal"
               min={2}
               max={PIXEL_CELL_MAX}
               step={0.5}
               value={cell}
               onChange={(e) => setCell(Number(e.target.value))}
-            />
+             data-scrub />
           </span>
         </label>
 

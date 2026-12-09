@@ -78,24 +78,21 @@ export default function WarpEffectDialog({ count, initial, onApply, onClose }: P
 
           <label className="warp-slider">
             <span className="warp-label">弯曲</span>
-            <input id="warpef-bend" type="range" min={-100} max={100} step={1} value={opt.bend}
+            <input id="warpef-bend" type="text" inputMode="decimal" data-scrub min={-100} max={100} step={1} value={opt.bend}
               onChange={(e) => set({ bend: Number(e.target.value) })} />
-            <input id="warpef-bend-num" className="warp-num num" type="number" min={-100} max={100} value={opt.bend}
-              onChange={(e) => set({ bend: Number(e.target.value) })} />
+            
           </label>
           <label className="warp-slider">
             <span className="warp-label">水平扭曲</span>
-            <input id="warpef-disth" type="range" min={-100} max={100} step={1} value={opt.distH}
+            <input id="warpef-disth" type="text" inputMode="decimal" data-scrub min={-100} max={100} step={1} value={opt.distH}
               onChange={(e) => set({ distH: Number(e.target.value) })} />
-            <input id="warpef-disth-num" className="warp-num num" type="number" min={-100} max={100} value={opt.distH}
-              onChange={(e) => set({ distH: Number(e.target.value) })} />
+            
           </label>
           <label className="warp-slider">
             <span className="warp-label">垂直扭曲</span>
-            <input id="warpef-distv" type="range" min={-100} max={100} step={1} value={opt.distV}
+            <input id="warpef-distv" type="text" inputMode="decimal" data-scrub min={-100} max={100} step={1} value={opt.distV}
               onChange={(e) => set({ distV: Number(e.target.value) })} />
-            <input id="warpef-distv-num" className="warp-num num" type="number" min={-100} max={100} value={opt.distV}
-              onChange={(e) => set({ distV: Number(e.target.value) })} />
+            
           </label>
 
           <p className="warp-note">非破坏：只改显示与导出，原路径的锚点不动；改完可再次打开本弹窗调整，或「清除效果」还原。</p>

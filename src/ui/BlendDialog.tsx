@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import {
   DEFAULT_BLEND_DISTANCE,
   DEFAULT_BLEND_STEPS,
-  MAX_BLEND_DISTANCE,
   MAX_BLEND_STEPS,
   MIN_BLEND_DISTANCE,
   MIN_BLEND_STEPS,
@@ -101,21 +100,17 @@ export default function BlendDialog({ mode, count, initial, preview, onApply, on
           </div>
           <label className="warp-slider">
             <span className="warp-label">步数</span>
-            <input id="blend-steps" type="range" min={MIN_BLEND_STEPS} max={MAX_BLEND_STEPS} step={1} value={steps}
+            <input id="blend-steps" type="text" inputMode="decimal" data-scrub min={MIN_BLEND_STEPS} max={MAX_BLEND_STEPS} step={1} value={steps}
               disabled={spacing !== "steps"}
               onChange={(e) => setSteps(Number(e.target.value))} />
-            <input id="blend-steps-num" className="warp-num num" type="number" min={MIN_BLEND_STEPS} max={MAX_BLEND_STEPS} value={steps}
-              disabled={spacing !== "steps"}
-              onChange={(e) => setSteps(Number(e.target.value))} />
+            
           </label>
           <label className="warp-slider">
             <span className="warp-label">间距大小</span>
-            <input id="blend-distance" type="range" min={MIN_BLEND_DISTANCE} max={400} step={1} value={distance}
+            <input id="blend-distance" type="text" inputMode="decimal" data-scrub min={MIN_BLEND_DISTANCE} max={400} step={1} value={distance}
               disabled={spacing !== "distance"}
               onChange={(e) => setDistance(Number(e.target.value))} />
-            <input id="blend-distance-num" className="warp-num num" type="number" min={MIN_BLEND_DISTANCE} max={MAX_BLEND_DISTANCE} value={distance}
-              disabled={spacing !== "distance"}
-              onChange={(e) => setDistance(Number(e.target.value))} />
+            
           </label>
           <p className="warp-note">
             平滑颜色按两端颜色差自动算步数（每步颜色差不超过 6 级）；指定的距离把对应锚点的平均位移除以间距，自动折出过渡数量。

@@ -75,7 +75,7 @@ export default function SimplifyDialog({ nodes, onApply, onClose }: Props) {
           <input
             id="sd-precision"
             className="sd-range"
-            type="range"
+            type="text" inputMode="decimal" data-scrub
             min={0}
             max={100}
             step={1}
@@ -95,7 +95,7 @@ export default function SimplifyDialog({ nodes, onApply, onClose }: Props) {
           <input
             id="sd-angle"
             className="sd-range"
-            type="range"
+            type="text" inputMode="decimal" data-scrub
             min={0}
             max={MAX_ANGLE}
             step={1}

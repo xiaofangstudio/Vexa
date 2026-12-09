@@ -6,13 +6,11 @@ import type { Artboard, VexaDoc } from "../core/types";
 import {
   centerView,
   nearestPreset,
-  sliderToZoom,
   stepZoom,
   thumbToDoc,
   thumbView,
   viewportBoxOnThumb,
   zoomTo,
-  zoomToSlider,
 } from "../core/navigator";
 import "./NavigatorPanel.css";
 
@@ -133,15 +131,15 @@ export default function NavigatorPanel({ doc, version, board, view, vp, onView, 
             −
           </button>
           <input
-            type="range"
+            type="text" inputMode="decimal" data-scrub
             id="nav-slider"
             className="nav-slider"
-            min={0}
-            max={1000}
+            min={1}
+            max={6400}
             step={1}
-            value={zoomToSlider(view.zoom)}
-            aria-label="导航器缩放"
-            onChange={(e) => zoomBy(sliderToZoom(Number(e.target.value)))}
+            value={Math.round(view.zoom * 100)}
+            aria-label="导航器缩放（%）"
+            onChange={(e) => zoomBy(Number(e.target.value) / 100)}
           />
           <button type="button" className="nav-step" id="nav-in" title="放大" onClick={() => zoomBy(stepZoom(view.zoom, 1))}>
             ＋

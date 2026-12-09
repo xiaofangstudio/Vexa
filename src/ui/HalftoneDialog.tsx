@@ -95,25 +95,17 @@ export default function HalftoneDialog({ initial, count, onApply, onClose }: Pro
         <label className="halftone-field">
           <span>最大半径</span>
           <span className="halftone-num-row">
-            <input
-              id="ht-radius"
-              type="range"
-              min={HALFTONE_MIN}
-              max={60}
-              step={0.5}
-              value={radius}
-              onChange={(e) => setRadius(Number(e.target.value))}
-            />
+            
             <input
               id="ht-radius-num"
               className="num"
-              type="number"
+              type="text" inputMode="decimal"
               min={HALFTONE_MIN}
               max={HALFTONE_MAX}
               step={0.5}
               value={radius}
               onChange={(e) => setRadius(Number(e.target.value))}
-            />
+             data-scrub />
           </span>
         </label>
 

@@ -483,3 +483,72 @@ a {
   align-items: center;
   gap: var(--sp-2);
 }
+
+/* ── 数值擦洗输入（替代全部滑块） ───────────────────────────── */
+/* 单击进入输入；按住左右拖动改值；指针悬停显示左右擦洗光标。 */
+input[data-scrub] {
+  width: 100% !important;
+  min-width: 64px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-xs);
+  background: var(--surface);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  cursor: ew-resize;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+input[data-scrub]:hover { border-color: var(--accent); }
+input[data-scrub]:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-ring);
+  cursor: text;
+  text-align: left;
+}
+input[data-scrub].is-scrubbing {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  cursor: ew-resize;
+}
+input[data-scrub]::-webkit-outer-spin-button,
+input[data-scrub]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+/* 行内布局：用固定宽度的紧凑数值框替代原滑条，靠右对齐 */
+.art-num-row input[data-scrub],
+.cutout-num-row input[data-scrub],
+.feather-num-row input[data-scrub],
+.glow-num-row input[data-scrub],
+.halftone-num-row input[data-scrub],
+.mosaic-num-row input[data-scrub],
+.pixelate-num-row input[data-scrub],
+.radial-num-row input[data-scrub],
+.scribble-num-row input[data-scrub],
+.warp-slider input[data-scrub],
+.recolor-slider input[data-scrub],
+.effect-field-wide input[data-scrub] {
+  flex: 0 0 96px;
+  width: 96px !important;
+  max-width: 96px;
+  margin-left: auto;
+}
+.nav-slider {
+  flex: 1 1 auto;
+  width: auto !important;
+  max-width: none;
+}
+/* 拖动期间整页锁定左右光标与文本选择，避免拖到框外丢手 */
+body.scrub-dragging,
+body.scrub-dragging * {
+  cursor: ew-resize !important;
+  user-select: none !important;
+}

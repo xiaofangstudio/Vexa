@@ -206,14 +206,13 @@ export default function RecolorDialog({ doc, ids, onApply, onClose }: Props) {
                   <span className="recolor-slider-label">{label}</span>
                   <input
                     id={`recolor-${key}`}
-                    type="range"
+                    type="text" inputMode="decimal" data-scrub
                     min={min}
                     max={max}
                     step={1}
                     value={adjust[key]}
                     onChange={(e) => setAdjust((a) => ({ ...a, [key]: Number(e.target.value) }))}
                   />
-                  <span className="recolor-slider-value num">{adjust[key]}</span>
                 </label>
               ))}
             </div>

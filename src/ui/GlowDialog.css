@@ -59,7 +59,7 @@
   text-transform: lowercase;
 }
 
-.glow-num-row input[type="range"] {
+.glow-num-row input[data-scrub] {
   flex: 1;
 }
 

@@ -53,14 +53,14 @@
 
 .recolor-slider {
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) 40px;
+  grid-template-columns: 42px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   font-size: 12px;
   color: var(--fg-2);
 }
 
-.recolor-slider input[type="range"] {
+.recolor-slider input[data-scrub] {
   width: 100%;
   accent-color: var(--accent);
 }

@@ -83,16 +83,16 @@ export default function CutoutDialog({ initial, count, onApply, onClose }: Props
         <label className="cutout-field">
           <span>色阶数</span>
           <span className="cutout-num-row">
-            <input id="co-levels" type="range" min={CUTOUT_MIN_LEVELS} max={CUTOUT_MAX_LEVELS} step={1} value={levels} onChange={(e) => setLevels(Number(e.target.value))} />
-            <input id="co-levels-num" className="num" type="number" min={CUTOUT_MIN_LEVELS} max={CUTOUT_MAX_LEVELS} step={1} value={levels} onChange={(e) => setLevels(Number(e.target.value))} />
+            
+            <input id="co-levels-num" className="num" type="text" inputMode="decimal" min={CUTOUT_MIN_LEVELS} max={CUTOUT_MAX_LEVELS} step={1} value={levels} onChange={(e) => setLevels(Number(e.target.value))}  data-scrub />
           </span>
         </label>
 
         <label className="cutout-field">
           <span>边缘简化</span>
           <span className="cutout-num-row">
-            <input id="co-simplify" type="range" min={0} max={10} step={1} value={simplify} onChange={(e) => setSimplify(Number(e.target.value))} />
-            <input id="co-simplify-num" className="num" type="number" min={0} max={10} step={1} value={simplify} onChange={(e) => setSimplify(Number(e.target.value))} />
+            
+            <input id="co-simplify-num" className="num" type="text" inputMode="decimal" min={0} max={10} step={1} value={simplify} onChange={(e) => setSimplify(Number(e.target.value))}  data-scrub />
           </span>
         </label>
 

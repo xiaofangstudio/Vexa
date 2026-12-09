@@ -3553,7 +3553,7 @@ export default function EditorShell(props: Props) {
         {(screenMode !== "normal") && (
           <span className="status-mode faint">{screenModeLabel(screenMode)}</span>
         )}
-        <span className="status-ver faint">Vexa 1.3.2</span>
+        <span className="status-ver faint">Vexa 1.3.3</span>
       </div>
 
       {(screenMode !== "normal" || chromeHidden) && (
@@ -6065,7 +6065,7 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
                 <div className="dock-sec-head"><span>{zh.dock.opacity}</span><span className="num faint">{Math.round(single.opacity * 100)}%</span></div>
                 <input
                   className="dock-range"
-                  type="range"
+                  type="text" inputMode="decimal" data-scrub
                   min={0}
                   max={100}
                   value={Math.round(single.opacity * 100)}
@@ -6164,7 +6164,7 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
             <div className="info-row"><span>工程</span><span className="info-val">{doc.name}</span></div>
             <div className="info-row"><span>画板</span><span className="info-val num">{doc.artboards.length} 块 · {Math.round(doc.artboards[boardIndex]?.w ?? 0)} × {Math.round(doc.artboards[boardIndex]?.h ?? 0)}</span></div>
             <div className="info-row"><span>对象</span><span className="info-val num">{doc.root.length} 个 · {doc.unit}</span></div>
-            <div className="info-row"><span>格式</span><span className="info-val">.vex · Vexa 1.3.2</span></div>
+            <div className="info-row"><span>格式</span><span className="info-val">.vex · Vexa 1.3.3</span></div>
           </section>
         </div>
       ) : tab === "layers" ? (
@@ -7032,7 +7032,7 @@ function Slider({ label, value, min, max, onChange }: { label: string; value: nu
         <span className="field-label">{label}</span>
         <span className="num faint">{value}</span>
       </div>
-      <input className="dock-range" type="range" min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <input className="dock-range" type="text" inputMode="decimal" data-scrub min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} />
     </div>
   );
 }

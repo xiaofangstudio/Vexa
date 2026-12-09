@@ -1,3 +1,11 @@
+- 版本：`1.3.3`（第一百三十三批：全局去滑块 · 所有数值改阈值擦洗框）
+- 文件：`release\Vexa.exe`
+- 大小：`7,924,736 B`
+- SHA256：`7CE1B553A4DC81F07F601A451FE5424A3BED0B5CF1B506E7448116937D225B69`
+- 构建时间：`2026-12-09 22:58`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.3.3_x64-setup.exe`（2,486,072 B，SHA256 `F28EA524B1C734AC2CAD4787A6256D206ECEF5CB4B3E3B3E6D8705FAC7B7539E`）
+- 数值擦洗验收（第一百三十三批）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.scrub133.mts` 42 项 PASS（阈值夹紧 / 步长量化 / Shift ×10 / 滚轮 / 文本格式化 / 全工程 0 个 `type=range` / 35 个擦洗框均有 min·max）；全部 98 个冒烟脚本 0 真实失败。真实 1600×1000 窗口（`tools/cdp-batch133.mjs`，ALL PASS）：涂抹弹窗内 0 个 range、5 个擦洗框（宽 96 / 高 26 / 全部 ew-resize 且带上下限）；右拖 80px 角度 45 → 125；拖动期 `body.scrub-dragging` + `is-scrubbing` 同时生效；单击角度框后 `selectionStart=0 / end=3` 全选，键入 135 生效；滚轮一格 +1 到 136；Shift 拖 20px 从 136 → 180；弹窗可关闭、无灰罩、0 异常；状态栏 1.3.3。
 - 版本：`1.3.2`（第一百三十二批：补手感 · Alt 从中心建形 / Alt 对称缩放 / 双击空白退选 / Esc 取消拖拽 / 方向键连按合并撤销 / 橡皮悬停笔刷圈）
 - 文件：`release\Vexa.exe`
 - 大小：`7,923,712 B`

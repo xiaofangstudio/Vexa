@@ -101,25 +101,17 @@ export default function RadialBlurDialog({ initial, count, onApply, onClose }: P
         <label className="radial-field">
           <span>数量</span>
           <span className="radial-num-row">
-            <input
-              id="rb-amount"
-              type="range"
-              min={0}
-              max={100}
-              step={1}
-              value={amount}
-              onChange={(e) => setAmount(Number(e.target.value))}
-            />
+            
             <input
               id="rb-amount-num"
               className="num"
-              type="number"
+              type="text" inputMode="decimal"
               min={0}
               max={100}
               step={1}
               value={amount}
               onChange={(e) => setAmount(Number(e.target.value))}
-            />
+             data-scrub />
           </span>
         </label>
 

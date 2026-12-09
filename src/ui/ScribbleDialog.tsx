@@ -89,32 +89,32 @@ export default function ScribbleDialog({ initial, count, onApply, onClose }: Pro
         <label className="scribble-field">
           <span>角度</span>
           <span className="scribble-num-row">
-            <input id="sc-angle" type="range" min={0} max={180} step={1} value={angle} onChange={(e) => setAngle(Number(e.target.value))} />
-            <input id="sc-angle-num" className="num" type="number" min={0} max={180} step={1} value={angle} onChange={(e) => setAngle(Number(e.target.value))} />
+            
+            <input id="sc-angle-num" className="num" type="text" inputMode="decimal" min={0} max={180} step={1} value={angle} onChange={(e) => setAngle(Number(e.target.value))}  data-scrub />
           </span>
         </label>
 
         <label className="scribble-field">
           <span>路径重叠</span>
           <span className="scribble-num-row">
-            <input id="sc-overlap" type="range" min={-50} max={50} step={1} value={overlap} onChange={(e) => setOverlap(Number(e.target.value))} />
-            <input id="sc-overlap-num" className="num" type="number" min={-50} max={50} step={1} value={overlap} onChange={(e) => setOverlap(Number(e.target.value))} />
+            
+            <input id="sc-overlap-num" className="num" type="text" inputMode="decimal" min={-50} max={50} step={1} value={overlap} onChange={(e) => setOverlap(Number(e.target.value))}  data-scrub />
           </span>
         </label>
 
         <label className="scribble-field">
           <span>变化</span>
           <span className="scribble-num-row">
-            <input id="sc-variation" type="range" min={1} max={15} step={1} value={variation} onChange={(e) => setVariation(Number(e.target.value))} />
-            <input id="sc-variation-num" className="num" type="number" min={1} max={15} step={1} value={variation} onChange={(e) => setVariation(Number(e.target.value))} />
+            
+            <input id="sc-variation-num" className="num" type="text" inputMode="decimal" min={1} max={15} step={1} value={variation} onChange={(e) => setVariation(Number(e.target.value))}  data-scrub />
           </span>
         </label>
 
         <label className="scribble-field">
           <span>描边宽度</span>
           <span className="scribble-num-row">
-            <input id="sc-width" type="range" min={0.5} max={10} step={0.5} value={width} onChange={(e) => setWidth(Number(e.target.value))} />
-            <input id="sc-width-num" className="num" type="number" min={0.5} max={10} step={0.5} value={width} onChange={(e) => setWidth(Number(e.target.value))} />
+            
+            <input id="sc-width-num" className="num" type="text" inputMode="decimal" min={0.5} max={10} step={0.5} value={width} onChange={(e) => setWidth(Number(e.target.value))}  data-scrub />
           </span>
         </label>
 

@@ -18,7 +18,7 @@
   gap: 8px;
 }
 
-.halftone-num-row input[type="range"] {
+.halftone-num-row input[data-scrub] {
   flex: 1;
 }
 

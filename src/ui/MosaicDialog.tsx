@@ -80,25 +80,17 @@ export default function MosaicDialog({ initial, count, onApply, onClose }: Props
         <label className="mosaic-field">
           <span>单元格大小</span>
           <span className="mosaic-num-row">
-            <input
-              id="ms-cell"
-              type="range"
-              min={1}
-              max={60}
-              step={0.5}
-              value={cell}
-              onChange={(e) => setCell(Number(e.target.value))}
-            />
+            
             <input
               id="ms-cell-num"
               className="num"
-              type="number"
+              type="text" inputMode="decimal"
               min={1}
               max={MOSAIC_MAX}
               step={0.5}
               value={cell}
               onChange={(e) => setCell(Number(e.target.value))}
-            />
+             data-scrub />
           </span>
         </label>
 

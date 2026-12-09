@@ -69,24 +69,21 @@ export default function WarpDialog({ count, onApply, onClose }: Props) {
 
         <label className="warp-slider">
           <span className="warp-label">弯曲</span>
-          <input id="warp-bend" type="range" min={-100} max={100} step={1} value={opt.bend}
+          <input id="warp-bend" type="text" inputMode="decimal" data-scrub min={-100} max={100} step={1} value={opt.bend}
             onChange={(e) => set({ bend: Number(e.target.value) })} />
-          <input id="warp-bend-num" className="warp-num num" type="number" min={-100} max={100} value={opt.bend}
-            onChange={(e) => set({ bend: Number(e.target.value) })} />
+          
         </label>
         <label className="warp-slider">
           <span className="warp-label">水平扭曲</span>
-          <input id="warp-disth" type="range" min={-100} max={100} step={1} value={opt.distH}
+          <input id="warp-disth" type="text" inputMode="decimal" data-scrub min={-100} max={100} step={1} value={opt.distH}
             onChange={(e) => set({ distH: Number(e.target.value) })} />
-          <input id="warp-disth-num" className="warp-num num" type="number" min={-100} max={100} value={opt.distH}
-            onChange={(e) => set({ distH: Number(e.target.value) })} />
+          
         </label>
         <label className="warp-slider">
           <span className="warp-label">垂直扭曲</span>
-          <input id="warp-distv" type="range" min={-100} max={100} step={1} value={opt.distV}
+          <input id="warp-distv" type="text" inputMode="decimal" data-scrub min={-100} max={100} step={1} value={opt.distV}
             onChange={(e) => set({ distV: Number(e.target.value) })} />
-          <input id="warp-distv-num" className="warp-num num" type="number" min={-100} max={100} value={opt.distV}
-            onChange={(e) => set({ distV: Number(e.target.value) })} />
+          
         </label>
 
         <p className="warp-note">确定后按选区整体包围盒把锚点与手柄写死；文字、位图、符号会被跳过，可用撤销回退。</p>
