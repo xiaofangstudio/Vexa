@@ -6,7 +6,7 @@ import { widthHandles, widthOutline, widthPreview } from "../core/width";
 import { strokeAlignLoops } from "../core/strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
-import { effectCss, crystallizeOf, featherOf, halftoneOf, innerGlows, mosaicOf, pointillizeOf, radialBlurOf, scribbleOf, cutoutOf, warpedGeometry } from "../core/effects";
+import { effectCss, crystallizeOf, featherOf, halftoneOf, innerGlows, mosaicOf, pointillizeOf, radialBlurOf, scribbleOf, cutoutOf, watercolorOf, dryBrushOf, posterEdgesOf, warpedGeometry } from "../core/effects";
 import { featherRadius } from "../core/feather";
 import { mosaicCell } from "../core/mosaic";
 import { pixelCell } from "../core/pixelate";
@@ -14,6 +14,9 @@ import { HALFTONE_INK, halftoneRadius } from "../core/halftone";
 import { radialBlurCanvas } from "../core/radialBlur";
 import { scribbleCanvas, scribbleWidth } from "../core/scribble";
 import { cutoutCanvas } from "../core/cutout";
+import { watercolorCanvas } from "../core/watercolor";
+import { dryBrushCanvas } from "../core/dryBrush";
+import { posterEdgesCanvas } from "../core/posterEdges";
 import { glowBlur, glowColor } from "../core/glow";
 import { outlineLayers, pixelBufferRect, pixelBufferSize, pixelGridOn, trimPolicy } from "../core/viewmode";
 import { groupBox } from "./pick";
@@ -946,6 +949,24 @@ function halftoneInto(src: HTMLCanvasElement, radiusPx: number, angles: number[]
   if (cutout && src.width && src.height) {
     const out = acquireFxLayer(cv.width, cv.height);
     if (cutoutCanvas(src, out, cutout, scale)) src = out;
+  }
+  // 水彩：糊一遍后提饱和、加纸纹、按亮度梯度压边缘
+  const wc = watercolorOf(fx);
+  if (wc && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (watercolorCanvas(src, out, wc, scale)) src = out;
+  }
+  // 干画笔：沿同向拉短笔触，再压色阶加干颗粒
+  const db = dryBrushOf(fx);
+  if (db && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (dryBrushCanvas(src, out, db, scale)) src = out;
+  }
+  // 海报边缘：压色阶后按亮度梯度描深色边，边可加粗
+  const pe = posterEdgesOf(fx);
+  if (pe && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (posterEdgesCanvas(src, out, pe, scale)) src = out;
   }
   ctx.filter = effectCss(fx, scale);
   ctx.drawImage(src, 0, 0);

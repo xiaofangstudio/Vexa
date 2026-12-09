@@ -18,7 +18,7 @@ import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, si
 import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
-import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, crystallizeEffectOf, describeEffect, halftoneEffectOf, radialBlurEffectOf, scribbleEffectOf, cutoutEffectOf, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, pointillizeEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
+import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, crystallizeEffectOf, describeEffect, halftoneEffectOf, radialBlurEffectOf, scribbleEffectOf, cutoutEffectOf, watercolorEffectOf, dryBrushEffectOf, posterEdgesEffectOf, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, pointillizeEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
 import { GLOW_LABELS, describeGlow, type GlowKind } from "../core/glow";
 import { describeFeather, type FeatherEffect } from "../core/feather";
 import { describeMosaic, type MosaicEffect } from "../core/mosaic";
@@ -27,6 +27,9 @@ import { describeHalftone, type HalftoneEffect } from "../core/halftone";
 import { describeRadialBlur, type RadialBlurEffect } from "../core/radialBlur";
 import { describeScribble, type ScribbleEffect } from "../core/scribble";
 import { describeCutout, type CutoutEffect } from "../core/cutout";
+import { describeWatercolor, type WatercolorEffect } from "../core/watercolor";
+import { describeDryBrush, type DryBrushEffect } from "../core/dryBrush";
+import { describePosterEdges, type PosterEdgesEffect } from "../core/posterEdges";
 import { DISTORT_LABELS, describeDistort, type DistortStyle } from "../core/distort";
 import { warpSelection, type WarpOptions } from "../core/warp";
 import { BLEND_SPACING_LABELS, DEFAULT_BLEND_DISTANCE, DEFAULT_BLEND_STEPS, blendInfoOf, blendSpineInfo, clearBlendSpine, expandBlend, expandHint, expandLabel, expandableBlendIds, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, resolveBlendSteps, reverseBlendStack, setBlendSpine, type BlendOutcome, type BlendSpacing } from "../core/blend";
@@ -131,6 +134,7 @@ import HalftoneDialog from "./HalftoneDialog";
 import RadialBlurDialog from "./RadialBlurDialog";
 import ScribbleDialog from "./ScribbleDialog";
 import CutoutDialog from "./CutoutDialog";
+import ArtEffectDialog, { type ArtKind } from "./ArtEffectDialog";
 import SimplifyDialog from "./SimplifyDialog";
 import { applySimplify, type SimplifyOptions } from "../core/simplify";
 import { canIsolate, isolationRootOf, selectableRoots } from "../core/isolation";
@@ -505,6 +509,8 @@ export default function EditorShell(props: Props) {
   const [scribbleOpen, setScribbleOpen] = useState(false);
   /** 效果 > 艺术效果 > 木刻 */
   const [cutoutOpen, setCutoutOpen] = useState(false);
+  /** 效果 > 艺术效果：水彩 / 干画笔 / 海报边缘 共用弹窗 */
+  const [artOpen, setArtOpen] = useState<ArtKind | null>(null);
   /** 效果 > 扭曲和变换 > 变换（副本） */
   const [transformEffectOpen, setTransformEffectOpen] = useState(false);
   /** 对象 > 混合弹窗：make 建立、edit 改步数 */
@@ -1587,6 +1593,21 @@ export default function EditorShell(props: Props) {
     if (safeSelected.length !== 1) return null;
     const n = doc.nodes[safeSelected[0]];
     return n ? scribbleEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+  const watercolorInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? watercolorEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+  const dryBrushInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? dryBrushEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+  const posterEdgesInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? posterEdgesEffectOf(n) : null;
   }, [doc, safeSelected, store.version]);
   const cutoutInitial = useMemo(() => {
     if (safeSelected.length !== 1) return null;
@@ -2810,8 +2831,20 @@ export default function EditorShell(props: Props) {
           disabled: !safeSelected.length,
           children: [
             { label: "木刻…", run: () => setCutoutOpen(true) },
+            { label: "水彩…", run: () => setArtOpen("watercolor") },
+            { label: "干画笔…", run: () => setArtOpen("dryBrush") },
+            { label: "海报边缘…", run: () => setArtOpen("posterEdges") },
             ...(cutoutInitial
               ? [{ label: "", sep: true }, { label: `${describeCutout(cutoutInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(watercolorInitial
+              ? [{ label: `${describeWatercolor(watercolorInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(dryBrushInitial
+              ? [{ label: `${describeDryBrush(dryBrushInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(posterEdgesInitial
+              ? [{ label: `${describePosterEdges(posterEdgesInitial)}`, run: () => {}, disabled: true }]
               : []),
           ],
         },
@@ -3551,6 +3584,21 @@ export default function EditorShell(props: Props) {
           count={Math.max(1, safeSelected.length)}
           onApply={(fx: ScribbleEffect) => applyEffectSel(fx)}
           onClose={() => setScribbleOpen(false)}
+        />
+      )}
+      {artOpen && (
+        <ArtEffectDialog
+          kind={artOpen}
+          initial={
+            artOpen === "watercolor"
+              ? watercolorInitial
+              : artOpen === "dryBrush"
+                ? dryBrushInitial
+                : posterEdgesInitial
+          }
+          count={Math.max(1, safeSelected.length)}
+          onApply={(fx) => applyEffectSel(fx as WatercolorEffect | DryBrushEffect | PosterEdgesEffect)}
+          onClose={() => setArtOpen(null)}
         />
       )}
       {cutoutOpen && (

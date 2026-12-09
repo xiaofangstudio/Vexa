@@ -16,6 +16,9 @@ import { defaultCrystallize, defaultPointillize, describeCrystallize, describePo
 import { defaultHalftone, describeHalftone, normalizeHalftone, type HalftoneEffect } from "./halftone";
 import { defaultScribble, describeScribble, normalizeScribble, type ScribbleEffect } from "./scribble";
 import { defaultCutout, describeCutout, normalizeCutout, type CutoutEffect } from "./cutout";
+import { defaultWatercolor, describeWatercolor, normalizeWatercolor, type WatercolorEffect } from "./watercolor";
+import { defaultDryBrush, describeDryBrush, normalizeDryBrush, type DryBrushEffect } from "./dryBrush";
+import { defaultPosterEdges, describePosterEdges, normalizePosterEdges, type PosterEdgesEffect } from "./posterEdges";
 import { defaultRadialBlur, describeRadialBlur, normalizeRadialBlur, type RadialBlurEffect } from "./radialBlur";
 
 export interface DropShadowEffect {
@@ -66,7 +69,7 @@ export interface TransformEffectShell {
   opts: TransformEffectOptions;
 }
 
-export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect | FeatherEffect | MosaicEffect | CrystallizeEffect | PointillizeEffect | HalftoneEffect | RadialBlurEffect | ScribbleEffect | CutoutEffect;
+export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect | FeatherEffect | MosaicEffect | CrystallizeEffect | PointillizeEffect | HalftoneEffect | RadialBlurEffect | ScribbleEffect | CutoutEffect | WatercolorEffect | DryBrushEffect | PosterEdgesEffect;
 
 export const EFFECT_LABELS: [NodeEffect["kind"], string][] = [
   ["dropShadow", "投影"],
@@ -220,6 +223,18 @@ export function defaultHalftoneEffect(): HalftoneEffect {
   return defaultHalftone();
 }
 
+export function defaultWatercolorEffect(): WatercolorEffect {
+  return defaultWatercolor();
+}
+
+export function defaultDryBrushEffect(): DryBrushEffect {
+  return defaultDryBrush();
+}
+
+export function defaultPosterEdgesEffect(): PosterEdgesEffect {
+  return defaultPosterEdges();
+}
+
 export function isScribbleEffect(fx: NodeEffect): fx is ScribbleEffect {
   return fx.kind === "scribble";
 }
@@ -254,6 +269,48 @@ export function cutoutOf(list: NodeEffect[]): CutoutEffect | null {
 
 export function defaultCutoutEffect(): CutoutEffect {
   return defaultCutout();
+}
+
+export function isWatercolorEffect(fx: NodeEffect): fx is WatercolorEffect {
+  return fx.kind === "watercolor";
+}
+
+export function watercolorEffectOf(node: { effects?: NodeEffect[] }): WatercolorEffect | null {
+  const hit = (node.effects ?? []).find(isWatercolorEffect);
+  return hit ? normalizeWatercolor(hit) : null;
+}
+
+export function watercolorOf(list: NodeEffect[]): WatercolorEffect | null {
+  const hit = list.find(isWatercolorEffect);
+  return hit ? normalizeWatercolor(hit) : null;
+}
+
+export function isDryBrushEffect(fx: NodeEffect): fx is DryBrushEffect {
+  return fx.kind === "dryBrush";
+}
+
+export function dryBrushEffectOf(node: { effects?: NodeEffect[] }): DryBrushEffect | null {
+  const hit = (node.effects ?? []).find(isDryBrushEffect);
+  return hit ? normalizeDryBrush(hit) : null;
+}
+
+export function dryBrushOf(list: NodeEffect[]): DryBrushEffect | null {
+  const hit = list.find(isDryBrushEffect);
+  return hit ? normalizeDryBrush(hit) : null;
+}
+
+export function isPosterEdgesEffect(fx: NodeEffect): fx is PosterEdgesEffect {
+  return fx.kind === "posterEdges";
+}
+
+export function posterEdgesEffectOf(node: { effects?: NodeEffect[] }): PosterEdgesEffect | null {
+  const hit = (node.effects ?? []).find(isPosterEdgesEffect);
+  return hit ? normalizePosterEdges(hit) : null;
+}
+
+export function posterEdgesOf(list: NodeEffect[]): PosterEdgesEffect | null {
+  const hit = list.find(isPosterEdgesEffect);
+  return hit ? normalizePosterEdges(hit) : null;
 }
 
 export function isGlowEffect(fx: NodeEffect): fx is GlowEffect {
@@ -387,7 +444,7 @@ export function effectCss(list: NodeEffect[], scale = 1): string {
     } else if (fx.kind === "outerGlow") {
       const css = glowCss(fx, s);
       if (css) parts.push(css);
-    } else if (fx.kind === "innerGlow" || fx.kind === "feather" || fx.kind === "mosaic" || fx.kind === "crystallize" || fx.kind === "pointillize" || fx.kind === "halftone" || fx.kind === "radialBlur" || fx.kind === "scribble" || fx.kind === "cutout") {
+    } else if (fx.kind === "innerGlow" || fx.kind === "feather" || fx.kind === "mosaic" || fx.kind === "crystallize" || fx.kind === "pointillize" || fx.kind === "halftone" || fx.kind === "radialBlur" || fx.kind === "scribble" || fx.kind === "cutout" || fx.kind === "watercolor" || fx.kind === "dryBrush" || fx.kind === "posterEdges") {
       // 内发光贴轮廓内侧、羽化只削边缘，都要在渲染层离屏处理，不用 CSS 滤镜
       continue;
     } else if (fx.kind === "dropShadow") {
@@ -453,6 +510,9 @@ export function describeEffect(fx: NodeEffect): string {
   if (fx.kind === "halftone") return describeHalftone(normalizeHalftone(fx));
     if (fx.kind === "scribble") return describeScribble(normalizeScribble(fx));
     if (fx.kind === "cutout") return describeCutout(normalizeCutout(fx));
+    if (fx.kind === "watercolor") return describeWatercolor(normalizeWatercolor(fx));
+    if (fx.kind === "dryBrush") return describeDryBrush(normalizeDryBrush(fx));
+    if (fx.kind === "posterEdges") return describePosterEdges(normalizePosterEdges(fx));
   if (fx.kind === "radialBlur") return describeRadialBlur(normalizeRadialBlur(fx));
   if (fx.kind !== "dropShadow") return "效果";
   return `投影 ${round(fx.dx)}/${round(fx.dy)} 模糊 ${round(fx.blur)} ${normHex(fx.color).toUpperCase()} ${Math.round(clampNum(fx.opacity, 0, 1, 0.45) * 100)}%`;
@@ -568,6 +628,15 @@ function normEffect(fx: NodeEffect): NodeEffect | null {
   }
   if (fx.kind === "cutout") {
     return normalizeCutout(fx as CutoutEffect);
+  }
+  if (fx.kind === "watercolor") {
+    return normalizeWatercolor(fx as WatercolorEffect);
+  }
+  if (fx.kind === "dryBrush") {
+    return normalizeDryBrush(fx as DryBrushEffect);
+  }
+  if (fx.kind === "posterEdges") {
+    return normalizePosterEdges(fx as PosterEdgesEffect);
   }
   if (fx.kind === "warp") {
     const o = normalizeWarp(fx as unknown as WarpOptions);

@@ -1,0 +1,70 @@
+.art-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.art-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+}
+
+.art-num-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.art-num-row input[type="range"] {
+  flex: 1;
+}
+
+.art-num-row .num {
+  width: 68px;
+  height: 26px;
+  font-size: 12px;
+}
+
+.art-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.art-preview-label {
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+}
+
+.art-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 128px;
+  border: 1px solid var(--line, #ececf2);
+  border-radius: 8px;
+  background: #f6f7fa;
+  overflow: hidden;
+}
+
+.art-preview canvas {
+  display: block;
+  border-radius: 6px;
+}
+
+.art-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--text-3, #8a8a96);
+}
+
+.art-foot-note {
+  margin-right: auto;
+  font-size: 11px;
+  color: var(--text-3, #8a8a96);
+  font-variant-numeric: tabular-nums;
+}
