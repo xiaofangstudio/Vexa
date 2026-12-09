@@ -6,7 +6,7 @@ import { widthHandles, widthOutline, widthPreview } from "../core/width";
 import { strokeAlignLoops } from "../core/strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
-import { effectCss, crystallizeOf, featherOf, halftoneOf, innerGlows, mosaicOf, pointillizeOf, radialBlurOf, scribbleOf, cutoutOf, watercolorOf, dryBrushOf, posterEdgesOf, plasticWrapOf, filmGrainOf, frescoOf, warpedGeometry } from "../core/effects";
+import { effectCss, crystallizeOf, featherOf, halftoneOf, innerGlows, mosaicOf, pointillizeOf, radialBlurOf, scribbleOf, cutoutOf, watercolorOf, dryBrushOf, posterEdgesOf, plasticWrapOf, filmGrainOf, frescoOf, roughPastelsOf, spongeOf, coloredPencilOf, warpedGeometry } from "../core/effects";
 import { featherRadius } from "../core/feather";
 import { mosaicCell } from "../core/mosaic";
 import { pixelCell } from "../core/pixelate";
@@ -18,6 +18,9 @@ import { watercolorCanvas } from "../core/watercolor";
 import { dryBrushCanvas } from "../core/dryBrush";
 import { posterEdgesCanvas } from "../core/posterEdges";
 import { plasticWrapCanvas } from "../core/plasticWrap";
+import { roughPastelsCanvas } from "../core/roughPastels";
+import { spongeCanvas } from "../core/sponge";
+import { coloredPencilCanvas } from "../core/coloredPencil";
 import { filmGrainCanvas } from "../core/filmGrain";
 import { frescoCanvas } from "../core/fresco";
 import { glowBlur, glowColor } from "../core/glow";
@@ -988,6 +991,24 @@ function halftoneInto(src: HTMLCanvasElement, radiusPx: number, angles: number[]
   if (fr && src.width && src.height) {
     const out = acquireFxLayer(cv.width, cv.height);
     if (frescoCanvas(src, out, fr, scale)) src = out;
+  }
+  // 粗糙蜡笔：沿斜向拖短笔触，纸纹凸起处漏白
+  const rp = roughPastelsOf(fx);
+  if (rp && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (roughPastelsCanvas(src, out, rp, scale)) src = out;
+  }
+  // 海绵：值噪声咬孔，孔边压深
+  const sp = spongeOf(fx);
+  if (sp && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (spongeCanvas(src, out, sp, scale)) src = out;
+  }
+  // 彩色铅笔：斜向排线 + 纸纹，颜色往纸白提
+  const cp = coloredPencilOf(fx);
+  if (cp && src.width && src.height) {
+    const out = acquireFxLayer(cv.width, cv.height);
+    if (coloredPencilCanvas(src, out, cp, scale)) src = out;
   }
   ctx.filter = effectCss(fx, scale);
   ctx.drawImage(src, 0, 0);

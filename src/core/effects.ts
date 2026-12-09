@@ -19,6 +19,9 @@ import { defaultCutout, describeCutout, normalizeCutout, type CutoutEffect } fro
 import { defaultPlasticWrap, describePlasticWrap, normalizePlasticWrap, type PlasticWrapEffect } from "./plasticWrap";
 import { defaultFilmGrain, describeFilmGrain, normalizeFilmGrain, type FilmGrainEffect } from "./filmGrain";
 import { defaultFresco, describeFresco, normalizeFresco, type FrescoEffect } from "./fresco";
+import { defaultRoughPastels, describeRoughPastels, normalizeRoughPastels, type RoughPastelsEffect } from "./roughPastels";
+import { defaultSponge, describeSponge, normalizeSponge, type SpongeEffect } from "./sponge";
+import { defaultColoredPencil, describeColoredPencil, normalizeColoredPencil, type ColoredPencilEffect } from "./coloredPencil";
 import { defaultWatercolor, describeWatercolor, normalizeWatercolor, type WatercolorEffect } from "./watercolor";
 import { defaultDryBrush, describeDryBrush, normalizeDryBrush, type DryBrushEffect } from "./dryBrush";
 import { defaultPosterEdges, describePosterEdges, normalizePosterEdges, type PosterEdgesEffect } from "./posterEdges";
@@ -72,7 +75,7 @@ export interface TransformEffectShell {
   opts: TransformEffectOptions;
 }
 
-export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect | FeatherEffect | MosaicEffect | CrystallizeEffect | PointillizeEffect | HalftoneEffect | RadialBlurEffect | ScribbleEffect | CutoutEffect | WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect;
+export type NodeEffect = DropShadowEffect | BlurEffect | WarpEffect | DistortEffect | ConvertShapeEffect | TransformEffectShell | GlowEffect | FeatherEffect | MosaicEffect | CrystallizeEffect | PointillizeEffect | HalftoneEffect | RadialBlurEffect | ScribbleEffect | CutoutEffect | WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect | RoughPastelsEffect | SpongeEffect | ColoredPencilEffect;
 
 export const EFFECT_LABELS: [NodeEffect["kind"], string][] = [
   ["dropShadow", "投影"],
@@ -312,6 +315,60 @@ export function frescoOf(list: NodeEffect[]): FrescoEffect | null {
   return hit ? normalizeFresco(hit) : null;
 }
 
+export function isRoughPastelsEffect(fx: NodeEffect): fx is RoughPastelsEffect {
+  return fx.kind === "roughPastels";
+}
+
+export function roughPastelsEffectOf(node: { effects?: NodeEffect[] }): RoughPastelsEffect | null {
+  const hit = (node.effects ?? []).find(isRoughPastelsEffect);
+  return hit ? normalizeRoughPastels(hit) : null;
+}
+
+export function roughPastelsOf(list: NodeEffect[]): RoughPastelsEffect | null {
+  const hit = list.find(isRoughPastelsEffect);
+  return hit ? normalizeRoughPastels(hit) : null;
+}
+
+export function isSpongeEffect(fx: NodeEffect): fx is SpongeEffect {
+  return fx.kind === "sponge";
+}
+
+export function spongeEffectOf(node: { effects?: NodeEffect[] }): SpongeEffect | null {
+  const hit = (node.effects ?? []).find(isSpongeEffect);
+  return hit ? normalizeSponge(hit) : null;
+}
+
+export function spongeOf(list: NodeEffect[]): SpongeEffect | null {
+  const hit = list.find(isSpongeEffect);
+  return hit ? normalizeSponge(hit) : null;
+}
+
+export function isColoredPencilEffect(fx: NodeEffect): fx is ColoredPencilEffect {
+  return fx.kind === "coloredPencil";
+}
+
+export function coloredPencilEffectOf(node: { effects?: NodeEffect[] }): ColoredPencilEffect | null {
+  const hit = (node.effects ?? []).find(isColoredPencilEffect);
+  return hit ? normalizeColoredPencil(hit) : null;
+}
+
+export function coloredPencilOf(list: NodeEffect[]): ColoredPencilEffect | null {
+  const hit = list.find(isColoredPencilEffect);
+  return hit ? normalizeColoredPencil(hit) : null;
+}
+
+export function defaultRoughPastelsEffect(): RoughPastelsEffect {
+  return defaultRoughPastels();
+}
+
+export function defaultSpongeEffect(): SpongeEffect {
+  return defaultSponge();
+}
+
+export function defaultColoredPencilEffect(): ColoredPencilEffect {
+  return defaultColoredPencil();
+}
+
 export function defaultPlasticWrapEffect(): PlasticWrapEffect {
   return defaultPlasticWrap();
 }
@@ -501,7 +558,7 @@ export function effectCss(list: NodeEffect[], scale = 1): string {
     } else if (fx.kind === "outerGlow") {
       const css = glowCss(fx, s);
       if (css) parts.push(css);
-    } else if (fx.kind === "innerGlow" || fx.kind === "feather" || fx.kind === "mosaic" || fx.kind === "crystallize" || fx.kind === "pointillize" || fx.kind === "halftone" || fx.kind === "radialBlur" || fx.kind === "scribble" || fx.kind === "cutout" || fx.kind === "watercolor" || fx.kind === "dryBrush" || fx.kind === "posterEdges" || fx.kind === "plasticWrap" || fx.kind === "filmGrain" || fx.kind === "fresco") {
+    } else if (fx.kind === "innerGlow" || fx.kind === "feather" || fx.kind === "mosaic" || fx.kind === "crystallize" || fx.kind === "pointillize" || fx.kind === "halftone" || fx.kind === "radialBlur" || fx.kind === "scribble" || fx.kind === "cutout" || fx.kind === "watercolor" || fx.kind === "dryBrush" || fx.kind === "posterEdges" || fx.kind === "plasticWrap" || fx.kind === "filmGrain" || fx.kind === "fresco" || fx.kind === "roughPastels" || fx.kind === "sponge" || fx.kind === "coloredPencil") {
       // 内发光贴轮廓内侧、羽化只削边缘，都要在渲染层离屏处理，不用 CSS 滤镜
       continue;
     } else if (fx.kind === "dropShadow") {
@@ -570,6 +627,9 @@ export function describeEffect(fx: NodeEffect): string {
   if (fx.kind === "plasticWrap") return describePlasticWrap(normalizePlasticWrap(fx));
   if (fx.kind === "filmGrain") return describeFilmGrain(normalizeFilmGrain(fx));
   if (fx.kind === "fresco") return describeFresco(normalizeFresco(fx));
+  if (fx.kind === "roughPastels") return describeRoughPastels(normalizeRoughPastels(fx));
+  if (fx.kind === "sponge") return describeSponge(normalizeSponge(fx));
+  if (fx.kind === "coloredPencil") return describeColoredPencil(normalizeColoredPencil(fx));
     if (fx.kind === "watercolor") return describeWatercolor(normalizeWatercolor(fx));
     if (fx.kind === "dryBrush") return describeDryBrush(normalizeDryBrush(fx));
     if (fx.kind === "posterEdges") return describePosterEdges(normalizePosterEdges(fx));
@@ -706,6 +766,15 @@ function normEffect(fx: NodeEffect): NodeEffect | null {
   }
   if (fx.kind === "fresco") {
     return normalizeFresco(fx as FrescoEffect);
+  }
+  if (fx.kind === "roughPastels") {
+    return normalizeRoughPastels(fx as RoughPastelsEffect);
+  }
+  if (fx.kind === "sponge") {
+    return normalizeSponge(fx as SpongeEffect);
+  }
+  if (fx.kind === "coloredPencil") {
+    return normalizeColoredPencil(fx as ColoredPencilEffect);
   }
   if (fx.kind === "warp") {
     const o = normalizeWarp(fx as unknown as WarpOptions);

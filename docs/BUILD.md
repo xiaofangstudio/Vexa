@@ -1,3 +1,11 @@
+- 版本：`0.1.0`（第一百二十八批：效果 > 艺术效果 > 粗糙蜡笔 / 海绵 / 彩色铅笔）
+- 文件：`release\Vexa.exe`
+- 大小：`7,918,592 B`
+- SHA256：`5F4D401474465AAB8772886986019ADDE307319BC90B7A522C82DE1DDE85254C`
+- 构建时间：`2026-12-09 13:35`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_0.1.0_x64-setup.exe`（2,479,113 B，SHA256 `1556758660B83B5CEF3585FD0E8083B3F6E6F7AEBCC93B9A48527B13FEB518F0`）
+- 粗糙蜡笔 / 海绵 / 彩色铅笔验收（第一百二十八批）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.artEffects4.mts` 37 项 PASS（参数上下限、NaN 回退、文案、effectCss 跳过、SVG 不出 filter、守卫、describeEffect、写回替换、两条栈上限、载入清洗、查找可选）；全部 93 个冒烟脚本 0 失败；`npm run tauri:build` 通过。真实 1600×1000 窗口（`tools/cdp-batch128.mjs`，ALL PASS）：粗糙蜡笔弹窗 420px（长度 1–15 / 细节 1–15 / 纹理 1–3，页脚「粗糙蜡笔 15 长度 · 细节 15」），叠 15/15/3 后色数 2 → 78、纸纹提亮 0 → 3,057 px、轮廓 33,750 px 不变；海绵弹窗（大小 0–10 / 定义 1–15 / 平滑 1–15），10/15/15 时孔透白 2,675 → 15,188 px、覆盖 33,750 → 21,237 px；彩色铅笔弹窗（宽度 1–15 / 压力 0–10 / 亮度 0–50），15/10/50 时平均色和 347 → 449、色数 2 → 2,437、轮廓不变；菜单十项逐条回显「彩色铅笔 宽度 15 压力 10 亮度 50」，清除后回实心、Ctrl+Z 撤销回栈；0 灰罩、0 横向/纵向溢出、0 浮窗、0 运行时异常。途中修两处：`normalizeEffects` 的 normEffect 漏三支会静默丢效果（补分支）、彩色铅笔单排线像瓦楞（加 1.75 倍疏反向线交叉）。
 - 版本：`0.1.0`（第一百二十七批：效果 > 艺术效果 > 塑料包装 / 胶片颗粒 / 壁画 + 提示框白底黑字）
 - 文件：`release\Vexa.exe`
 - 大小：`7,917,056 B`

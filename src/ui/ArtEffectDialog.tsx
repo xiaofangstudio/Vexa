@@ -6,10 +6,13 @@ import { defaultPosterEdges, describePosterEdges, normalizePosterEdges, posterEd
 import { defaultPlasticWrap, describePlasticWrap, normalizePlasticWrap, plasticWrapCanvas, plasticWrapPreview, type PlasticWrapEffect } from "../core/plasticWrap";
 import { defaultFilmGrain, describeFilmGrain, filmGrainCanvas, filmGrainPreview, normalizeFilmGrain, type FilmGrainEffect } from "../core/filmGrain";
 import { defaultFresco, describeFresco, frescoCanvas, frescoPreview, normalizeFresco, type FrescoEffect } from "../core/fresco";
+import { defaultRoughPastels, describeRoughPastels, normalizeRoughPastels, roughPastelsCanvas, roughPastelsPreview, type RoughPastelsEffect } from "../core/roughPastels";
+import { defaultSponge, describeSponge, normalizeSponge, spongeCanvas, spongePreview, type SpongeEffect } from "../core/sponge";
+import { defaultColoredPencil, coloredPencilCanvas, coloredPencilPreview, describeColoredPencil, normalizeColoredPencil, type ColoredPencilEffect } from "../core/coloredPencil";
 import "./ArtEffectDialog.css";
 
-export type ArtKind = "watercolor" | "dryBrush" | "posterEdges" | "plasticWrap" | "filmGrain" | "fresco";
-type ArtEffect = WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect;
+export type ArtKind = "watercolor" | "dryBrush" | "posterEdges" | "plasticWrap" | "filmGrain" | "fresco" | "roughPastels" | "sponge" | "coloredPencil";
+type ArtEffect = WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect | RoughPastelsEffect | SpongeEffect | ColoredPencilEffect;
 
 interface Field {
   key: string;
@@ -44,6 +47,18 @@ const TITLES: Record<ArtKind, { title: string; note: string }> = {
     title: "壁画",
     note: "按「画笔大小」取错位的块平均色压成短笔触，再撒灰泥颗粒；「细节」定块边抖动、「纹理」定墙面颗粒。SVG / PDF 导出保留原图。",
   },
+  roughPastels: {
+    title: "粗糙蜡笔",
+    note: "沿斜向把颜色拖成短笔触，再用纸纹咬出蜡笔的干涩边；「笔触长度」定拖多远、「笔触细节」定抖动、「纹理」定纸的粗细。SVG / PDF 导出保留原图。",
+  },
+  sponge: {
+    title: "海绵",
+    note: "用值噪声在整层上咬出海绵孔、孔边压深；「画笔大小」定孔的疏密、「定义」定孔量、「平滑」定孔边圆钝还是碎。SVG / PDF 导出保留原图。",
+  },
+  coloredPencil: {
+    title: "彩色铅笔",
+    note: "斜向排线叠纸纹，颜色往纸白提；「铅笔宽度」定线距、「描边压力」定压得多实、「纸张亮度」定纸白透出多少。SVG / PDF 导出保留原图。",
+  },
 };
 
 const FIELDS: Record<ArtKind, Field[]> = {
@@ -77,6 +92,21 @@ const FIELDS: Record<ArtKind, Field[]> = {
     { key: "detail", label: "细节", min: 1, max: 15, step: 1 },
     { key: "texture", label: "纹理", min: 1, max: 3, step: 1 },
   ],
+  roughPastels: [
+    { key: "strokeLength", label: "笔触长度", min: 1, max: 15, step: 1 },
+    { key: "strokeDetail", label: "笔触细节", min: 1, max: 15, step: 1 },
+    { key: "texture", label: "纹理", min: 1, max: 3, step: 1 },
+  ],
+  sponge: [
+    { key: "brushSize", label: "画笔大小", min: 0, max: 10, step: 1 },
+    { key: "definition", label: "定义", min: 1, max: 15, step: 1 },
+    { key: "smoothness", label: "平滑", min: 1, max: 15, step: 1 },
+  ],
+  coloredPencil: [
+    { key: "width", label: "铅笔宽度", min: 1, max: 15, step: 1 },
+    { key: "pressure", label: "描边压力", min: 0, max: 10, step: 1 },
+    { key: "paperBrightness", label: "纸张亮度", min: 0, max: 50, step: 1 },
+  ],
 };
 
 function defaultsOf(kind: ArtKind): ArtEffect {
@@ -85,7 +115,10 @@ function defaultsOf(kind: ArtKind): ArtEffect {
   if (kind === "posterEdges") return defaultPosterEdges();
   if (kind === "plasticWrap") return defaultPlasticWrap();
   if (kind === "filmGrain") return defaultFilmGrain();
-  return defaultFresco();
+  if (kind === "fresco") return defaultFresco();
+  if (kind === "roughPastels") return defaultRoughPastels();
+  if (kind === "sponge") return defaultSponge();
+  return defaultColoredPencil();
 }
 
 function normalizeOf(kind: ArtKind, fx: ArtEffect): ArtEffect {
@@ -94,7 +127,10 @@ function normalizeOf(kind: ArtKind, fx: ArtEffect): ArtEffect {
   if (kind === "posterEdges") return normalizePosterEdges(fx as PosterEdgesEffect);
   if (kind === "plasticWrap") return normalizePlasticWrap(fx as PlasticWrapEffect);
   if (kind === "filmGrain") return normalizeFilmGrain(fx as FilmGrainEffect);
-  return normalizeFresco(fx as FrescoEffect);
+  if (kind === "fresco") return normalizeFresco(fx as FrescoEffect);
+  if (kind === "roughPastels") return normalizeRoughPastels(fx as RoughPastelsEffect);
+  if (kind === "sponge") return normalizeSponge(fx as SpongeEffect);
+  return normalizeColoredPencil(fx as ColoredPencilEffect);
 }
 
 function describeOf(kind: ArtKind, fx: ArtEffect): string {
@@ -103,7 +139,10 @@ function describeOf(kind: ArtKind, fx: ArtEffect): string {
   if (kind === "posterEdges") return describePosterEdges(fx as PosterEdgesEffect);
   if (kind === "plasticWrap") return describePlasticWrap(fx as PlasticWrapEffect);
   if (kind === "filmGrain") return describeFilmGrain(fx as FilmGrainEffect);
-  return describeFresco(fx as FrescoEffect);
+  if (kind === "fresco") return describeFresco(fx as FrescoEffect);
+  if (kind === "roughPastels") return describeRoughPastels(fx as RoughPastelsEffect);
+  if (kind === "sponge") return describeSponge(fx as SpongeEffect);
+  return describeColoredPencil(fx as ColoredPencilEffect);
 }
 
 function previewOf(kind: ArtKind, fx: ArtEffect): string {
@@ -112,7 +151,10 @@ function previewOf(kind: ArtKind, fx: ArtEffect): string {
   if (kind === "posterEdges") return posterEdgesPreview(fx as PosterEdgesEffect);
   if (kind === "plasticWrap") return plasticWrapPreview(fx as PlasticWrapEffect);
   if (kind === "filmGrain") return filmGrainPreview(fx as FilmGrainEffect);
-  return frescoPreview(fx as FrescoEffect);
+  if (kind === "fresco") return frescoPreview(fx as FrescoEffect);
+  if (kind === "roughPastels") return roughPastelsPreview(fx as RoughPastelsEffect);
+  if (kind === "sponge") return spongePreview(fx as SpongeEffect);
+  return coloredPencilPreview(fx as ColoredPencilEffect);
 }
 
 function runCanvas(kind: ArtKind, base: HTMLCanvasElement, out: HTMLCanvasElement, fx: ArtEffect, scale: number): void {
@@ -121,7 +163,10 @@ function runCanvas(kind: ArtKind, base: HTMLCanvasElement, out: HTMLCanvasElemen
   else if (kind === "posterEdges") posterEdgesCanvas(base, out, fx as PosterEdgesEffect, scale);
   else if (kind === "plasticWrap") plasticWrapCanvas(base, out, fx as PlasticWrapEffect, scale);
   else if (kind === "filmGrain") filmGrainCanvas(base, out, fx as FilmGrainEffect, scale);
-  else frescoCanvas(base, out, fx as FrescoEffect, scale);
+  else if (kind === "fresco") frescoCanvas(base, out, fx as FrescoEffect, scale);
+  else if (kind === "roughPastels") roughPastelsCanvas(base, out, fx as RoughPastelsEffect, scale);
+  else if (kind === "sponge") spongeCanvas(base, out, fx as SpongeEffect, scale);
+  else coloredPencilCanvas(base, out, fx as ColoredPencilEffect, scale);
 }
 
 interface Props {

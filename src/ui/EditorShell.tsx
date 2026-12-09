@@ -18,7 +18,7 @@ import { addAnchorPoints, averageAnchors, cleanUpDoc, removeRedundantAnchors, si
 import { divideBelow, splitIntoGrid, type GridOptions } from "../core/pathGrid";
 import { applyRecolor, type RecolorResult } from "../core/recolor";
 import { SAME_LABELS, invertSelection, selectSame, type SameKey } from "../core/selectSame";
-import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, crystallizeEffectOf, describeEffect, halftoneEffectOf, radialBlurEffectOf, scribbleEffectOf, cutoutEffectOf, watercolorEffectOf, dryBrushEffectOf, posterEdgesEffectOf, plasticWrapEffectOf, filmGrainEffectOf, frescoEffectOf, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, pointillizeEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
+import { applyEffects, clearEffects, collectEffects, convertShapeEffectOf, crystallizeEffectOf, describeEffect, halftoneEffectOf, radialBlurEffectOf, scribbleEffectOf, cutoutEffectOf, watercolorEffectOf, dryBrushEffectOf, posterEdgesEffectOf, plasticWrapEffectOf, filmGrainEffectOf, frescoEffectOf, roughPastelsEffectOf, spongeEffectOf, coloredPencilEffectOf, distortEffectOf, glowEffectOf, featherEffectOf, mosaicEffectOf, pointillizeEffectOf, transformEffectOf, warpEffectOf, warpedGeometry, type ConvertShapeEffect, type DistortEffect, type NodeEffect } from "../core/effects";
 import { GLOW_LABELS, describeGlow, type GlowKind } from "../core/glow";
 import { describeFeather, type FeatherEffect } from "../core/feather";
 import { describeMosaic, type MosaicEffect } from "../core/mosaic";
@@ -33,6 +33,9 @@ import { describePosterEdges, type PosterEdgesEffect } from "../core/posterEdges
 import { describePlasticWrap, type PlasticWrapEffect } from "../core/plasticWrap";
 import { describeFilmGrain, type FilmGrainEffect } from "../core/filmGrain";
 import { describeFresco, type FrescoEffect } from "../core/fresco";
+import { describeRoughPastels, type RoughPastelsEffect } from "../core/roughPastels";
+import { describeSponge, type SpongeEffect } from "../core/sponge";
+import { describeColoredPencil, type ColoredPencilEffect } from "../core/coloredPencil";
 import { DISTORT_LABELS, describeDistort, type DistortStyle } from "../core/distort";
 import { warpSelection, type WarpOptions } from "../core/warp";
 import { BLEND_SPACING_LABELS, DEFAULT_BLEND_DISTANCE, DEFAULT_BLEND_STEPS, blendInfoOf, blendSpineInfo, clearBlendSpine, expandBlend, expandHint, expandLabel, expandableBlendIds, isBlendGroup, makeBlend, rebuildBlend, releaseBlend, resolveBlendSteps, reverseBlendStack, setBlendSpine, type BlendOutcome, type BlendSpacing } from "../core/blend";
@@ -1627,6 +1630,21 @@ export default function EditorShell(props: Props) {
     const n = doc.nodes[safeSelected[0]];
     return n ? frescoEffectOf(n) : null;
   }, [doc, safeSelected, store.version]);
+  const roughPastelsInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? roughPastelsEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+  const spongeInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? spongeEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
+  const coloredPencilInitial = useMemo(() => {
+    if (safeSelected.length !== 1) return null;
+    const n = doc.nodes[safeSelected[0]];
+    return n ? coloredPencilEffectOf(n) : null;
+  }, [doc, safeSelected, store.version]);
   const cutoutInitial = useMemo(() => {
     if (safeSelected.length !== 1) return null;
     const n = doc.nodes[safeSelected[0]];
@@ -2855,6 +2873,9 @@ export default function EditorShell(props: Props) {
             { label: "塑料包装…", run: () => setArtOpen("plasticWrap") },
             { label: "胶片颗粒…", run: () => setArtOpen("filmGrain") },
             { label: "壁画…", run: () => setArtOpen("fresco") },
+          { label: "粗糙蜡笔…", run: () => setArtOpen("roughPastels") },
+          { label: "海绵…", run: () => setArtOpen("sponge") },
+          { label: "彩色铅笔…", run: () => setArtOpen("coloredPencil") },
             ...(cutoutInitial
               ? [{ label: "", sep: true }, { label: `${describeCutout(cutoutInitial)}`, run: () => {}, disabled: true }]
               : []),
@@ -2875,6 +2896,15 @@ export default function EditorShell(props: Props) {
               : []),
             ...(frescoInitial
               ? [{ label: `${describeFresco(frescoInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(roughPastelsInitial
+              ? [{ label: `${describeRoughPastels(roughPastelsInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(spongeInitial
+              ? [{ label: `${describeSponge(spongeInitial)}`, run: () => {}, disabled: true }]
+              : []),
+            ...(coloredPencilInitial
+              ? [{ label: `${describeColoredPencil(coloredPencilInitial)}`, run: () => {}, disabled: true }]
               : []),
           ],
         },
@@ -3630,10 +3660,16 @@ export default function EditorShell(props: Props) {
                     ? plasticWrapInitial
                     : artOpen === "filmGrain"
                       ? filmGrainInitial
-                      : frescoInitial
+                      : artOpen === "fresco"
+                        ? frescoInitial
+                        : artOpen === "roughPastels"
+                          ? roughPastelsInitial
+                          : artOpen === "sponge"
+                            ? spongeInitial
+                            : coloredPencilInitial
           }
           count={Math.max(1, safeSelected.length)}
-          onApply={(fx) => applyEffectSel(fx as WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect)}
+          onApply={(fx) => applyEffectSel(fx as WatercolorEffect | DryBrushEffect | PosterEdgesEffect | PlasticWrapEffect | FilmGrainEffect | FrescoEffect | RoughPastelsEffect | SpongeEffect | ColoredPencilEffect)}
           onClose={() => setArtOpen(null)}
         />
       )}
