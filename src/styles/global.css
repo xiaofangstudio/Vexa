@@ -552,3 +552,41 @@ body.scrub-dragging * {
   cursor: ew-resize !important;
   user-select: none !important;
 }
+
+/* 未标 data-scrub、但本身带上下限的原生数字框同样可擦洗 */
+input[type="number"][min][max] {
+  cursor: ew-resize;
+}
+
+/* 拖动时跟随字段的数值气泡：白底黑字，显示当前值与阈值 */
+.scrub-tip {
+  position: fixed;
+  z-index: 10000;
+  transform: translate(-50%, -100%);
+  display: none;
+  min-width: 64px;
+  padding: 5px 8px 6px;
+  border: 1px solid #d2d2d8;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #17171c;
+  box-shadow: 0 6px 18px rgba(20, 20, 30, 0.14);
+  text-align: center;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.scrub-tip.is-on { display: block; }
+.scrub-tip b {
+  display: block;
+  font-size: 13px;
+  line-height: 1.25;
+  font-weight: 600;
+}
+.scrub-tip i {
+  display: block;
+  margin-top: 1px;
+  font-style: normal;
+  font-size: 10px;
+  line-height: 1.2;
+  color: #70707d;
+}

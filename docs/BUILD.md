@@ -1,3 +1,11 @@
+- 版本：`1.3.4`（第一百三十四批：有界数字框自动擦洗 · 拖动数值气泡）
+- 文件：`release\Vexa.exe`
+- 大小：`7,925,248 B`
+- SHA256：`A9B8A4D29B1FC440F5712678C249AF49C9123A9BBCEACC5BAE2107A690F942EC`
+- 构建时间：`2026-12-10 07:27`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.3.4_x64-setup.exe`（2,485,596 B，SHA256 `0922FFD25CFD23403510E3C9F802659BD460508B0632D6B6042C27E81B4F2504`）
+- 自动擦洗 / 数值气泡验收（第一百三十四批）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.scrub134.mts` 15 项 PASS；全部 99 个冒烟脚本 0 真实失败。真实 1600×1000 窗口（`tools/cdp-batch134.mjs`，ALL PASS）：属性坞「斜切 X 角度」仍是原生 number、未手动标 data-scrub，但自动显示 `ew-resize`，上下限直接取原生 -80–80；右拖 55px 从空值到 55，拖动中白底黑字气泡显示「55 / 范围 -80 – 80」，整页锁定左右光标；松手保留 55 并隐藏气泡、焦点留在框内；滚轮一格 55→56；Shift+↑ 56→66；当前界面 4 个有界数字框全部可擦洗；0 异常；状态栏 1.3.4。
 - 版本：`1.3.3`（第一百三十三批：全局去滑块 · 所有数值改阈值擦洗框）
 - 文件：`release\Vexa.exe`
 - 大小：`7,924,736 B`
