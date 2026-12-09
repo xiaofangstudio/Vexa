@@ -1,3 +1,11 @@
+- 版本：`1.3.1`（第一百三十一批：钢笔长度手柄 / Shift 45° / Backspace 回退锚点 / 查找按标记·锁定）
+- 文件：`release\Vexa.exe`
+- 大小：`7,923,200 B`
+- SHA256：`7E5B229AD66AC36086ED5894E0B220CEFFE985835B137E3B091FA58104B64093`
+- 构建时间：`2026-12-09 21:40`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.3.1_x64-setup.exe`（2,484,265 B，SHA256 `D271B3CB89219C1E596AEBB479A02642C53731653FDBAE298C9337CAAAEACF05`）
+- 钢笔 / 查找标记验收（第一百三十一批）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.pen131.mts` 37 项 PASS；全部 96 个冒烟脚本 0 真实失败（4 个脚本摘要中的小写 "fail 0" 属误报，逐个复跑 FAILED=0）；`npm run tauri:build` 通过，窗口与安装包版本均为 1.3.1。真实 1600×1000 窗口（`tools/cdp-batch131.mjs`，ALL PASS）：钢笔三点草稿 3 个锚点、首尾手柄绘制（尾柄屏幕 408,225）、拖尾柄端点移动 367 文档单位且首端不动、回车落成路径（1 个对象）、Backspace 3 → 2、Shift 落点 45°（533 × 532）；属性页给矩形打红标记、图层页锁定椭圆；查找窗 440px 标记 / 锁定下拉 8 / 3 项、排序 5 项，按红标记 1 行 1 个 8px 色点、按锁定 1 行带「锁定」旗，页脚「标记 红 · 跳过隐藏」「只看锁定 · 跳过隐藏」；状态栏 1.3.1；0 灰罩、0 异常。
 - 版本：`1.3.0`（第一百三十批：效果 > 艺术效果 > 调色刀 / 彩色半调网点形状 / 查找按图层·符号·链接源）
 - 文件：`release\Vexa.exe`
 - 大小：`7,922,176 B`

@@ -22,6 +22,7 @@ import {
   subtreeIds,
 } from "../core/isolation";
 import { hitHandle, resizeAnchor, type HandleId } from "../engine/handles";
+import { hitPenHandle, penDragPoint, penLengthHandles, type PenLengthHandle } from "../core/pen";
 import { renderScene, type PenState, type RenderState, type ToolId } from "../engine/render";
 import { screenToDoc, zoomAt, type View } from "../engine/view";
 import type { DocStore } from "../stores/docStore";
@@ -124,6 +125,7 @@ type Drag =
   | { kind: "scale"; before: string; ids: string[]; anchor: Pt; start: Pt; box: Box; appliedX: number; appliedY: number }
   | { kind: "rotate-tool"; before: string; ids: string[]; anchor: Pt; startAngle: number; applied: number }
   | { kind: "pen"; before: string }
+  | { kind: "pen-length"; handle: PenLengthHandle; orig: Pt; start: Pt; index: number }
   | { kind: "line"; before: string; id: string; start: Pt }
   | { kind: "pencil"; before: string; id: string; points: Pt[]; last: Pt }
   | { kind: "width"; before: string; id: string; t: number; side: "left" | "right" | "both"; normal: Pt; center: Pt; base: number }
@@ -247,6 +249,22 @@ export default function CanvasView(props: Props) {
         : null,
     };
     renderScene(cv, p.doc, viewRef.current, state, s.dpr, { w: s.w, h: s.h });
+    // 调试观测点：当前钢笔草稿的锚点数与手柄尖端（屏幕坐标），给真机验收脚本读
+    const wrap = wrapRef.current;
+    if (wrap) {
+      const pen = penRef.current;
+      if (pen && pen.anchors.length) {
+        const v = viewRef.current;
+        const tips = penLengthHandles(pen.anchors, v.zoom, pen.closed).map((h) => ({
+          side: h.side,
+          x: Math.round(h.tip.x * v.zoom + v.panX),
+          y: Math.round(h.tip.y * v.zoom + v.panY),
+        }));
+        wrap.dataset.pen = JSON.stringify({ n: pen.anchors.length, tips, pts: pen.anchors.map((a) => ({ x: Math.round(a.x), y: Math.round(a.y) })) });
+      } else if (wrap.dataset.pen) {
+        delete wrap.dataset.pen;
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -484,6 +502,13 @@ export default function CanvasView(props: Props) {
       if (e.key === "Enter") {
         penRef.current.closed = false;
         penCommit();
+      } else if (e.key === "Backspace") {
+        // 回退上一个锚点；退光就放弃这一笔
+        e.preventDefault();
+        const pen = penRef.current;
+        pen.anchors.pop();
+        if (!pen.anchors.length) penRef.current = null;
+        draw();
       } else if (e.key === "Escape") {
         penRef.current = null;
         draw();
@@ -638,6 +663,23 @@ export default function CanvasView(props: Props) {
 
     if (prev.tool === "pen") {
       const pen = penRef.current ?? { nodeId: null, anchors: [], closed: false, hover: p };
+      // 长度手柄优先：拖首 / 尾端点外侧的小圆拉长或缩短这一笔
+      if (pen.anchors.length >= 2 && !pen.closed) {
+        const handle = hitPenHandle(pen.anchors, prev.view.zoom, p, pen.closed);
+        if (handle) {
+          const index = handle.side === "start" ? 0 : pen.anchors.length - 1;
+          const a = pen.anchors[index];
+          dragRef.current = {
+            kind: "pen-length",
+            handle,
+            orig: { x: a.x, y: a.y },
+            start: { x: p.x, y: p.y },
+            index,
+          };
+          draw();
+          return;
+        }
+      }
       if (pen.anchors.length >= 2) {
         const first = pen.anchors[0];
         if (Math.hypot(first.x - p.x, first.y - p.y) < 7 / prev.view.zoom) {
@@ -648,7 +690,17 @@ export default function CanvasView(props: Props) {
           return;
         }
       }
-      pen.anchors.push({ ...anchorAt(p.x, p.y), smooth: false });
+      // 按住 Shift：从上一锚点起按 45° 档吸附
+      let q: Pt = { x: p.x, y: p.y };
+      if (e.shiftKey && pen.anchors.length) {
+        const last = pen.anchors[pen.anchors.length - 1];
+        const dist = Math.hypot(p.x - last.x, p.y - last.y);
+        const step = Math.PI / 4;
+        const ang = Math.round(Math.atan2(p.y - last.y, p.x - last.x) / step) * step;
+        if (dist > 0.5) q = { x: last.x + Math.cos(ang) * dist, y: last.y + Math.sin(ang) * dist };
+      }
+      pen.anchors.push({ ...anchorAt(q.x, q.y), smooth: false });
+      pen.hover = q;
       penRef.current = pen;
       dragRef.current = { kind: "pen", before: store.snapshot() };
       draw();
@@ -1204,6 +1256,22 @@ export default function CanvasView(props: Props) {
         w: Math.abs(p.x - drag.start.x),
         h: Math.abs(p.y - drag.start.y),
       };
+      draw();
+      return;
+    }
+
+    if (drag.kind === "pen-length") {
+      const pen = penRef.current;
+      if (!pen) return;
+      const a = pen.anchors[drag.index];
+      if (!a) return;
+      const q = penDragPoint(drag.handle, drag.start, p, e.shiftKey ? 10 : 0);
+      const dx = q.x - drag.orig.x;
+      const dy = q.y - drag.orig.y;
+      a.x = q.x;
+      a.y = q.y;
+      if (a.hIn) a.hIn = { x: a.hIn.x + dx, y: a.hIn.y + dy };
+      if (a.hOut) a.hOut = { x: a.hOut.x + dx, y: a.hOut.y + dy };
       draw();
       return;
     }
@@ -1920,6 +1988,11 @@ export default function CanvasView(props: Props) {
 
     if (drag.kind === "move" || drag.kind === "anchor" || drag.kind === "resize" || drag.kind === "rotate" || drag.kind === "skew" || drag.kind === "scale") {
       store.finish(drag.before);
+      return;
+    }
+
+    if (drag.kind === "pen-length") {
+      draw();
       return;
     }
 

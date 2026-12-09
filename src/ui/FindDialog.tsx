@@ -3,7 +3,9 @@ import FloatingWindow from "./FloatingWindow";
 import {
   FIND_EFFECTS,
   FIND_KINDS,
+  FIND_LOCKS,
   FIND_SORTS,
+  FIND_TAGS,
   collectFindItems,
   defaultFind,
   effectsLabel,
@@ -16,7 +18,7 @@ import {
   type FindFilter,
   type FindItem,
 } from "../core/findObjects";
-import type { VexaDoc } from "../core/types";
+import { LAYER_TAGS, type VexaDoc } from "../core/types";
 import "./FindDialog.css";
 
 interface Props {
@@ -60,12 +62,13 @@ export default function FindDialog({ doc, version, onClose, onPick, onPickAll }:
       className="fd-row"
       data-id={it.id}
       onClick={() => onPick(it.id)}
-      title={`${it.name} · ${Math.round(it.box.w)} × ${Math.round(it.box.h)}${it.layer ? ` · 图层 ${it.layer}` : ""}${it.symbol ? ` · 符号 ${it.symbol}` : ""}${it.link ? ` · 链接 ${it.link}` : ""}${it.kind === "text" ? ` · ${it.font} ${it.size}px` : ""} · 不透明度 ${it.opacityPct}% · 效果 ${effectsLabel(it)}`}
+      title={`${it.name} · ${Math.round(it.box.w)} × ${Math.round(it.box.h)}${it.layer ? ` · 图层 ${it.layer}` : ""}${it.symbol ? ` · 符号 ${it.symbol}` : ""}${it.link ? ` · 链接 ${it.link}` : ""}${it.tag ? ` · 标记 ${LAYER_TAGS.find((t) => t.id === it.tag)?.label ?? it.tag}` : ""}${it.kind === "text" ? ` · ${it.font} ${it.size}px` : ""} · 不透明度 ${it.opacityPct}% · 效果 ${effectsLabel(it)}`}
     >
       <span className="fd-kind">{KIND_ICON[it.kind] ?? it.kind}</span>
       <span className="fd-name" style={{ paddingLeft: it.depth * 10 }}>
         {it.name}
       </span>
+      {it.tag ? <span className="fd-tag" style={{ background: LAYER_TAGS.find((t) => t.id === it.tag)?.color ?? "#999" }} title="图层标记" /> : null}
       {it.symbol ? <span className="fd-meta">{it.symbol}</span> : null}
       {it.link ? <span className="fd-meta">{it.link}</span> : null}
       {it.kind === "text" ? <span className="fd-meta">{it.size}px</span> : null}
@@ -322,6 +325,26 @@ export default function FindDialog({ doc, version, onClose, onPick, onPickAll }:
               onChange={(e) => patch({ maxOpacity: Number(e.target.value) })}
             />
           </div>
+          <label className="fd-field">
+            <span>标记</span>
+            <select id="fd-tag" value={filter.tag} onChange={(e) => patch({ tag: e.target.value as FindFilter["tag"] })}>
+              {FIND_TAGS.map(([k, label]) => (
+                <option key={k} value={k}>
+                  {k === "any" || k === "none" ? label : `● ${label}`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="fd-field">
+            <span>锁定</span>
+            <select id="fd-lock" value={filter.lock} onChange={(e) => patch({ lock: e.target.value as FindFilter["lock"] })}>
+              {FIND_LOCKS.map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="fd-field">
             <span>可见性</span>
             <select id="fd-vis" value={visValue} onChange={(e) => setVis(e.target.value)}>

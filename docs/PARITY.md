@@ -5,6 +5,18 @@
 > 本文件只记录**事实**：已对齐 / 部分对齐 / 未实现。每完成一批就更新这里，并附验收方式。
 
 
+## 2.01 第一百三十一批已对齐（钢笔长度手柄 / Shift 45° / 回退锚点 / 查找标记·锁定 + 版本 1.3.1）
+
+- 版本号：按批号三段制升到 **1.3.1**（131 → 1.3.1）；`package.json`、`Cargo.toml`、`tauri.conf.json`、关于框、状态栏、启动页、工程生成器、信息面板、README、安装包名同步为 `Vexa_1.3.1_x64-setup.exe`。
+- 钢笔长度手柄（补 VectorCraft `crates/tools/src/quickpen/length.rs` 缺口）：`src/core/pen.ts` 新增 `penLengthHandles` / `hitPenHandle` / `penDragPoint`，钢笔画到两个锚点以上时首尾各画一根短杆加空心圆（屏幕 30px，按 `30/zoom` 折算文档单位），拖首 / 尾手柄沿本段方向投影移动端点，贝塞尔手柄跟随位移；闭合或不足两个锚点不出手柄，重合锚点跳过该侧。按住 Shift 拖动按 10 文档单位吸附。
+- 钢笔 Shift 45° 约束：在草稿上按住 Shift 落点，从上一锚点起把方向吸到最近的 45° 档并保留距离（`Math.round(atan2/π4)*π4`），Shift 钥匙在 `Input.dispatchMouseEvent` 的 modifiers 里同样生效。
+- 钢笔回退锚点：草稿态按 Backspace 逐个 `anchors.pop()`，退光即放弃这一笔；Enter 仍结束开放路径、Esc 取消，与 Illustrator 手感一致。
+- 查找按图层标记：`FindFilter.tag`（`any / none / red / orange / yellow / green / blue / purple`）+ `FIND_TAGS` 八项；`FindItem.tag` 从节点 `tag` 读出，结果行名称前显示 8px 标记色点，摘要「标记 红」、复制清单「标记 红」。
+- 查找按锁定状态：`FindFilter.lock`（`any / locked / unlocked`）+ `FIND_LOCKS` 三项，`matchItem` 用 `(f.lock === "locked") !== it.locked` 判定；摘要「只看锁定 / 只看未锁定」。
+- 查找按所属图层排序：`FindSort` 加 `"layer"`、`FIND_SORTS` 五项，`sortItems` 按 `layer.localeCompare("zh-Hans-CN", numeric)` 稳定排序，同名同层结果连续。
+- 归一与兼容：`normalizeFind` 对非法 tag / lock 回退 `any`，`isEmptyFilter` 把两个新条件计入「真的在找」；旧调用方不传字段时行为不变。
+- 验收：`npx tsx scripts/smoke.pen131.mts` 37 项 PASS（手柄方向 / 长度按缩放折算 / 闭合与重合跳过 / 命中半径 / 投影与 Shift 吸附 / 标记八项 / 锁定三项 / 非法回退 / 未标记不算空筛选 / 标记与锁定叠加 / 图层排序连续 / 清单文案）；全部 96 个冒烟脚本 0 真实失败（4 个脚本摘要里的小写 "fail 0" 是误报，按大小写敏感匹配逐个复跑确认 FAILED=0）。
+- 真机验收：`tools/cdp-batch131.mjs`（9960）ALL PASS——状态栏 1.3.1；钢笔三点草稿 n=3、首尾手柄绘制、拖尾手柄把端点拉长且首端不动、回车落成路径（1 个对象）、Backspace 3 → 2、Shift 落点 45°（bbox 533×532）；属性页给矩形打红标记、图层页锁定椭圆；查找窗 440px 带标记 / 锁定下拉（8 / 3 项）、排序 5 项、按红标记 1 行 1 个色点、按锁定 1 行带「锁定」旗、摘要同步；0 灰罩 / 0 异常。
 ## 2.00 第一百三十批已对齐（调色刀 / 网点形状 / 查找扩展 + 版本号 1.3.0）
 
 - 版本号：按批号三段制升到 **1.3.0**（128 → 1.2.8、129 → 1.2.9、130 → 1.3.0）；`package.json`、`Cargo.toml`、`tauri.conf.json`、关于框、状态栏、启动页、工程生成器、信息面板、README、安装包名同步为 `Vexa_1.3.0_x64-setup.exe`。

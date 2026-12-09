@@ -6,6 +6,7 @@ import { widthHandles, widthOutline, widthPreview } from "../core/width";
 import { strokeAlignLoops } from "../core/strokeAlign";
 import { arrowTipShift, fitStrokeDash } from "../core/strokeFit";
 import { pointInArtboards } from "../core/artboards";
+import { penLengthHandles } from "../core/pen";
 import { effectCss, crystallizeOf, featherOf, halftoneOf, innerGlows, mosaicOf, pointillizeOf, radialBlurOf, scribbleOf, cutoutOf, watercolorOf, dryBrushOf, posterEdgesOf, plasticWrapOf, filmGrainOf, frescoOf, roughPastelsOf, spongeOf, coloredPencilOf, texturizerOf, smudgeStickOf, neonGlowOf, paletteKnifeOf, warpedGeometry } from "../core/effects";
 import { featherRadius } from "../core/feather";
 import { mosaicCell } from "../core/mosaic";
@@ -1609,6 +1610,22 @@ function drawOverlay(
       ctx.beginPath();
       ctx.arc(state.pen.hover.x, state.pen.hover.y, 3.2 / view.zoom, 0, Math.PI * 2);
       ctx.strokeStyle = accent;
+      ctx.stroke();
+    }
+    // 长度手柄：首尾各一根短杆 + 空心圆，拖它拉长 / 缩短这一笔
+    for (const h of penLengthHandles(anchors, view.zoom, state.pen.closed)) {
+      ctx.beginPath();
+      ctx.moveTo(h.anchor.x, h.anchor.y);
+      ctx.lineTo(h.tip.x, h.tip.y);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.2 / view.zoom;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(h.tip.x, h.tip.y, 3.6 / view.zoom, 0, Math.PI * 2);
+      ctx.fillStyle = css("--canvas-bg", "#ffffff");
+      ctx.fill();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.4 / view.zoom;
       ctx.stroke();
     }
     ctx.restore();

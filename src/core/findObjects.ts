@@ -5,7 +5,7 @@
  * 组的尺寸取全部子对象的并集（跟画布上的选框一致）。
  */
 import { nodeBox, unionBox, type Box } from "./geom";
-import type { Node, VexaDoc } from "./types";
+import { LAYER_TAGS, type LayerTag, type Node, type VexaDoc } from "./types";
 
 export type FindKind = "any" | "path" | "text" | "image" | "group" | "symbol";
 
@@ -57,14 +57,33 @@ export const FIND_EFFECTS: [FindEffect, string][] = [
 
 export const EFFECT_NAMES: Record<string, string> = Object.fromEntries(FIND_EFFECTS.filter(([k]) => k !== "any" && k !== "none"));
 
-/** 结果排序：文档顺序 / 名称 / 面积从大到小 / 层级从深到浅。 */
-export type FindSort = "doc" | "name" | "area" | "depth";
+/** 图层标记筛选：任意 / 未标记 / 指定一种标记色。 */
+export type FindTag = "any" | "none" | LayerTag;
+
+export const FIND_TAGS: [FindTag, string][] = [
+  ["any", "任意标记"],
+  ["none", "未标记"],
+  ...LAYER_TAGS.map((t) => [t.id, t.label] as [FindTag, string]),
+];
+
+/** 锁定筛选：任意 / 只看锁定 / 只看未锁定。 */
+export type FindLock = "any" | "locked" | "unlocked";
+
+export const FIND_LOCKS: [FindLock, string][] = [
+  ["any", "任意锁定状态"],
+  ["locked", "只看锁定"],
+  ["unlocked", "只看未锁定"],
+];
+
+/** 结果排序：文档顺序 / 名称 / 面积从大到小 / 层级从深到浅 / 按所属图层。 */
+export type FindSort = "doc" | "name" | "area" | "depth" | "layer";
 
 export const FIND_SORTS: [FindSort, string][] = [
   ["doc", "文档顺序"],
   ["name", "名称 A→Z"],
   ["area", "面积从大到小"],
   ["depth", "层级从深到浅"],
+  ["layer", "按所属图层"],
 ];
 
 export interface FindFilter {
@@ -77,6 +96,10 @@ export interface FindFilter {
   symbol: string;
   /** 链接源名称包含（图像地址 / 嵌入标记） */
   link: string;
+  /** 图层颜色标记筛选 */
+  tag: FindTag;
+  /** 锁定状态筛选 */
+  lock: FindLock;
   /** 填充色，大写 #RRGGBB 或空 */
   fill: string;
   /** 描边色 */
@@ -113,6 +136,8 @@ export function defaultFind(): FindFilter {
     layer: "",
     symbol: "",
     link: "",
+    tag: "any",
+    lock: "any",
     fill: "",
     stroke: "",
     minW: 0,
@@ -184,6 +209,8 @@ export function normalizeFind(f: Partial<FindFilter> | null | undefined): FindFi
     layer: (src.layer ?? "").trim().slice(0, 60),
     symbol: (src.symbol ?? "").trim().slice(0, 60),
     link: (src.link ?? "").trim().slice(0, 60),
+    tag: FIND_TAGS.some(([k]) => k === src.tag) ? (src.tag as FindTag) : d.tag,
+    lock: FIND_LOCKS.some(([k]) => k === src.lock) ? (src.lock as FindLock) : d.lock,
     fill: normHex(src.fill ?? ""),
     stroke: normHex(src.stroke ?? ""),
     minW,
@@ -212,6 +239,8 @@ export function isEmptyFilter(f: FindFilter): boolean {
     !f.layer &&
     !f.symbol &&
     !f.link &&
+    f.tag === "any" &&
+    f.lock === "any" &&
     !f.fill &&
     !f.stroke &&
     !f.minW &&
@@ -259,6 +288,8 @@ export interface FindItem {
   symbol: string;
   /** 图像链接源名：嵌入位图 / 文件名 / URL 末段，缺失为 "缺失" */
   link: string;
+  /** 图层颜色标记，未标记为 null */
+  tag: LayerTag | null;
 }
 
 function paintHex(p: { kind?: string; color?: string } | null | undefined): string | null {
@@ -337,6 +368,7 @@ export function collectFindItems(doc: VexaDoc): FindItem[] {
         layer,
         symbol: n.kind === "symbol" ? defs.get(n.symbolId) ?? "" : "",
         link: n.kind === "image" ? linkNameOf(n.src) : "",
+        tag: (n as { tag?: LayerTag }).tag ?? null,
       });
       const kids = childrenOf(n);
       if (kids.length) walk(kids, depth + 1, seen, n.kind === "group" ? n.name || "未命名组" : layer);
@@ -362,6 +394,10 @@ export function matchItem(it: FindItem, f: FindFilter): boolean {
   if (f.link) {
     if (!it.link || !it.link.toLowerCase().includes(f.link.toLowerCase())) return false;
   }
+  if (f.tag !== "any") {
+    if (f.tag === "none" ? !!it.tag : it.tag !== f.tag) return false;
+  }
+  if (f.lock !== "any" && (f.lock === "locked") !== it.locked) return false;
   if (f.fill && !(it.kind !== "group" && hexEq(it.fill, f.fill))) return false;
   if (f.stroke && !(it.kind !== "group" && hexEq(it.stroke, f.stroke))) return false;
   if (f.minW && it.box.w < f.minW) return false;
@@ -402,6 +438,7 @@ export function sortItems(items: FindItem[], sort: FindSort): FindItem[] {
   if (sort === "name") out.sort((a, b) => a.name.localeCompare(b.name, "zh-Hans-CN", { numeric: true }));
   else if (sort === "area") out.sort((a, b) => b.box.w * b.box.h - a.box.w * a.box.h);
   else if (sort === "depth") out.sort((a, b) => b.depth - a.depth);
+  else if (sort === "layer") { out.sort((a, b) => a.layer.localeCompare(b.layer, "zh-Hans-CN", { numeric: true })); }
   return out;
 }
 
@@ -427,6 +464,8 @@ export function findSummary(f: FindFilter): string {
   if (f.layer) parts.push(`图层含「${f.layer}」`);
   if (f.symbol) parts.push(`符号含「${f.symbol}」`);
   if (f.link) parts.push(`链接源含「${f.link}」`);
+  if (f.tag !== "any") parts.push(f.tag === "none" ? "未标记" : `标记 ${FIND_TAGS.find(([k]) => k === f.tag)?.[1] ?? f.tag}`);
+  if (f.lock !== "any") parts.push(f.lock === "locked" ? "只看锁定" : "只看未锁定");
   if (f.fill) parts.push(`填充 ${f.fill}`);
   if (f.stroke) parts.push(`描边 ${f.stroke}`);
   if (f.font) parts.push(`字体含「${f.font}」`);
@@ -464,6 +503,8 @@ export function findListText(items: FindItem[], filter: FindFilter): string {
     if (it.kind === "text") bits.push(`${it.font || "默认字体"} ${it.size ?? 0}px`);
     if (it.strokeW) bits.push(`描边 ${Math.round(it.strokeW * 10) / 10}px`);
     bits.push(`不透明度 ${it.opacityPct}%`);
+    if (it.tag) bits.push(`标记 ${LAYER_TAGS.find((t) => t.id === it.tag)?.label ?? it.tag}`);
+    if (it.locked) bits.push("已锁定");
     if (it.effects.length) bits.push(`效果 ${effectsLabel(it)}`);
     return bits.join(" · ");
   });

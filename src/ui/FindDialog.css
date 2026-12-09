@@ -184,6 +184,14 @@
   color: var(--fg-dim, #8a8f98);
 }
 
+.fd-tag {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
 .fd-fx {
   flex: 0 0 auto;
   max-width: 96px;
