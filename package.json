@@ -1,7 +1,7 @@
 {
   "name": "vexa",
   "private": true,
-  "version": "1.3.4",
+  "version": "1.3.5",
   "type": "module",
   "description": "Vexa · 小方工作室出品 · 全中文、永久免费开源（MIT）的矢量图软件",
   "license": "MIT",

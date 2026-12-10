@@ -3553,7 +3553,7 @@ export default function EditorShell(props: Props) {
         {(screenMode !== "normal") && (
           <span className="status-mode faint">{screenModeLabel(screenMode)}</span>
         )}
-        <span className="status-ver faint">Vexa 1.3.4</span>
+        <span className="status-ver faint">Vexa 1.3.5</span>
       </div>
 
       {(screenMode !== "normal" || chromeHidden) && (
@@ -6164,7 +6164,7 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
             <div className="info-row"><span>工程</span><span className="info-val">{doc.name}</span></div>
             <div className="info-row"><span>画板</span><span className="info-val num">{doc.artboards.length} 块 · {Math.round(doc.artboards[boardIndex]?.w ?? 0)} × {Math.round(doc.artboards[boardIndex]?.h ?? 0)}</span></div>
             <div className="info-row"><span>对象</span><span className="info-val num">{doc.root.length} 个 · {doc.unit}</span></div>
-            <div className="info-row"><span>格式</span><span className="info-val">.vex · Vexa 1.3.4</span></div>
+            <div className="info-row"><span>格式</span><span className="info-val">.vex · Vexa 1.3.5</span></div>
           </section>
         </div>
       ) : tab === "layers" ? (

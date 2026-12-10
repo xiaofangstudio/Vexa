@@ -1,8 +1,9 @@
-import { formatScrub, scrubPerPx, scrubValue, scrubWheel } from "../core/scrubValue";
+import { commitScrub, formatScrub, scrubPerPx, scrubValue, scrubWheel } from "../core/scrubValue";
 /** 全局数值擦洗：单击输入、按住左右拖动改值；带 min/max/step 阈值夹紧。
  *
- * 页面里所有 `input[data-scrub]` 都自动具备该行为，不需要逐个组件包一层。
- * 指针移动 3px 后才进入拖动，避免“想点一下输入”被误判成擦洗。
+ * 页面里所有 `input[data-scrub]`、以及任何同时带 min/max 的原生数字框都自动具备该行为，
+ * 不需要逐个组件包一层。指针移动 3px 后才进入拖动，避免“想点一下输入”被误判成擦洗。
+ * 键入落值统一走 `commitScrub`：量化 + 夹紧；解析不出来就回退到最后一次有效值。
  */
 
 const numberAttr = (el: HTMLInputElement, name: "min" | "max" | "step"): number | null => {
@@ -29,13 +30,43 @@ const setNativeValue = (el: HTMLInputElement, value: string) => {
   else el.value = value;
 };
 
+const writeValue = (el: HTMLInputElement, value: number, step: number) => {
+  const text = formatScrub(value, step);
+  if (el.value === text) return;
+  setNativeValue(el, text);
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+};
 
+const rangeOf = (el: HTMLInputElement) => ({
+  min: numberAttr(el, "min") ?? -Infinity,
+  max: numberAttr(el, "max") ?? Infinity,
+  step: numberAttr(el, "step") ?? 1,
+});
 
 let installed = false;
 
 export function installScrub(): () => void {
   if (installed) return () => {};
   installed = true;
+
+  /** 每个框最后一次有效文本；Esc 与非法输入的兜底。 */
+  const lastValid = new WeakMap<HTMLInputElement, string>();
+
+  const remember = (el: HTMLInputElement) => {
+    const r = rangeOf(el);
+    const v = commitScrub(el.value, r);
+    if (v != null) lastValid.set(el, formatScrub(v, r.step));
+  };
+
+  const revert = (el: HTMLInputElement) => {
+    const r = rangeOf(el);
+    const prev = lastValid.get(el);
+    const fallback = prev ?? formatScrub(commitScrub(el.value, r) ?? r.min, r.step);
+    setNativeValue(el, fallback);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  };
 
   let active: {
     el: HTMLInputElement;
@@ -47,7 +78,6 @@ export function installScrub(): () => void {
     step: number;
     perPx: number;
     dragging: boolean;
-    moved: boolean;
     focused: boolean;
   } | null = null;
 
@@ -59,7 +89,7 @@ export function installScrub(): () => void {
     if (!tip) {
       tip = document.createElement("div");
       tip.className = "scrub-tip";
-      tip.innerHTML = '<b></b><i></i>';
+      tip.innerHTML = "<b></b><i></i>";
       document.body.appendChild(tip);
     }
     const b = tip.querySelector("b")!;
@@ -72,6 +102,15 @@ export function installScrub(): () => void {
     tip.classList.add("is-on");
   };
 
+  const focusAndSelect = (el: HTMLInputElement) => {
+    setTimeout(() => {
+      if (el.isConnected) {
+        el.focus();
+        el.select();
+      }
+    }, 0);
+  };
+
   const end = (commitFocus: boolean) => {
     const a = active;
     active = null;
@@ -81,25 +120,12 @@ export function installScrub(): () => void {
     a.el.classList.remove("is-scrubbing");
     if (a.dragging) {
       // 擦洗完把焦点留在框内，紧接着按上下键就能继续步进；再点一下即可改成键入。
-      const el = a.el;
-      setTimeout(() => {
-        if (el.isConnected) {
-          el.focus();
-          el.select();
-        }
-      }, 0);
+      remember(a.el);
+      focusAndSelect(a.el);
       return;
     }
     // 等到本轮 click 默认动作之后再聚焦并全选，否则光标会被 click 重新落到点击点。
-    if (commitFocus && !a.focused) {
-      const el = a.el;
-      setTimeout(() => {
-        if (el.isConnected) {
-          el.focus();
-          el.select();
-        }
-      }, 0);
-    }
+    if (commitFocus && !a.focused) focusAndSelect(a.el);
   };
 
   const onDown = (e: PointerEvent) => {
@@ -112,19 +138,20 @@ export function installScrub(): () => void {
     const hi = max ?? Infinity;
     // 320px 走完整条阈值；手感按步长兜底，避免 0–1 的小数被拖飞。
     const perPx = scrubPerPx(lo, hi, step);
+    const start = commitScrub(el.value, { min: lo, max: hi, step });
     active = {
       el,
       pointerId: e.pointerId,
       startX: e.clientX,
-      startVal: Number(el.value) || 0,
+      startVal: start ?? (lo === -Infinity ? 0 : lo),
       min: lo,
       max: hi,
       step,
       perPx,
       dragging: false,
-      moved: false,
       focused: el === document.activeElement,
     };
+    remember(el);
     // 已经聚焦的框保留原生点击行为（定位光标、双击选词）；
     // 未聚焦时拦截默认聚焦，等抬起且没拖动再聚焦并全选，保证“单击=输入”。
     if (el !== document.activeElement) e.preventDefault();
@@ -144,33 +171,53 @@ export function installScrub(): () => void {
     }
     if (!a.dragging) return;
     e.preventDefault();
-    const v = scrubValue(a.startVal, dx, { min: a.min, max: a.max, step: a.step }, a.perPx, e.shiftKey);
-    if (Math.abs((Number(a.el.value) || 0) - v) < 1e-9) return;
-    setNativeValue(a.el, formatScrub(v, a.step));
-    a.el.dispatchEvent(new Event("input", { bubbles: true }));
-    a.el.dispatchEvent(new Event("change", { bubbles: true }));
+    const v = scrubValue(a.startVal, dx, { min: a.min, max: a.max, step: a.step }, a.perPx, {
+      shift: e.shiftKey,
+      fine: e.altKey,
+    });
+    writeValue(a.el, v, a.step);
     showTip(a.el, formatScrub(v, a.step), a.min, a.max, a.step);
   };
 
-  /** 文本态擦洗框的键盘：上下键按步长走，Esc/Enter 结束输入；过滤非数字字符。 */
+  /** 键盘：上下键按步长走（Shift ×10 / Alt ÷10），Enter 落值并退出，Esc 回退。 */
   const onKeyDown = (e: KeyboardEvent) => {
     const el = scrubInput(e.target);
     if (!el) return;
-    if (e.key === "Escape" || e.key === "Enter") {
+    if (e.key === "Enter") {
       e.preventDefault();
       el.blur();
       return;
     }
+    if (e.key === "Escape") {
+      // 只有这一格真的被改动过才吃掉 Esc：先撤销键入，不关弹窗；没改过就放行给弹窗关窗。
+      const base = lastValid.get(el);
+      if (base == null || el.value === base) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      revert(el);
+      el.blur();
+      return;
+    }
+    // 删除到空：保留空态，不让受控组件把 "" 变成 0；失焦时再回退到最后一次有效值。
+    if (e.key === "Backspace" || e.key === "Delete") {
+      const len = el.value.length;
+      const start = el.selectionStart ?? 0;
+      const end = el.selectionEnd ?? len;
+      const all = el.type === "number" ? len <= 1 : start === 0 && end >= len;
+      if (all && len > 0) {
+        e.preventDefault();
+        setNativeValue(el, "");
+      }
+      return;
+    }
     if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       e.preventDefault();
-      const min = numberAttr(el, "min") ?? -Infinity;
-      const max = numberAttr(el, "max") ?? Infinity;
-      const step = numberAttr(el, "step") ?? 1;
+      const r = rangeOf(el);
       const dir = e.key === "ArrowUp" ? 1 : -1;
-      const v = scrubWheel(Number(el.value) || 0, dir, { min, max, step }, e.shiftKey);
-      setNativeValue(el, formatScrub(v, step));
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-      el.dispatchEvent(new Event("change", { bubbles: true }));
+      const cur = commitScrub(el.value, r) ?? r.min;
+      const v = scrubWheel(cur, dir, r, { shift: e.shiftKey, fine: e.altKey });
+      writeValue(el, v, r.step);
+      remember(el);
       return;
     }
     // 单字符输入只放行数字、负号、小数点与科学计数；导航/删除键长度为 1 的也放行。
@@ -179,34 +226,61 @@ export function installScrub(): () => void {
     }
   };
 
-  /** 粘贴/输入法落字时清洗掉非数字字符，避免受控输入拿到 NaN。 */
+  /** 粘贴/输入法落字时清洗：全角数字与符号先转半角，余下非法字符剔除。
+   *  number 类型不支持 setRangeText（会抛 InvalidStateError），交给原生过滤。 */
   const onBeforeInput = (e: InputEvent) => {
     const el = scrubInput(e.target);
-    if (!el || typeof e.data !== "string") return;
-    if (!/[^0-9eE+\-.]/.test(e.data)) return;
+    if (!el || typeof e.data !== "string" || e.data === "") return;
+    if (el.type !== "text" && el.type !== "search" && el.type !== "tel") return;
+    const normalized = e.data
+      .replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+      .replace(/[\uFF0D\u2212]/g, "-")
+      .replace(/[\uFF0E\u3002]/g, ".");
+    const clean = normalized.replace(/[^0-9eE+\-.]/g, "");
+    if (clean === e.data) return;
     e.preventDefault();
-    const clean = e.data.replace(/[^0-9eE+\-.]/g, "");
     if (!clean) return;
-    el.setRangeText(clean, el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length, "end");
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? el.value.length;
+    el.setRangeText(clean, start, end, "end");
     el.dispatchEvent(new Event("input", { bubbles: true }));
     el.dispatchEvent(new Event("change", { bubbles: true }));
   };
 
+  /** 失焦落值：清空或乱码回退旧值，合法值量化夹紧；值有变化才回写，避免打成无谓改动。 */
+  const onBlur = (e: FocusEvent) => {
+    const el = scrubInput(e.target);
+    if (!el) return;
+    const r = rangeOf(el);
+    const v = commitScrub(el.value, r);
+    if (v == null) {
+      revert(el);
+      return;
+    }
+    const text = formatScrub(v, r.step);
+    if (text !== el.value) writeValue(el, v, r.step);
+    lastValid.set(el, text);
+  };
+
+  const onFocusIn = (e: FocusEvent) => {
+    const el = scrubInput(e.target);
+    if (el) remember(el);
+  };
 
   const onWheel = (e: WheelEvent) => {
     const el = scrubInput(e.target);
     if (!el || el.disabled || el.readOnly) return;
     if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
-    const min = numberAttr(el, "min") ?? 0;
-    const max = numberAttr(el, "max") ?? Infinity;
-    const step = numberAttr(el, "step") ?? 1;
+    const r = rangeOf(el);
     const dir = e.deltaY < 0 ? 1 : -1;
-    const v = scrubWheel(Number(el.value) || 0, dir, { min, max, step }, e.shiftKey);
-    if (Math.abs((Number(el.value) || 0) - v) > 1e-9) {
+    const cur = commitScrub(el.value, r) ?? r.min;
+    const v = scrubWheel(cur, dir, r, { shift: e.shiftKey, fine: e.altKey });
+    if (Math.abs(cur - v) > 1e-9) {
       e.preventDefault();
-      setNativeValue(el, formatScrub(v, step));
-      el.dispatchEvent(new Event("input", { bubbles: true }));
-      el.dispatchEvent(new Event("change", { bubbles: true }));
+      writeValue(el, v, r.step);
+      remember(el);
+    } else {
+      e.preventDefault();
     }
   };
 
@@ -219,24 +293,29 @@ export function installScrub(): () => void {
 
   const onCancel = () => end(false);
 
-  document.addEventListener("keydown", onKeyDown, true);
+  // 挂在 window 捕获阶段：比弹窗自己的 Esc 关窗更早拿到，撤销键入后 stopImmediatePropagation 才拦得住。
+  window.addEventListener("keydown", onKeyDown, true);
   document.addEventListener("beforeinput", onBeforeInput as EventListener, true);
   document.addEventListener("wheel", onWheel, { capture: true, passive: false });
   document.addEventListener("pointerdown", onDown, true);
   document.addEventListener("pointermove", onMove, true);
   document.addEventListener("pointerup", onUp, true);
   document.addEventListener("pointercancel", onCancel, true);
+  document.addEventListener("focusin", onFocusIn, true);
+  document.addEventListener("blur", onBlur, true);
   window.addEventListener("blur", onCancel);
 
   return () => {
     installed = false;
-    document.removeEventListener("keydown", onKeyDown, true);
+    window.removeEventListener("keydown", onKeyDown, true);
     document.removeEventListener("beforeinput", onBeforeInput as EventListener, true);
     document.removeEventListener("wheel", onWheel, true);
     document.removeEventListener("pointerdown", onDown, true);
     document.removeEventListener("pointermove", onMove, true);
     document.removeEventListener("pointerup", onUp, true);
     document.removeEventListener("pointercancel", onCancel, true);
+    document.removeEventListener("focusin", onFocusIn, true);
+    document.removeEventListener("blur", onBlur, true);
     window.removeEventListener("blur", onCancel);
   };
 }

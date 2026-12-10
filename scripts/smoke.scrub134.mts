@@ -67,7 +67,7 @@ walk("src");
   const all = files.filter((f) => f.endsWith(".tsx")).flatMap((f) => [readFileSync(f, "utf8")]);
   const merged = all.join("\n");
   ok("全局仍无滑块", !/type="range"|input\[type="range"\]/.test(merged));
-  ok("版本已到 1.3.4", /1\.3\.4/.test(readFileSync("package.json", "utf8")));
+  ok("版本已到 1.3.4 以上", /"version":\s*"1\.[34]\.\d+"/.test(readFileSync("package.json", "utf8")));
   ok("入口仍安装擦洗内核", /installScrub\(\)/.test(readFileSync("src/main.tsx", "utf8")));
 }
 

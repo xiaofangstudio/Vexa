@@ -5,6 +5,15 @@
 > 本文件只记录**事实**：已对齐 / 部分对齐 / 未实现。每完成一批就更新这里，并附验收方式。
 
 
+## 2.05 第一百三十五批已对齐（擦洗框键入落值校验 + Esc 撤销 + Alt 精调 + 版本 1.3.5）
+
+- 版本号：按批号三段制升到 **1.3.5**（135 → 1.3.5）；`package.json`、`Cargo.toml`、`tauri.conf.json`、关于框、状态栏、启动页、工程生成器、信息面板、README、安装包名同步为 `Vexa_1.3.5_x64-setup.exe`。
+- 纯逻辑抽层：`src/core/scrubValue.ts` 重写为可单测的脏计算——`scrubPerPx` / `clampScrub` / `snapScrub` / `scrubValue`（Shift ×10、Alt fineStep=step/10 且增益 0.1，Shift 优先）/ `parseScrub`（去全角数字、中文负号与全角小数点归一、剥非数字字符、空或纯符号返回 null）/ `commitScrub`（解析→量化，失败 null）/ `scrubWheel` / `formatScrub`。DOM 层 `src/ui/scrub.ts` 只负责取值与回写。
+- 键入落值校验：聚焦记忆「上一次有效值」，离焦时解析→量化→夹紧，非法或留空一律回退旧值，且只有文本真的变了才回写，避免每次点过都打成一次改动。整格 Delete 时保留空态、不让受控组件的 `Number("")` 把 0 顶上来。
+- Esc 语义：这一格被改过时 Esc 只撤销键入并离焦，`stopImmediatePropagation` 拦住上层弹窗的关窗；没改过就放行——弹窗照常关。擦洗内核的键盘监听从 document 捕获挪到 window 捕获，才能抢在弹窗之前。
+- 全角与单位：`beforeinput` 先把全角数字、全角负号 / 小数点转半角再插入，乱码字符直接拦在框外；`30°`、`-45`、`.5` 这类带单位 / 符号的写法都能解析。
+- Alt 精调：拖动与 ↑↓ 都支持 Alt 走 1/10 步长、Shift 走 10 倍；细微调不再靠猜。
+
 ## 2.04 第一百三十四批已对齐（有界数字框自动擦洗 + 拖动数值气泡 + 版本 1.3.4）
 
 - 版本号：按批号三段制升到 **1.3.4**（134 → 1.3.4）；`package.json`、`Cargo.toml`、`tauri.conf.json`、关于框、状态栏、启动页、工程生成器、信息面板、README、安装包名同步为 `Vexa_1.3.4_x64-setup.exe`。

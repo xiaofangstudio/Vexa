@@ -1,3 +1,11 @@
+- 版本：`1.3.5`（第一百三十五批：擦洗框键入落值校验 · Esc 只撤销键入 · Alt 精调）
+- 文件：`release\Vexa.exe`
+- 大小：`7,925,760 B`
+- SHA256：`919B78EEAF024A5EF44D41FE2D16BD3FE14FD502A471C3EE8C71536AEE2FB079`
+- 构建时间：`2026-12-10 21:04`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.3.5_x64-setup.exe`（2,486,527 B，SHA256 `0320241AF92EA03E33BDA055A3FEFE2E84221020807D5D74B941300DF86C71F1`）
+- 键入落值 / Alt 精调验收（第一百三十五批）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.scrub135.mts` 45 项 PASS；全部 100 个冒烟脚本 0 真实失败。真实 1600×1000 窗口（`tools/cdp-batch135.mjs`，ALL PASS）：在「效果 > 风格化 > 涂抹」的 `#sc-angle-num`（0–180）里键入 `45` 后离焦落到 45；键入乱码被拦在框外、离焦仍是 45；整格 Delete 后框内留空、离焦回退到 45（不再被受控组件的 `Number("")` 拖成 0）；键入 `999` 离焦夹到上界 180；键入 `30°` 带单位也能解析成 30；键入全角 `１２` 落成 12；键入 `66` 后 Esc 只撤销这一格、回到 12 且不关弹窗；按住 Alt 拖 40px 只走 4（12 → 16），普通右拖 40px 走满 40（16 → 56）；弹窗正常关闭，0 异常；状态栏 1.3.5。
 - 版本：`1.3.4`（第一百三十四批：有界数字框自动擦洗 · 拖动数值气泡）
 - 文件：`release\Vexa.exe`
 - 大小：`7,925,248 B`
