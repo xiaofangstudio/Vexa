@@ -576,6 +576,8 @@ input[type="number"][min][max] {
   font-variant-numeric: tabular-nums;
 }
 .scrub-tip.is-on { display: block; }
+/* 字段贴顶时气泡翻到下方，箭头方向跟着翻 */
+.scrub-tip.is-below { transform: translate(-50%, 0); }
 .scrub-tip b {
   display: block;
   font-size: 13px;

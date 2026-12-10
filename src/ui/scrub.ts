@@ -100,7 +100,34 @@ export function installScrub(): () => void {
   const hideTip = () => {
     if (tip) tip.classList.remove("is-on");
   };
-  const showTip = (el: HTMLInputElement, value: string, min: number, max: number, step: number) => {
+  /** 数值单位：优先 `data-unit`，其次 aria-label，再按字段名关键词推断；都没有就不写。
+   *  角度类显示 °，不透明度 / 缩放 / 强度类显示 %，长度类一律不带（px 是隐含单位）。 */
+  const UNIT_RULES: Array<[RegExp, string]> = [
+    [/角度|旋转|倾斜|斜切|方向/, "°"],
+    [/不透明|透明度|强度|缩放|百分比|比例/, "%"],
+  ];
+  const unitOf = (el: HTMLInputElement) => {
+    const explicit = el.getAttribute("data-unit");
+    if (explicit != null) return explicit;
+    const label = el.getAttribute("aria-label") ?? "";
+    if (label) {
+      const hit = label.match(/(°|%|px)\s*$/);
+      if (hit) return hit[1];
+    }
+    const fieldLabel =
+      el.closest("label")?.querySelector("span")?.textContent?.trim() ?? label;
+    if (!fieldLabel) return "";
+    for (const [re, unit] of UNIT_RULES) if (re.test(fieldLabel)) return unit;
+    return "";
+  };
+
+  const showTip = (
+    el: HTMLInputElement,
+    value: string,
+    min: number,
+    max: number,
+    step: number,
+  ) => {
     if (!tip) {
       tip = document.createElement("div");
       tip.className = "scrub-tip";
@@ -109,12 +136,21 @@ export function installScrub(): () => void {
     }
     const b = tip.querySelector("b")!;
     const i = tip.querySelector("i")!;
-    b.textContent = value;
+    const unit = unitOf(el);
+    b.textContent = unit ? `${value}${unit}` : value;
     i.textContent = `范围 ${formatScrub(min, step)} – ${formatScrub(max, step)}`;
     const r = el.getBoundingClientRect();
-    tip.style.left = `${Math.round(r.left + r.width / 2)}px`;
-    tip.style.top = `${Math.round(r.top - 10)}px`;
     tip.classList.add("is-on");
+    // 气泡居中在字段上方，但夹在窗口内，靠边时不会被切掉一半。
+    const half = (tip.offsetWidth || 110) / 2;
+    const left = Math.min(
+      Math.max(r.left + r.width / 2, half + 8),
+      window.innerWidth - half - 8,
+    );
+    const below = r.top < (tip.offsetHeight || 48) + 16;
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(below ? r.bottom + 12 : r.top - 10)}px`;
+    tip.classList.toggle("is-below", below);
   };
 
   const focusAndSelect = (el: HTMLInputElement) => {
@@ -196,6 +232,21 @@ export function installScrub(): () => void {
 
   /** 键盘：上下键按步长走（Shift ×10 / Alt ÷10），Enter 落值并退出，Esc 回退。 */
   const onKeyDown = (e: KeyboardEvent) => {
+    // 拖动中按 Esc 直接放弃这一把，值回到按下那一刻。
+    if (active?.dragging && (e.key === "Escape" || e.keyCode === 27)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const a = active;
+      writeValue(a.el, a.startVal, a.step);
+      a.el.classList.remove("is-scrubbing");
+      document.body.classList.remove("scrub-dragging");
+      hideTip();
+      active = null;
+      remember(a.el);
+      a.el.releasePointerCapture?.(a.pointerId);
+      focusAndSelect(a.el);
+      return;
+    }
     const el = scrubInput(e.target);
     if (!el) return;
     if (e.key === "Enter") {

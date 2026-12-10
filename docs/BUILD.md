@@ -1,4 +1,11 @@
-- 版本：`1.3.6`（第一百三十六批：数值框 Tab 链式编辑）
+- 版本：`1.3.7`（第一百三十七批：擦洗气泡单位 · 拖动中 Esc 回滚）
+- 文件：`release\Vexa.exe`
+- 大小：`7,926,272 B`
+- SHA256：`6985DC9D26CAA0F025CFFB9D19A888A1EDF96F20651EB15A02F4636C69AC0AE3`
+- 构建时间：`2026-12-11 07:29`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.3.7_x64-setup.exe`（2,485,890 B，SHA256 `BE7D4A2570E376C3815C7C560C24CC69C5AB794D361D78E827FE17A32C8C2E67`）
+- 气泡单位 / Esc 回滚验收（第一百三十七批）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.scrub137.mts` 17 项 PASS。真实 1600×1000 窗口（`tools/cdp-batch137.mjs`，ALL PASS）：角度框拖动中气泡主行「109°」、副行「范围 0 – 180」；拖动中按 Esc 立刻回到起始值、气泡收起、整页拖动光标复位，随后松手也不会把拖动值落下去；普通再拖 36px 仍走满 36；0 异常；状态栏 1.3.7。- 版本：`1.3.6`（第一百三十六批：数值框 Tab 链式编辑）
 - 文件：`release\Vexa.exe`
 - 大小：`7,926,272 B`
 - SHA256：`EDBD03EE0BB86B81F4CBA18C7D21E7CA33ADAB30DE90F92A35274D1E9852B4CB`
