@@ -65,7 +65,7 @@ export function serializeVex(doc: VexaDoc, view?: VexView | null): string {
   const file: VexFile = {
     format: "vexa",
     version: 1,
-    generator: "Vexa 1.3.7 · 小方工作室",
+    generator: "Vexa 1.3.8 · 小方工作室",
     savedAt: new Date().toISOString(),
     doc,
   };

@@ -343,6 +343,62 @@ export function installScrub(): () => void {
     lastValid.set(el, text);
   };
 
+  let menu: HTMLDivElement | null = null;
+  const closeMenu = () => {
+    if (menu) {
+      menu.remove();
+      menu = null;
+    }
+  };
+  /** 右键菜单：把「归零 / 到最小 / 到最大 / 复制」这些常用动作放到手边。 */
+  const openMenu = (el: HTMLInputElement, x: number, y: number) => {
+    closeMenu();
+    const r = rangeOf(el);
+    const items: Array<[string, string, () => void]> = [];
+    if (Number.isFinite(r.min) && Number.isFinite(r.max)) {
+      items.push(["min", `设为最小 ${formatScrub(r.min, r.step)}`, () => writeValue(el, r.min, r.step)]);
+      items.push(["max", `设为最大 ${formatScrub(r.max, r.step)}`, () => writeValue(el, r.max, r.step)]);
+    }
+    if (r.min <= 0 && r.max >= 0) items.push(["zero", "归零", () => writeValue(el, 0, r.step)]);
+    items.push(["copy", "复制数值", () => void navigator.clipboard?.writeText(el.value)]);
+    items.push(["paste", "粘贴数值", () => void navigator.clipboard?.readText().then((t) => {
+      const v = commitScrub(t, r);
+      if (v != null) writeValue(el, v, r.step);
+    }).catch(() => {})]);
+    menu = document.createElement("div");
+    menu.className = "scrub-menu";
+    for (const [act, label, run] of items) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "scrub-menu-item";
+      btn.dataset.act = act;
+      btn.textContent = label;
+      btn.addEventListener("click", () => {
+        run();
+        remember(el);
+        closeMenu();
+      });
+      menu.appendChild(btn);
+    }
+    document.body.appendChild(menu);
+    const w = menu.offsetWidth || 132;
+    const h = menu.offsetHeight || 120;
+    menu.style.left = `${Math.round(Math.min(x, window.innerWidth - w - 8))}px`;
+    menu.style.top = `${Math.round(Math.min(y, window.innerHeight - h - 8))}px`;
+  };
+
+  const onContextMenu = (e: MouseEvent) => {
+    const el = scrubInput(e.target);
+    if (!el || el.disabled || el.readOnly) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openMenu(el, e.clientX, e.clientY);
+  };
+
+  const onDocDown = (e: PointerEvent) => {
+    if (menu && !(e.target as HTMLElement)?.closest?.(".scrub-menu")) closeMenu();
+  };
+
   const onFocusIn = (e: FocusEvent) => {
     const el = scrubInput(e.target);
     if (el) remember(el);
@@ -384,6 +440,8 @@ export function installScrub(): () => void {
   document.addEventListener("pointercancel", onCancel, true);
   document.addEventListener("focusin", onFocusIn, true);
   document.addEventListener("blur", onBlur, true);
+  document.addEventListener("contextmenu", onContextMenu, true);
+  window.addEventListener("pointerdown", onDocDown, true);
   window.addEventListener("blur", onCancel);
 
   return () => {
@@ -397,6 +455,9 @@ export function installScrub(): () => void {
     document.removeEventListener("pointercancel", onCancel, true);
     document.removeEventListener("focusin", onFocusIn, true);
     document.removeEventListener("blur", onBlur, true);
+    document.removeEventListener("contextmenu", onContextMenu, true);
+    window.removeEventListener("pointerdown", onDocDown, true);
     window.removeEventListener("blur", onCancel);
+    closeMenu();
   };
 }

@@ -1,4 +1,11 @@
-- 版本：`1.3.7`（第一百三十七批：擦洗气泡单位 · 拖动中 Esc 回滚）
+- 版本：`1.3.8`（第一百三十八批：数值框右键菜单）
+- 文件：`release\Vexa.exe`
+- 大小：`7,926,784 B`
+- SHA256：`30673754A3A4201940C510178F07F61B9913BB73D59EC4233A5FEE415FE45F79`
+- 构建时间：`2026-12-11 07:33`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.3.8_x64-setup.exe`（2,487,512 B，SHA256 `A6119B02FA6A139C6ACC5E5822C54CC9A6C1E382BC7392003675EC1BFCD1D572`）
+- 右键菜单验收（第一百三十八批）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.scrub138.mts` 18 项 PASS。真实 1600×1000 窗口（`tools/cdp-batch138.mjs`，ALL PASS）：角度框右键弹出「设为最小 0 / 设为最大 180 / 归零 / 复制数值 / 粘贴数值」；点「设为最大」落到 180 且菜单自关；再右键归零落到 0；点外部关闭；菜单不挡普通左键擦洗（再拖 30px 走满 30）；0 异常；状态栏 1.3.8。- 版本：`1.3.7`（第一百三十七批：擦洗气泡单位 · 拖动中 Esc 回滚）
 - 文件：`release\Vexa.exe`
 - 大小：`7,926,272 B`
 - SHA256：`6985DC9D26CAA0F025CFFB9D19A888A1EDF96F20651EB15A02F4636C69AC0AE3`
