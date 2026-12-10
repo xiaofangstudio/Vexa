@@ -1,3 +1,9 @@
+## 2.06 第一百三十六批已对齐（数值框 Tab 链式编辑 + 版本 1.3.6）
+
+- 版本号：按批号三段制升到 **1.3.6**（136 → 1.3.6）；`package.json`、`Cargo.toml`、`Cargo.lock`、`tauri.conf.json`、关于框、状态栏、启动页、工程生成器、信息面板、README、安装包名同步为 `Vexa_1.3.6_x64-setup.exe`。
+- 同组识别：`src/ui/scrub.ts` 新增 `CHAIN_SELECTOR` 与 `chainOf()`——从当前框往上找到最近的、至少含两个可见可用数值框的容器，Tab 只在这个组里转，不跨面板乱跳；找不到邻居就放行原生 Tab。
+- Tab / Shift+Tab：先 `blur()` 让当前格走完解析→量化→夹紧，再聚焦下一格并全选，所以「输 45 + Tab」等于「落 45 并直接把光标交给下一格」；Shift+Tab 反向回退、到底回环。
+- Enter：仍然 `blur()` 落值；在弹窗里等同于「确定」并关窗（保留原有语义），在属性面板这类常驻区域里则把焦点留在本格并全选，可以接着输。
 # VectorCraft 对齐清单（PARITY）
 
 > 目标：把 Vexa 的功能面逐项对照参考软件 **VectorCraft**（`github.com/storytold/vectorcraft`，MIT OR Apache-2.0，Rust + egui，对标 Illustrator），把「1:1」拆成可验收的条目，而不是一句口号。

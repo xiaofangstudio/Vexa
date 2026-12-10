@@ -44,6 +44,21 @@ const rangeOf = (el: HTMLInputElement) => ({
   step: numberAttr(el, "step") ?? 1,
 });
 
+/** 同组数值框：从当前框往上找最近的、至少含两个数值框的容器。
+ *  这样 Tab 只在「这一行 / 这一节 / 这个弹窗」里循环，不会跳到别的面板去。 */
+const CHAIN_SELECTOR = 'input[data-scrub], input[type="number"][min][max]';
+const chainOf = (el: HTMLInputElement): HTMLInputElement[] => {
+  let node: HTMLElement | null = el.parentElement;
+  while (node) {
+    const list = Array.from(node.querySelectorAll<HTMLInputElement>(CHAIN_SELECTOR)).filter(
+      (f) => !f.disabled && !f.readOnly && f.offsetParent !== null,
+    );
+    if (list.length > 1) return list;
+    node = node.parentElement;
+  }
+  return [];
+};
+
 let installed = false;
 
 export function installScrub(): () => void {
@@ -184,8 +199,23 @@ export function installScrub(): () => void {
     const el = scrubInput(e.target);
     if (!el) return;
     if (e.key === "Enter") {
+      // 先落值：blur 会走 onBlur 的解析与夹紧；能留在同组里就接着选下一格的手指位（全选当前值）。
       e.preventDefault();
       el.blur();
+      focusAndSelect(el);
+      return;
+    }
+    // Tab / Shift+Tab 在同组数值框之间推动，并把当前格的键入当离焦落值处理。
+    if (e.key === "Tab") {
+      const list = chainOf(el);
+      const i = list.indexOf(el);
+      if (i < 0 || list.length < 2) return;
+      e.preventDefault();
+      el.blur();
+      const next = e.shiftKey ? list[(i - 1 + list.length) % list.length] : list[(i + 1) % list.length];
+      remember(next);
+      next.focus();
+      next.select();
       return;
     }
     if (e.key === "Escape") {

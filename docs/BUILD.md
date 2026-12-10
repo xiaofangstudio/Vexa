@@ -1,4 +1,11 @@
-- 版本：`1.3.5`（第一百三十五批：擦洗框键入落值校验 · Esc 只撤销键入 · Alt 精调）
+- 版本：`1.3.6`（第一百三十六批：数值框 Tab 链式编辑）
+- 文件：`release\Vexa.exe`
+- 大小：`7,926,272 B`
+- SHA256：`EDBD03EE0BB86B81F4CBA18C7D21E7CA33ADAB30DE90F92A35274D1E9852B4CB`
+- 构建时间：`2026-12-11 07:16`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.3.6_x64-setup.exe`（2,487,021 B，SHA256 `51DE3E92A7BED3CCD41606C0541410D255728AF8C892F4BBA366169E3976DF79`）
+- Tab 链式编辑验收（第一百三十六批）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.scrub136.mts` 23 项 PASS；全部 101 个冒烟脚本 0 真实失败。真实 1600×1000 窗口（`tools/cdp-batch136.mjs`，ALL PASS）：涂抹弹窗四格齐在；单击角度框聚焦并键入 45，按 Tab 落值 45 且焦点推进到路径重叠；继续 Tab 到变化、描边宽度、再回环到角度；Shift+Tab 反向回到描边宽度；描边宽度键入 3 后 Tab 落值 3；角度键入 999 后 Tab 夹到 180；键入 66 后 Esc 回 180 且弹窗不关；弹窗内 Enter 仍是「确定」并关窗；0 异常；状态栏 1.3.6。- 版本：`1.3.5`（第一百三十五批：擦洗框键入落值校验 · Esc 只撤销键入 · Alt 精调）
 - 文件：`release\Vexa.exe`
 - 大小：`7,925,760 B`
 - SHA256：`919B78EEAF024A5EF44D41FE2D16BD3FE14FD502A471C3EE8C71536AEE2FB079`

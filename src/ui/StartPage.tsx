@@ -326,7 +326,7 @@ export default function StartPage(props: Props) {
       </main>
 
       <footer className="start-foot">
-        <span className="foot-label">Vexa 1.3.5 · 规格 v1.0</span>
+        <span className="foot-label">Vexa 1.3.6 · 规格 v1.0</span>
         <span className="foot-sep" />
         <span className="foot-keys">
           <code>V</code> 选择 <code>P</code> 钢笔 <code>R</code> 矩形 <code>Ctrl+G</code> 编组
