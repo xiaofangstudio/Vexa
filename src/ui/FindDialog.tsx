@@ -206,6 +206,7 @@ export default function FindDialog({ doc, version, onClose, onPick, onPickAll }:
               id="fd-minw"
               type="number"
               min={0}
+              max={100000}
               value={raw.minW || ""}
               placeholder="≥"
               onChange={(e) => patch({ minW: Number(e.target.value) })}
@@ -215,6 +216,7 @@ export default function FindDialog({ doc, version, onClose, onPick, onPickAll }:
               id="fd-maxw"
               type="number"
               min={0}
+              max={100000}
               value={raw.maxW || ""}
               placeholder="≤"
               onChange={(e) => patch({ maxW: Number(e.target.value) })}
@@ -226,6 +228,7 @@ export default function FindDialog({ doc, version, onClose, onPick, onPickAll }:
               id="fd-minh"
               type="number"
               min={0}
+              max={100000}
               value={raw.minH || ""}
               placeholder="≥"
               onChange={(e) => patch({ minH: Number(e.target.value) })}
@@ -235,6 +238,7 @@ export default function FindDialog({ doc, version, onClose, onPick, onPickAll }:
               id="fd-maxh"
               type="number"
               min={0}
+              max={100000}
               value={raw.maxH || ""}
               placeholder="≤"
               onChange={(e) => patch({ maxH: Number(e.target.value) })}
@@ -257,6 +261,7 @@ export default function FindDialog({ doc, version, onClose, onPick, onPickAll }:
               id="fd-minsize"
               type="number"
               min={0}
+              max={100000}
               value={raw.minSize || ""}
               placeholder="≥"
               onChange={(e) => patch({ minSize: Number(e.target.value) })}
@@ -266,6 +271,7 @@ export default function FindDialog({ doc, version, onClose, onPick, onPickAll }:
               id="fd-maxsize"
               type="number"
               min={0}
+              max={100000}
               value={raw.maxSize || ""}
               placeholder="≤"
               onChange={(e) => patch({ maxSize: Number(e.target.value) })}
@@ -287,6 +293,7 @@ export default function FindDialog({ doc, version, onClose, onPick, onPickAll }:
               id="fd-minstroke"
               type="number"
               min={0}
+              max={100000}
               step={0.5}
               value={raw.minStroke || ""}
               placeholder="≥"
@@ -297,6 +304,7 @@ export default function FindDialog({ doc, version, onClose, onPick, onPickAll }:
               id="fd-maxstroke"
               type="number"
               min={0}
+              max={100000}
               step={0.5}
               value={raw.maxStroke || ""}
               placeholder="≤"

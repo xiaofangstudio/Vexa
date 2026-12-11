@@ -42,7 +42,10 @@ export default function ScaleDialog({ count, initial, onApply, onClose }: Props)
           id={id}
           className="num"
           type="number"
+          min={-1000}
+          max={3200}
           step={1}
+          data-unit="%"
           disabled={disabled}
           value={Number.isFinite(value) ? value : 100}
           onChange={(e) => set(Number(e.target.value))}

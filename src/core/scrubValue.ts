@@ -20,7 +20,8 @@ export interface ScrubMods {
 export function scrubPerPx(min: number, max: number, step: number): number {
   const span = Number.isFinite(max - min) ? Math.max(0, max - min) : 200;
   const safeStep = step > 0 ? step : 1;
-  return Math.max(safeStep, span / 320);
+  // 宽阈值（±4000、0–6400%）单像素位移收敛到 ≤4 个单位，免得轻轻一拖就飞；快调交给 Shift。
+  return Math.min(4, Math.max(safeStep, span / 320));
 }
 
 const epsDigits = (step: number): number =>

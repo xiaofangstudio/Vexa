@@ -1,4 +1,12 @@
-- 版本：`1.3.8`（第一百三十八批：数值框右键菜单）
+- 版本：`1.3.9`（第一百三十九批：数值框 100% 可擦 · 宽阈值收敛）
+- 文件：`release\Vexa.exe`
+- 大小：`7,926,784 B`
+- SHA256：`02A369736804316808F1A3362A667477F5D6D8E11A1E0A346DFAECFF931FF11C`
+- 构建时间：`2026-12-11 12:33`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.3.9_x64-setup.exe`（2,488,623 B，SHA256 `D618AB9E48E5E7ADD3E8F4286BCA5614AC8F732D01CFADD93965B84E2470F260`）
+- 100% 可擦验收（第一百三十九批）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.scrub139.mts` 9 项 PASS（全工程 68 个数值框，擦洗覆盖率 68/68，`type=range` 仍为 0）。真实 1600×1000 窗口（`tools/cdp-batch139.mjs`，ALL PASS）：投影「水平偏移」光标即 ew-resize，拖 36px 走 90（800 跨度 → 2.5/px）；垂直偏移拖 25px 走 62；查找窗「宽」区间下限也能拖出值；0 异常；状态栏 1.3.9。
+- 宽阈值收敛：`scrubPerPx` 单像素位移上限收到 4 个单位（`min(4, max(step, span/320))`），±4000、0–6400% 这类超宽阈值不再轻轻一拖就飞；快调交给 Shift ×10。- 版本：`1.3.8`（第一百三十八批：数值框右键菜单）
 - 文件：`release\Vexa.exe`
 - 大小：`7,926,784 B`
 - SHA256：`30673754A3A4201940C510178F07F61B9913BB73D59EC4233A5FEE415FE45F79`

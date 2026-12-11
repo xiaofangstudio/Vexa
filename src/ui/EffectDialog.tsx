@@ -98,12 +98,12 @@ export default function EffectDialog({ kind, initial, count, onApply, onClose }:
               <div className="effect-row">
                 <label className="effect-field">
                   <span>水平偏移</span>
-                  <input id="fx-dx" className="num" type="number" step={1} value={dx}
+                  <input id="fx-dx" className="num" type="number" min={-400} max={400} step={1} value={dx}
                     onChange={(e) => setDx(Number(e.target.value))} />
                 </label>
                 <label className="effect-field">
                   <span>垂直偏移</span>
-                  <input id="fx-dy" className="num" type="number" step={1} value={dy}
+                  <input id="fx-dy" className="num" type="number" min={-400} max={400} step={1} value={dy}
                     onChange={(e) => setDy(Number(e.target.value))} />
                 </label>
               </div>

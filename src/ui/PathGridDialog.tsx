@@ -97,6 +97,7 @@ export default function PathGridDialog({ count, onApply, onClose }: Props) {
                   className="field-input num"
                   type="number"
                   min={0}
+                  max={2000}
                   step={1}
                   value={gutter}
                   onChange={(e) => { setGutter(e.target.value); setError(null); }}
