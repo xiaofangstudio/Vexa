@@ -132,6 +132,7 @@ export function installScrub(): () => void {
     min: number,
     max: number,
     step: number,
+    mods?: { shift: boolean; fine: boolean },
   ) => {
     if (!tip) {
       tip = document.createElement("div");
@@ -143,7 +144,10 @@ export function installScrub(): () => void {
     const i = tip.querySelector("i")!;
     const unit = unitOf(el);
     b.textContent = unit ? `${value}${unit}` : value;
-    i.textContent = `范围 ${formatScrub(min, step)} – ${formatScrub(max, step)}`;
+    // 第二行给「范围 + 步长 + 当前倍率」，拖的时候心里有数，不用去猜一像素走多少。
+    const stepText = formatScrub(step, step);
+    const boost = mods?.shift ? " · Shift ×10" : mods?.fine ? " · Alt ÷10" : "";
+    i.textContent = `范围 ${formatScrub(min, step)} – ${formatScrub(max, step)} · 步长 ${stepText}${boost}`;
     const r = el.getBoundingClientRect();
     tip.classList.add("is-on");
     // 气泡居中在字段上方，但夹在窗口内，靠边时不会被切掉一半。
@@ -232,7 +236,7 @@ export function installScrub(): () => void {
       fine: e.altKey,
     });
     writeValue(a.el, v, a.step);
-    showTip(a.el, formatScrub(v, a.step), a.min, a.max, a.step);
+    showTip(a.el, formatScrub(v, a.step), a.min, a.max, a.step, { shift: e.shiftKey, fine: e.altKey });
   };
 
   /** 键盘：上下键按步长走（Shift ×10 / Alt ÷10），Enter 落值并退出，Esc 回退。 */

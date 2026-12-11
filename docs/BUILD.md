@@ -1,3 +1,11 @@
+- 版本：`1.4.4`（第一百四十四批：擦洗气泡显示步长与倍率）
+- 文件：`release\Vexa.exe`
+- 大小：`7,927,296 B`
+- SHA256：`AEAB3886EA0A6A284A4D93B54ABCD2B933FF892B65CD5AAC2AF41C6F06FD550E`
+- 构建时间：`2026-12-11 13:29`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.4.4_x64-setup.exe`（2,487,874 B，SHA256 `A79FD522C2B13F35D65FFFEB5CC61B008583068DEB383BFE6CC35BCA27A220F7`）
+- 气泡验收（第一百四十四批）：`npx tsc --noEmit` 通过；`npx tsx scripts/smoke.scrub144.mts` 9 项 PASS。真实窗口（`tools/cdp-batch144.mjs`，FAILED=0）：拖动投影垂直偏移气泡显示「范围 -400 – 400 · 步长 1」，按 Shift 追加「Shift ×10」，按 Alt 换成「Alt ÷10」，数值仍正常夹到 400；0 异常；状态栏 1.4.4。
 - 版本：`1.4.3`（第一百四十三批：输入法组合期保护 · 全角数字清洗）
 - 文件：`release\Vexa.exe`
 - 大小：`7,927,296 B`
