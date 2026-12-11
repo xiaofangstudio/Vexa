@@ -1,4 +1,11 @@
-- 版本：`1.3.9`（第一百三十九批：数值框 100% 可擦 · 宽阈值收敛）
+- 版本：`1.4.0`（第一百四十批：数字框去掉原生上下箭头）
+- 文件：`release\Vexa.exe`
+- 大小：`7,926,784 B`
+- SHA256：`9C37B1DEAE0B889BED3B043FA204BFA057EF8530C39C15A2F05BD418DC35F59E`
+- 构建时间：`2026-12-11 12:37`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.4.0_x64-setup.exe`（2,487,294 B，SHA256 `E2A8966541A6A037A4346BA54D7D024530B2C80A0844057F2B56ECBA8A392E95`）
+- 去箭头验收（第一百四十批）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.scrub140.mts` 11 项 PASS。真实 1600×1000 窗口（`tools/cdp-batch140.mjs`，ALL PASS）：投影弹窗内数值框不再有上下 stepper（截图对照，`appearance` 已是 textfield）、字段仍吃满整栏宽；去掉箭头后擦洗仍按 2.5/px 走（16px → +40）、↑ 仍逐格 +1；0 异常；状态栏 1.4.0。- 版本：`1.3.9`（第一百三十九批：数值框 100% 可擦 · 宽阈值收敛）
 - 文件：`release\Vexa.exe`
 - 大小：`7,926,784 B`
 - SHA256：`02A369736804316808F1A3362A667477F5D6D8E11A1E0A346DFAECFF931FF11C`
