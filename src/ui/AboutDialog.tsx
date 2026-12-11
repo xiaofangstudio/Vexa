@@ -8,7 +8,7 @@ export default function AboutDialog({ onClose }: { onClose: () => void }) {
   return (
     <FloatingWindow
       title={zh.about.title}
-      subtitle="1.5.0 · 规格 v1.0 · MIT License"
+      subtitle="1.5.1 · 规格 v1.0 · MIT License"
       className="about-modal"
       width={440}
       onClose={onClose}
@@ -24,7 +24,7 @@ export default function AboutDialog({ onClose }: { onClose: () => void }) {
         </div>
         <div>
           <h3 className="about-title">{zh.about.title}</h3>
-          <div className="about-ver num">1.5.0 · 规格 v1.0 · MIT License</div>
+          <div className="about-ver num">1.5.1 · 规格 v1.0 · MIT License</div>
         </div>
       </div>
       <p className="about-body">{zh.about.body}</p>

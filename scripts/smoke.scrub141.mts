@@ -30,8 +30,8 @@ ok("悬停边框变强调色", /input\[type="number"\]\[min\]\[max\]:hover \{ bo
 ok("擦洗中隐藏插入光标", /body\.scrub-dragging input\[data-scrub\],\s*\r?\nbody\.scrub-dragging input\[type="number"\]\[min\]\[max\] \{ caret-color: transparent; \}/.test(css));
 ok("聚焦仍有焦点环", /box-shadow: 0 0 0 2px var\(--accent-ring\)/.test(focusBlock));
 ok("擦洗中仍禁用选中", /body\.scrub-dragging[\s\S]{0,200}user-select: none/.test(css));
-ok("状态栏版本同步", /1\.4\.1/.test(readFileSync("src/ui/EditorShell.tsx", "utf8")));
-ok("Cargo 版本同步", /^version = "1\.4\.1"/m.test(readFileSync("src-tauri/Cargo.toml", "utf8")));
+ok("状态栏版本同步", readFileSync("src/ui/EditorShell.tsx", "utf8").includes(JSON.parse(readFileSync("package.json", "utf8")).version));
+ok("Cargo 版本同步", readFileSync("src-tauri/Cargo.toml", "utf8").includes('version = "' + JSON.parse(readFileSync("package.json", "utf8")).version + '"'));
 
 console.log(`\nPASS=${pass} FAIL=${fail}`);
 process.exit(fail === 0 ? 0 : 1);

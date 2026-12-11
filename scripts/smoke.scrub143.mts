@@ -31,8 +31,8 @@ ok("组合结束不回写 number 框", /el\.type === "number"\) return;/.test(sr
 ok("监听已挂载", /addEventListener\("compositionend", onCompositionEnd as EventListener, true\)/.test(src));
 ok("卸载已解绑", /removeEventListener\("compositionend", onCompositionEnd as EventListener, true\)/.test(src));
 ok("组合结束派发 input/change", /el\.dispatchEvent\(new Event\("input", \{ bubbles: true \}\)\);/.test(src));
-ok("状态栏版本同步", /1\.4\.3/.test(readFileSync("src/ui/EditorShell.tsx", "utf8")));
-ok("Cargo 版本同步", /^version = "1\.4\.3"/m.test(readFileSync("src-tauri/Cargo.toml", "utf8")));
+ok("状态栏版本同步", readFileSync("src/ui/EditorShell.tsx", "utf8").includes(JSON.parse(readFileSync("package.json", "utf8")).version));
+ok("Cargo 版本同步", readFileSync("src-tauri/Cargo.toml", "utf8").includes('version = "' + JSON.parse(readFileSync("package.json", "utf8")).version + '"'));
 
 console.log(`\nPASS=${pass} FAIL=${fail}`);
 process.exit(fail === 0 ? 0 : 1);

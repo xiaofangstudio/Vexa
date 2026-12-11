@@ -32,8 +32,8 @@ ok("pointerover 已挂", /addEventListener\("pointerover", onHoverIn, true\)/.te
 ok("pointerout 已挂", /addEventListener\("pointerout", onHoverOut, true\)/.test(src));
 ok("卸载时解绑", /removeEventListener\("pointerout", onHoverOut, true\)/.test(src));
 ok("气泡样式仍存在", /\.scrub-tip/.test(css));
-ok("状态栏版本同步", /1\.4\.6/.test(readFileSync("src/ui/EditorShell.tsx", "utf8")));
-ok("Cargo 版本同步", /^version = "1\.4\.6"/m.test(readFileSync("src-tauri/Cargo.toml", "utf8")));
+ok("状态栏版本同步", readFileSync("src/ui/EditorShell.tsx", "utf8").includes(JSON.parse(readFileSync("package.json", "utf8")).version));
+ok("Cargo 版本同步", readFileSync("src-tauri/Cargo.toml", "utf8").includes('version = "' + JSON.parse(readFileSync("package.json", "utf8")).version + '"'));
 
 console.log(`\nPASS=${pass} FAIL=${fail}`);
 process.exit(fail === 0 ? 0 : 1);

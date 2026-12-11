@@ -13,6 +13,6 @@ ok("顶到下限加文案", /" · 已到下限"/.test(src));
 ok("气泡加 is-limit", /tip\.classList\.toggle\("is-limit", !!limit\)/.test(src));
 ok("拖动时算出边界", /const limit = v <= a\.min \? "min" : v >= a\.max \? "max" : undefined;/.test(src));
 ok("样式存在", /\.scrub-tip\.is-limit i \{ color: #b45309; \}/.test(css));
-ok("状态栏版本同步", /1\.4\.7/.test(readFileSync("src/ui/EditorShell.tsx", "utf8")));
+ok("状态栏版本同步", readFileSync("src/ui/EditorShell.tsx", "utf8").includes(JSON.parse(readFileSync("package.json", "utf8")).version));
 console.log(`\nPASS=${pass} FAIL=${fail}`);
 process.exit(fail === 0 ? 0 : 1);

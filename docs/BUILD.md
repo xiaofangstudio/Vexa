@@ -1,3 +1,12 @@
+- 版本：`1.5.1`（第一百五十一批：一次拖动只留一步撤销）
+- 文件：`release\Vexa.exe`
+- 大小：`7,928,320 B`
+- SHA256：`B252D07481B551BC9C6146E4F2AFC4D6967185087D9888E2E979881D39E5F309`
+- 构建时间：`2026-12-11 20:03`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.5.1_x64-setup.exe`（2,488,104 B，SHA256 `6F01688AF942C7CFBADDD66F745469EB0217874A0436A06FF3FD992B23E3D94C`）
+- 全量验收（第一百五十一批）：`npx tsc --noEmit` 通过；**116 个冒烟脚本全部 0 真实失败**（新增 `smoke.scrub151.mts` 9 项：writeValue 带 `withChange`、拖动传 false、松手补一次 change、只在值真变时补）。真实 1600×1000 窗口（`tools/cdp-batch151.mjs`，端口 9982，FAILED=0）：拖动 10 段期间 `input` 持续触发而 `change` 恒为 0，松手后 `change` 恰好 1 次；状态栏 1.5.1；弹窗与主壳无横向溢出；0 运行时异常。
+- 顺带修掉的历史债：`smoke.scrub134/136/141–150` 里硬编码的版本断言改成和 `package.json` 比对，不再每批手工改脚本。
 - 版本：`1.5.0`（第一百五十批：1.5.0 收官 · 全链路复验）
 - 文件：`release\Vexa.exe`
 - 大小：`7,928,320 B`

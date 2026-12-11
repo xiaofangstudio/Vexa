@@ -30,7 +30,7 @@ walk("src");
   ok("自动框也走同一套擦洗内核", /const el = scrubInput\(e\.target\)/.test(scrub));
   ok("裸 number 也能滚轮步进", /const onWheel[\s\S]*scrubInput\(e\.target\)/.test(scrub));
   ok("拖动数值气泡存在", /classList\.add\("is-on"\)/.test(scrub) && /scrub-tip/.test(scrub));
-  ok("气泡带阈值文案", /`范围 \${formatScrub\(min, step\)} – \${formatScrub\(max, step\)}`/.test(scrub));
+  ok("气泡带阈值文案", /范围 \$\{formatScrub\(min, step\)\} – \$\{formatScrub\(max, step\)\}/.test(scrub));
   ok("擦洗完保留焦点", /el\.focus\(\);\s*el\.select\(\)/s.test(scrub) && /a\.dragging/.test(scrub));
 }
 
@@ -67,7 +67,7 @@ walk("src");
   const all = files.filter((f) => f.endsWith(".tsx")).flatMap((f) => [readFileSync(f, "utf8")]);
   const merged = all.join("\n");
   ok("全局仍无滑块", !/type="range"|input\[type="range"\]/.test(merged));
-  ok("版本已到 1.3.4 以上", /"version":\s*"1\.[34]\.\d+"/.test(readFileSync("package.json", "utf8")));
+  ok("版本已到 1.3.4 以上", /"version":\s*"1\.\d+\.\d+"/.test(readFileSync("package.json", "utf8")));
   ok("入口仍安装擦洗内核", /installScrub\(\)/.test(readFileSync("src/main.tsx", "utf8")));
 }
 

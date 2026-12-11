@@ -32,12 +32,14 @@ const setNativeValue = (el: HTMLInputElement, value: string) => {
   else el.value = value;
 };
 
-const writeValue = (el: HTMLInputElement, value: number, step: number) => {
+/** 写值：`change` 可关。擦洗过程中只发 input 做实时预览，松手才补一次 change，
+ *  这样一次拖动在撤销栈里只留一步，不会滚出几十条历史。 */
+const writeValue = (el: HTMLInputElement, value: number, step: number, withChange = true) => {
   const text = formatScrub(value, step);
   if (el.value === text) return;
   setNativeValue(el, text);
   el.dispatchEvent(new Event("input", { bubbles: true }));
-  el.dispatchEvent(new Event("change", { bubbles: true }));
+  if (withChange) el.dispatchEvent(new Event("change", { bubbles: true }));
 };
 
 const rangeOf = (el: HTMLInputElement) => ({
@@ -187,6 +189,10 @@ export function installScrub(): () => void {
     if (a.dragging) {
       // 擦洗完把焦点留在框内，紧接着按上下键就能继续步进；再点一下即可改成键入。
       remember(a.el);
+      // 拖动期间只发过 input，这里补一次 change：撤销栈里这一步才成立。
+      if (a.el.value !== formatScrub(a.startVal, a.step)) {
+        a.el.dispatchEvent(new Event("change", { bubbles: true }));
+      }
       focusAndSelect(a.el);
       return;
     }
@@ -242,7 +248,7 @@ export function installScrub(): () => void {
       fine: e.altKey,
       snap: e.ctrlKey || e.metaKey,
     });
-    writeValue(a.el, v, a.step);
+    writeValue(a.el, v, a.step, false);
     const limit = v <= a.min ? "min" : v >= a.max ? "max" : undefined;
     showTip(a.el, formatScrub(v, a.step), a.min, a.max, a.step, { shift: e.shiftKey, fine: e.altKey, snap: e.ctrlKey || e.metaKey }, limit);
   };

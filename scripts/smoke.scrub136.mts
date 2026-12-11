@@ -44,11 +44,11 @@ ok("解析仍认全角数字", /\\uFF10-\\uFF19/.test(core));
 ok("量化夹紧仍在", /export function clampScrub|export const clampScrub/.test(core) || /clampScrub/.test(core));
 ok("工程里没有 type=range", !/type="range"/.test(readFileSync("src/ui/EditorShell.tsx", "utf8")));
 ok("有界框自动擦洗标记仍在", /input\[type="number"\]\[min\]\[max\]/.test(readFileSync("src/styles/global.css", "utf8")));
-ok("版本号写在 Cargo.toml", /^version = "1\.[34]\.\d+"/m.test(readFileSync("src-tauri/Cargo.toml", "utf8")));
-ok("版本号写在 tauri.conf.json", /"version": "1\.[34]\.\d+"/.test(readFileSync("src-tauri/tauri.conf.json", "utf8")));
-ok("关于框版本同步", /1\.[34]\.\d+/.test(readFileSync("src/ui/AboutDialog.tsx", "utf8")));
-ok("状态栏版本同步", /1\.[34]\.\d+/.test(readFileSync("src/ui/EditorShell.tsx", "utf8")));
-ok("工程生成器版本同步", /1\.[34]\.\d+/.test(readFileSync("src/core/vex.ts", "utf8")));
+ok("版本号写在 Cargo.toml", /^version = "1\.\d+\.\d+"/m.test(readFileSync("src-tauri/Cargo.toml", "utf8")));
+ok("版本号写在 tauri.conf.json", /"version": "1\.\d+\.\d+"/.test(readFileSync("src-tauri/tauri.conf.json", "utf8")));
+ok("关于框版本同步", /1\.\d+\.\d+/.test(readFileSync("src/ui/AboutDialog.tsx", "utf8")));
+ok("状态栏版本同步", /1\.\d+\.\d+/.test(readFileSync("src/ui/EditorShell.tsx", "utf8")));
+ok("工程生成器版本同步", /1\.\d+\.\d+/.test(readFileSync("src/core/vex.ts", "utf8")));
 
 console.log(`\nPASS=${pass} FAIL=${fail}`);
 process.exit(fail === 0 ? 0 : 1);

@@ -38,7 +38,7 @@ ok("非法字符拒绝", evalExpr("2+abc") === null);
 ok("commitScrub 走表达式", commitScrub("120/2", { min: -400, max: 400, step: 1 }) === 60);
 ok("commitScrub 仍夹紧", commitScrub("500*2", { min: -400, max: 400, step: 1 }) === 400);
 ok("commitScrub 纯数字照旧", commitScrub("45", { min: 0, max: 180, step: 1 }) === 45);
-ok("状态栏版本同步", /1\.4\.5/.test(readFileSync("src/ui/EditorShell.tsx", "utf8")));
+ok("状态栏版本同步", readFileSync("src/ui/EditorShell.tsx", "utf8").includes(JSON.parse(readFileSync("package.json", "utf8")).version));
 
 console.log(`\nPASS=${pass} FAIL=${fail}`);
 process.exit(fail === 0 ? 0 : 1);

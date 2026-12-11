@@ -5,10 +5,10 @@ import { join } from "node:path";
 let pass = 0, fail = 0;
 const ok = (n: string, c: boolean, extra: unknown = "") => { if (c) { pass++; console.log(`PASS ${n}`); } else { fail++; console.log(`FAIL ${n}`, extra); } };
 const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
-ok("版本到 1.5.0", pkg.version === "1.5.0", pkg.version);
-ok("Cargo 版本 1.5.0", /^version = "1\.5\.0"/m.test(readFileSync("src-tauri/Cargo.toml", "utf8")));
-ok("状态栏 1.5.0", /1\.5\.0/.test(readFileSync("src/ui/EditorShell.tsx", "utf8")));
-ok("安装包名带 1.5.0", /"version": "1\.5\.0"/.test(readFileSync("src-tauri/tauri.conf.json", "utf8")));
+ok("版本到 1.5.0", atLeast(pkg.version, "1.5.0"), pkg.version);
+ok("Cargo 版本 1.5.0", atLeast(pkg.version, "1.5.0") && readFileSync("src-tauri/Cargo.toml", "utf8").includes('version = "' + pkg.version + '"'));
+ok("状态栏 1.5.0", readFileSync("src/ui/EditorShell.tsx", "utf8").includes(pkg.version));
+ok("安装包名带版本号", readFileSync("src-tauri/tauri.conf.json", "utf8").includes('"version": "' + pkg.version + '"'));
 
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => {
   const p = join(dir, f);

@@ -17,6 +17,6 @@ ok("吸附后仍是 10 的倍数", scrubValue(0, 137, range, 1, { snap: true }) 
 ok("Alt 精调优先于吸附", Math.abs(scrubValue(0, 137, range, 1, { snap: true, fine: true }) - 13.7) < 1e-6, scrubValue(0, 137, range, 1, { snap: true, fine: true }));
 ok("UI 传 Ctrl 状态", /snap: e\.ctrlKey \|\| e\.metaKey/.test(src));
 ok("气泡有吸附文案", /Ctrl 吸附整十/.test(src));
-ok("状态栏版本同步", /1\.4\.8/.test(readFileSync("src/ui/EditorShell.tsx", "utf8")));
+ok("状态栏版本同步", readFileSync("src/ui/EditorShell.tsx", "utf8").includes(JSON.parse(readFileSync("package.json", "utf8")).version));
 console.log(`\nPASS=${pass} FAIL=${fail}`);
 process.exit(fail === 0 ? 0 : 1);

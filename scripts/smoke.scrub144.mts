@@ -6,13 +6,13 @@ const ok = (n: string, c: boolean) => { if (c) { pass++; console.log(`PASS ${n}`
 const src = readFileSync("src/ui/scrub.ts", "utf8");
 const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
 ok("版本已到 1.4.4 以上", atLeast(pkg.version, "1.4.4"));
-ok("气泡接受倍率参数", /mods\?: \{ shift: boolean; fine: boolean \}/.test(src));
+ok("气泡接受倍率参数", /mods\?: \{ shift: boolean; fine: boolean; snap\?: boolean \}/.test(src));
 ok("第二行含步长", /· 步长 \$\{stepText\}/.test(src));
 ok("Shift 显示 ×10", /mods\?\.shift \? " · Shift ×10"/.test(src));
 ok("Alt 显示 ÷10", /mods\?\.fine \? " · Alt ÷10"/.test(src));
-ok("拖动时把修饰键传进气泡", /showTip\(a\.el, formatScrub\(v, a\.step\), a\.min, a\.max, a\.step, \{ shift: e\.shiftKey, fine: e\.altKey \}\)/.test(src));
+ok("拖动时把修饰键传进气泡", /showTip\(a\.el, formatScrub\(v, a\.step\), a\.min, a\.max, a\.step, \{ shift: e\.shiftKey, fine: e\.altKey, snap: e\.ctrlKey \|\| e\.metaKey \}, limit\)/.test(src));
 ok("步长按自身精度格式化", /const stepText = formatScrub\(step, step\);/.test(src));
-ok("状态栏版本同步", /1\.4\.4/.test(readFileSync("src/ui/EditorShell.tsx", "utf8")));
-ok("Cargo 版本同步", /^version = "1\.4\.4"/m.test(readFileSync("src-tauri/Cargo.toml", "utf8")));
+ok("状态栏版本同步", readFileSync("src/ui/EditorShell.tsx", "utf8").includes(JSON.parse(readFileSync("package.json", "utf8")).version));
+ok("Cargo 版本同步", readFileSync("src-tauri/Cargo.toml", "utf8").includes('version = "' + JSON.parse(readFileSync("package.json", "utf8")).version + '"'));
 console.log(`\nPASS=${pass} FAIL=${fail}`);
 process.exit(fail === 0 ? 0 : 1);
