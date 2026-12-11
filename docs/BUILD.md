@@ -1,3 +1,11 @@
+- 版本：`1.4.3`（第一百四十三批：输入法组合期保护 · 全角数字清洗）
+- 文件：`release\Vexa.exe`
+- 大小：`7,927,296 B`
+- SHA256：`FEF86089048B501128FC8A44AE6A8B28CDF6FF9049F2E8DB6CDD3A41DFE8D080`
+- 构建时间：`2026-12-11 13:25`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.4.3_x64-setup.exe`（2,487,923 B，SHA256 `nh`）
+- 输入法验收（第一百四十三批）：`npx tsc --noEmit` 通过；`npx tsx scripts/smoke.scrub143.mts` 13 项 PASS。真实窗口（`tools/cdp-batch143.mjs`，FAILED=0，效果 > 艺术效果 > 木刻）：组合中带 `isComposing` 的 ↑ 不改值；`compositionend` 把全角「５」洗成 5，页脚同步「木刻 5 色阶」；Tab 离焦后仍为 5；0 异常；状态栏 1.4.3。
 - 版本：`1.4.2`（第一百四十二批：键盘长按加速 · Home/End 跳阈值 · Page 键大跳）
 - 文件：`release\Vexa.exe`
 - 大小：`7,927,296 B`

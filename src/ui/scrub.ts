@@ -237,6 +237,8 @@ export function installScrub(): () => void {
 
   /** 键盘：上下键按步长走（Shift ×10 / Alt ÷10），Enter 落值并退出，Esc 回退。 */
   const onKeyDown = (e: KeyboardEvent) => {
+    // 中文输入法组合中完全不接管按键：否则选词的 ↑↓、上屏的空格会被当成步进/落值。
+    if (e.isComposing || e.keyCode === 229) return;
     // 拖动中按 Esc 直接放弃这一把，值回到按下那一刻。
     if (active?.dragging && (e.key === "Escape" || e.keyCode === 27)) {
       e.preventDefault();
@@ -333,6 +335,8 @@ export function installScrub(): () => void {
   /** 粘贴/输入法落字时清洗：全角数字与符号先转半角，余下非法字符剔除。
    *  number 类型不支持 setRangeText（会抛 InvalidStateError），交给原生过滤。 */
   const onBeforeInput = (e: InputEvent) => {
+    // 组合输入（拼音/五笔的候选串）先放行，等 compositionend 再统一清洗。
+    if (e.isComposing) return;
     const el = scrubInput(e.target);
     if (!el || typeof e.data !== "string" || e.data === "") return;
     if (el.type !== "text" && el.type !== "search" && el.type !== "tel") return;
@@ -347,6 +351,22 @@ export function installScrub(): () => void {
     const start = el.selectionStart ?? el.value.length;
     const end = el.selectionEnd ?? el.value.length;
     el.setRangeText(clean, start, end, "end");
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  /** 组合输入结束：把全角数字、中文减号、句号统一成半角，再交给受控组件。 */
+  const onCompositionEnd = (e: CompositionEvent) => {
+    const el = scrubInput(e.target);
+    if (!el || el.type === "number") return;
+    const raw = el.value;
+    const clean = raw
+      .replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+      .replace(/[\uFF0D\u2212]/g, "-")
+      .replace(/[\uFF0E\u3002]/g, ".")
+      .replace(/[^0-9eE+\-.]/g, "");
+    if (clean === raw) return;
+    el.setRangeText(clean, 0, raw.length, "end");
     el.dispatchEvent(new Event("input", { bubbles: true }));
     el.dispatchEvent(new Event("change", { bubbles: true }));
   };
@@ -463,6 +483,7 @@ export function installScrub(): () => void {
   document.addEventListener("pointercancel", onCancel, true);
   document.addEventListener("focusin", onFocusIn, true);
   document.addEventListener("blur", onBlur, true);
+  document.addEventListener("compositionend", onCompositionEnd as EventListener, true);
   document.addEventListener("contextmenu", onContextMenu, true);
   window.addEventListener("pointerdown", onDocDown, true);
   window.addEventListener("blur", onCancel);
@@ -478,6 +499,7 @@ export function installScrub(): () => void {
     document.removeEventListener("pointercancel", onCancel, true);
     document.removeEventListener("focusin", onFocusIn, true);
     document.removeEventListener("blur", onBlur, true);
+    document.removeEventListener("compositionend", onCompositionEnd as EventListener, true);
     document.removeEventListener("contextmenu", onContextMenu, true);
     window.removeEventListener("pointerdown", onDocDown, true);
     window.removeEventListener("blur", onCancel);
