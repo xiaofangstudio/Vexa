@@ -14,6 +14,8 @@ export interface ScrubMods {
   shift?: boolean;
   /** Alt：0.1 倍精调，步长同步降到十分之一。 */
   fine?: boolean;
+  /** Ctrl：吸附到 10 个步长的整格，做整十 / 整百数值时不用一点点抠。 */
+  snap?: boolean;
 }
 
 /** 每像素增量：320px 走满整个阈值，且不小于一个步长。 */
@@ -62,8 +64,9 @@ export function scrubValue(
   const gain = (m.shift ? 10 : 1) * (m.fine && !m.shift ? 0.1 : 1);
   const base = Number.isFinite(range.min) ? range.min : 0;
   const raw = startVal + dx * perPx * gain;
-  const stepped = Math.round((raw - base) / fineStep) * fineStep + base;
-  return roundTo(clampScrub(stepped, range), epsDigits(fineStep));
+  const grid = m.snap && !m.fine ? step * 10 : fineStep;
+  const stepped = Math.round((raw - base) / grid) * grid + base;
+  return roundTo(clampScrub(stepped, range), epsDigits(grid));
 }
 
 /** 数值 → 输入框文本：整数不带小数点，小数去掉尾零。 */

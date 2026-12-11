@@ -1,0 +1,22 @@
+/** 第一百四十八批冒烟：Ctrl 吸附整十 + 气泡倍率文案。 */
+import { readFileSync } from "node:fs";
+import { scrubValue } from "../src/core/scrubValue";
+let pass = 0, fail = 0;
+const atLeast = (v: string, base: string) => { const a = v.split(".").map(Number); const b = base.split(".").map(Number); for (let i = 0; i < 3; i++) { if ((a[i] ?? 0) > (b[i] ?? 0)) return true; if ((a[i] ?? 0) < (b[i] ?? 0)) return false; } return true; };
+const ok = (n: string, c: boolean, extra: unknown = "") => { if (c) { pass++; console.log(`PASS ${n}`); } else { fail++; console.log(`FAIL ${n}`, extra); } };
+const src = readFileSync("src/ui/scrub.ts", "utf8");
+const core = readFileSync("src/core/scrubValue.ts", "utf8");
+const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
+const range = { min: -400, max: 400, step: 1 };
+ok("版本已到 1.4.8 以上", atLeast(pkg.version, "1.4.8"));
+ok("ScrubMods 有 snap", /snap\?: boolean;/.test(core));
+ok("吸附网格是 10 个步长", /const grid = m\.snap && !m\.fine \? step \* 10 : fineStep;/.test(core));
+ok("普通拖动仍是 1", scrubValue(6, 23, range, 1, {}) === 29);
+ok("吸附后落在整十", scrubValue(6, 23, range, 1, { snap: true }) === 30, scrubValue(6, 23, range, 1, { snap: true }));
+ok("吸附后仍是 10 的倍数", scrubValue(0, 137, range, 1, { snap: true }) % 10 === 0);
+ok("Alt 精调优先于吸附", Math.abs(scrubValue(0, 137, range, 1, { snap: true, fine: true }) - 13.7) < 1e-6, scrubValue(0, 137, range, 1, { snap: true, fine: true }));
+ok("UI 传 Ctrl 状态", /snap: e\.ctrlKey \|\| e\.metaKey/.test(src));
+ok("气泡有吸附文案", /Ctrl 吸附整十/.test(src));
+ok("状态栏版本同步", /1\.4\.8/.test(readFileSync("src/ui/EditorShell.tsx", "utf8")));
+console.log(`\nPASS=${pass} FAIL=${fail}`);
+process.exit(fail === 0 ? 0 : 1);

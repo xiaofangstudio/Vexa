@@ -639,3 +639,9 @@ input[type="number"] {
   -moz-appearance: textfield;
   appearance: textfield;
 }
+
+/* 擦洗到阈值：气泡第二行转琥珀色，明说已到头 */
+.scrub-tip.is-limit i { color: #b45309; }
+
+/* 擦洗全程锁定左右箭头光标：鼠标滑出字段、掠过画布也不会变回箭头 */
+body.scrub-dragging,body.scrub-dragging * { cursor: ew-resize !important; }

@@ -134,7 +134,8 @@ export function installScrub(): () => void {
     min: number,
     max: number,
     step: number,
-    mods?: { shift: boolean; fine: boolean },
+    mods?: { shift: boolean; fine: boolean; snap?: boolean },
+    limit?: "min" | "max",
   ) => {
     if (!tip) {
       tip = document.createElement("div");
@@ -148,7 +149,7 @@ export function installScrub(): () => void {
     b.textContent = unit ? `${value}${unit}` : value;
     // 第二行给「范围 + 步长 + 当前倍率」，拖的时候心里有数，不用去猜一像素走多少。
     const stepText = formatScrub(step, step);
-    const boost = mods?.shift ? " · Shift ×10" : mods?.fine ? " · Alt ÷10" : "";
+    const boost = mods?.shift ? " · Shift ×10" : mods?.fine ? " · Alt ÷10" : mods?.snap ? " · Ctrl 吸附整十" : "";
     i.textContent = `范围 ${formatScrub(min, step)} – ${formatScrub(max, step)} · 步长 ${stepText}${boost}`;
     const r = el.getBoundingClientRect();
     tip.classList.add("is-on");
@@ -162,6 +163,9 @@ export function installScrub(): () => void {
     tip.style.left = `${Math.round(left)}px`;
     tip.style.top = `${Math.round(below ? r.bottom + 12 : r.top - 10)}px`;
     tip.classList.toggle("is-below", below);
+    // 顶到阈值时把气泡点一下，明说「已经到头了」，免得用户以为还能再拖。
+    tip.classList.toggle("is-limit", !!limit);
+    if (limit) i.textContent += limit === "max" ? " · 已到上限" : " · 已到下限";
   };
 
   const focusAndSelect = (el: HTMLInputElement) => {
@@ -236,9 +240,11 @@ export function installScrub(): () => void {
     const v = scrubValue(a.startVal, dx, { min: a.min, max: a.max, step: a.step }, a.perPx, {
       shift: e.shiftKey,
       fine: e.altKey,
+      snap: e.ctrlKey || e.metaKey,
     });
     writeValue(a.el, v, a.step);
-    showTip(a.el, formatScrub(v, a.step), a.min, a.max, a.step, { shift: e.shiftKey, fine: e.altKey });
+    const limit = v <= a.min ? "min" : v >= a.max ? "max" : undefined;
+    showTip(a.el, formatScrub(v, a.step), a.min, a.max, a.step, { shift: e.shiftKey, fine: e.altKey, snap: e.ctrlKey || e.metaKey }, limit);
   };
 
   /** 键盘：上下键按步长走（Shift ×10 / Alt ÷10），Enter 落值并退出，Esc 回退。 */
@@ -477,6 +483,25 @@ export function installScrub(): () => void {
     el.type = "number";
   };
 
+  // 悬停 480ms 给一条静态提示：这个格子能拖、能输、还能算，不用先试错。
+  let hoverTimer = 0;
+  const onHoverIn = (e: PointerEvent) => {
+    const el = scrubInput(e.target);
+    if (!el || active || el === document.activeElement) return;
+    window.clearTimeout(hoverTimer);
+    hoverTimer = window.setTimeout(() => {
+      if (!el.isConnected || active || el === document.activeElement) return;
+      const r = rangeOf(el);
+      showTip(el, el.value, r.min, r.max, r.step);
+      const i = tip?.querySelector("i");
+      if (i) i.textContent = "拖动改值 · 单击输入 · 支持 60*2 这类算式";
+    }, 480);
+  };
+  const onHoverOut = () => {
+    window.clearTimeout(hoverTimer);
+    if (!active) hideTip();
+  };
+
   const onFocusIn = (e: FocusEvent) => {
     const el = scrubInput(e.target);
     if (!el) return;
@@ -519,6 +544,8 @@ export function installScrub(): () => void {
   document.addEventListener("pointerup", onUp, true);
   document.addEventListener("pointercancel", onCancel, true);
   document.addEventListener("focusin", onFocusIn, true);
+  document.addEventListener("pointerover", onHoverIn, true);
+  document.addEventListener("pointerout", onHoverOut, true);
   document.addEventListener("blur", onBlur, true);
   document.addEventListener("compositionend", onCompositionEnd as EventListener, true);
   document.addEventListener("contextmenu", onContextMenu, true);
@@ -535,6 +562,8 @@ export function installScrub(): () => void {
     document.removeEventListener("pointerup", onUp, true);
     document.removeEventListener("pointercancel", onCancel, true);
     document.removeEventListener("focusin", onFocusIn, true);
+    document.removeEventListener("pointerover", onHoverIn, true);
+    document.removeEventListener("pointerout", onHoverOut, true);
     document.removeEventListener("blur", onBlur, true);
     document.removeEventListener("compositionend", onCompositionEnd as EventListener, true);
     document.removeEventListener("contextmenu", onContextMenu, true);
