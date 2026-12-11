@@ -1,3 +1,11 @@
+- 版本：`1.4.5`（第一百四十五批：数值框支持四则表达式）
+- 文件：`release\Vexa.exe`
+- 大小：`7,927,808 B`
+- SHA256：`C8403AB91744E1EE7EEF8A7BBBDCA92487D19187220BBDCBD89FAEE364652D89`
+- 构建时间：`2026-12-11 13:43`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.4.5_x64-setup.exe`（2,488,758 B，SHA256 `F61FEE24CB9E40F6AFCB282A0C1E0C8100BD895811987D3F0AC8AB864C874AA4`）
+- 表达式验收（第一百四十五批）：`npx tsc --noEmit` 通过；`npx tsx scripts/smoke.scrub145.mts` 18 项 PASS（120/2、30+5、(2+3)*4、全角、×÷、除零与括号不闭合拒绝）。真实窗口（`tools/cdp-batch145.mjs`，FAILED=0）：投影垂直偏移键入 `60*2` 时原样显示，Tab 落值 120；再输 `(10+5)*4` 落值 60；0 异常；状态栏 1.4.5。
 - 版本：`1.4.4`（第一百四十四批：擦洗气泡显示步长与倍率）
 - 文件：`release\Vexa.exe`
 - 大小：`7,927,296 B`

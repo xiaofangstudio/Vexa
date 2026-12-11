@@ -90,9 +90,83 @@ export function parseScrub(text: string): number | null {
   return Number.isFinite(v) ? v : null;
 }
 
-/** 键入落值：解析 → 量化 → 夹紧；解析失败返回 null（调用方应回退旧值）。 */
+/** 四则表达式求值：只吃数字、+ − × ÷ 与括号，手写递归下降，绝不走 eval。
+ *  只有出现运算符或括号时才判定成表达式，纯数字仍走 parseScrub。 */
+export function evalExpr(text: string): number | null {
+  const src = String(text ?? "")
+    .replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/[\uFF0D\u2212\u2013\u2014]/g, "-")
+    .replace(/[\uFF0B]/g, "+")
+    .replace(/[\uFF0E\u3002]/g, ".")
+    .replace(/[×✕✖]/g, "*")
+    .replace(/[÷／]/g, "/")
+    .replace(/\s+/g, "");
+  if (!src || !/^[\d+\-*/().]+$/.test(src)) return null;
+  if (!/[+\-*/()]/.test(src.replace(/^[-+]/, ""))) return null;
+  let i = 0;
+  const bad = () => {
+    throw new Error("bad");
+  };
+  const num = (): number => {
+    const start = i;
+    while (i < src.length && /[\d.]/.test(src[i])) i++;
+    if (start === i) bad();
+    const v = Number(src.slice(start, i));
+    if (!Number.isFinite(v)) bad();
+    return v;
+  };
+  const primary = (): number => {
+    if (src[i] === "(") {
+      i++;
+      const v = expr();
+      if (src[i] !== ")") bad();
+      i++;
+      return v;
+    }
+    return num();
+  };
+  const unary = (): number => {
+    if (src[i] === "-") {
+      i++;
+      return -unary();
+    }
+    if (src[i] === "+") {
+      i++;
+      return unary();
+    }
+    return primary();
+  };
+  const term = (): number => {
+    let v = unary();
+    while (src[i] === "*" || src[i] === "/") {
+      const op = src[i++];
+      const r = unary();
+      if (op === "/" && r === 0) bad();
+      v = op === "*" ? v * r : v / r;
+    }
+    return v;
+  };
+  const expr = (): number => {
+    let v = term();
+    while (src[i] === "+" || src[i] === "-") {
+      const op = src[i++];
+      const r = term();
+      v = op === "+" ? v + r : v - r;
+    }
+    return v;
+  };
+  try {
+    const v = expr();
+    if (i !== src.length || !Number.isFinite(v)) return null;
+    return v;
+  } catch {
+    return null;
+  }
+}
+
+/** 键入落值：先按表达式求值（支持 120/2、30+5），再量化 → 夹紧；解析失败返回 null。 */
 export function commitScrub(text: string, range: ScrubRange): number | null {
-  const parsed = parseScrub(text);
+  const parsed = evalExpr(text) ?? parseScrub(text);
   if (parsed == null) return null;
   return snapScrub(parsed, range);
 }

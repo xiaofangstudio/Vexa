@@ -19,6 +19,8 @@ const scrubInput = (target: EventTarget | null): HTMLInputElement | null => {
   const el = (target as HTMLElement | null)?.closest?.("input") as HTMLInputElement | null;
   if (!el) return null;
   if (el.hasAttribute("data-scrub")) return el;
+  // 编辑期 number 框会临时切成 text，这里用标记记住它仍是擦洗框。
+  if (el.dataset.scrubType === "number") return el;
   if (el.type === "number" && numberAttr(el, "min") != null && numberAttr(el, "max") != null) return el;
   return null;
 };
@@ -347,13 +349,26 @@ export function installScrub(): () => void {
     const normalized = e.data
       .replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
       .replace(/[\uFF0D\u2212]/g, "-")
-      .replace(/[\uFF0E\u3002]/g, ".");
-    const clean = normalized.replace(/[^0-9eE+\-.]/g, "");
+      .replace(/[\uFF0E\u3002]/g, ".")
+      .replace(/[×✕✖]/g, "*")
+      .replace(/[÷／]/g, "/");
+    // 放行 + - * / ( )：数值框现在支持四则表达式，键入期先原样留着。
+    const clean = normalized.replace(/[^0-9eE+\-.*/()]/g, "");
+    const start = el.selectionStart ?? el.value.length;
+    const end = el.selectionEnd ?? el.value.length;
+    const nextText = el.value.slice(0, start) + clean + el.value.slice(end);
+    // 表达式（含 * / 括号）不能交给受控组件：Number("60*2") 是 NaN，会把整格清空。
+    // 这类键入先只写进 DOM，等离焦/Enter 时由 commitScrub 求值后一次性回写。
+    const isExpr = /[*/()]/.test(clean) || /[*/()]/.test(nextText);
+    if (isExpr) {
+      e.preventDefault();
+      if (!clean) return;
+      el.setRangeText(clean, start, end, "end");
+      return;
+    }
     if (clean === e.data) return;
     e.preventDefault();
     if (!clean) return;
-    const start = el.selectionStart ?? el.value.length;
-    const end = el.selectionEnd ?? el.value.length;
     el.setRangeText(clean, start, end, "end");
     el.dispatchEvent(new Event("input", { bubbles: true }));
     el.dispatchEvent(new Event("change", { bubbles: true }));
@@ -383,11 +398,13 @@ export function installScrub(): () => void {
     const v = commitScrub(el.value, r);
     if (v == null) {
       revert(el);
+      restoreType(el);
       return;
     }
     const text = formatScrub(v, r.step);
     if (text !== el.value) writeValue(el, v, r.step);
     lastValid.set(el, text);
+    restoreType(el);
   };
 
   let menu: HTMLDivElement | null = null;
@@ -446,9 +463,25 @@ export function installScrub(): () => void {
     if (menu && !(e.target as HTMLElement)?.closest?.(".scrub-menu")) closeMenu();
   };
 
+  /** 聚焦时把 number 框临切成 text：number 框塞不进 "60*2" 这种表达式，切完就能算。 */
+  const useTextWhileEditing = (el: HTMLInputElement) => {
+    if (el.type !== "number") return;
+    el.dataset.scrubType = "number";
+    el.type = "text";
+    el.inputMode = "decimal";
+  };
+  const restoreType = (el: HTMLInputElement) => {
+    if (el.dataset.scrubType !== "number") return;
+    delete el.dataset.scrubType;
+    el.removeAttribute("inputMode");
+    el.type = "number";
+  };
+
   const onFocusIn = (e: FocusEvent) => {
     const el = scrubInput(e.target);
-    if (el) remember(el);
+    if (!el) return;
+    remember(el);
+    useTextWhileEditing(el);
   };
 
   const onWheel = (e: WheelEvent) => {
