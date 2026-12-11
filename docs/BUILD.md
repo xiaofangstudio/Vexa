@@ -1,3 +1,11 @@
+- 版本：`1.4.1`（第一百四十一批：数值框聚焦不跳位 · 悬停描边 · 擦洗隐藏插入光标）
+- 文件：`release\Vexa.exe`
+- 大小：`7,926,784 B`
+- SHA256：`6438DECDEAEEC1DDBF1DFE9B4F7A10A1548A9A7487CF45E0917A712B82B3A719`
+- 构建时间：`2026-12-11 13:15`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.4.1_x64-setup.exe`（2,487,216 B，SHA256 `94EC293F8B8ADF529B7F20975C698FD7065C7D430C507EEF5495440DBEDBBCD0`）
+- 手感验收（第一百四十一批）：`npx tsc --noEmit` 通过；新增 `npx tsx scripts/smoke.scrub141.mts` 11 项 PASS。真实 1600×1000 窗口（`tools/cdp-batch141.mjs`，FAILED=0）：失焦与聚焦都是右对齐（6 / 6 位置不横跳）、聚焦有强调色焦点环、悬停描边变强调色、拖动中 `body.scrub-dragging` 生效且插入光标 `caret-color` 透明、松手后光标恢复；0 运行时异常；状态栏 1.4.1。
 - 版本：`1.4.0`（第一百四十批：数字框去掉原生上下箭头）
 - 文件：`release\Vexa.exe`
 - 大小：`7,926,784 B`

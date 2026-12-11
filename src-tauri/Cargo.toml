@@ -1,6 +1,6 @@
 [package]
 name = "vexa"
-version = "1.4.0"
+version = "1.4.1"
 description = "Vexa · 小方工作室出品 · 全中文、永久免费开源（MIT）的矢量图软件"
 authors = ["小方工作室"]
 license = "MIT"

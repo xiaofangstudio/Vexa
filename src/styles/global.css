@@ -505,14 +505,24 @@ input[data-scrub] {
   appearance: textfield;
   -moz-appearance: textfield;
 }
-input[data-scrub]:hover { border-color: var(--accent); }
-input[data-scrub]:focus {
+/* 擦洗框同时覆盖「显式标注」与「原生有界 number」两类，视觉完全一致 */
+/* 常态即右对齐：聚焦/失焦都不移动，数字不会因为点一下而横跳 */
+input[data-scrub]:not(:focus),
+input[type="number"][min][max]:not(:focus) { text-align: right; }
+input[data-scrub]:hover,
+input[type="number"][min][max]:hover { border-color: var(--accent); }
+input[data-scrub]:focus,
+input[type="number"][min][max]:focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-ring);
   cursor: text;
-  text-align: left;
+  /* 聚焦不改变对齐：数字留在右端，值不会因为“点一下”而横向跳位 */
+  text-align: right;
 }
+/* 擦洗中不显示插入光标，免得看起来像在输入 */
+body.scrub-dragging input[data-scrub],
+body.scrub-dragging input[type="number"][min][max] { caret-color: transparent; }
 input[data-scrub].is-scrubbing {
   border-color: var(--accent);
   background: var(--accent-soft);
