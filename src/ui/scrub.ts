@@ -539,7 +539,19 @@ export function installScrub(): () => void {
     end(true);
   };
 
-  const onCancel = () => end(false);
+  /** 切走窗口 / 指针被系统取消：拖动中把这一步提交掉，键入中先按当前文本落值再退出。
+   *  否则拖到一半 Alt+Tab 会留下 `scrub-dragging` 的死状态，全窗口卡在左右箭头光标上。 */
+  const onAbort = () => {
+    const a = active;
+    if (!a) return;
+    if (a.dragging) {
+      end(true);
+      return;
+    }
+    const v = commitScrub(a.el.value, { min: a.min, max: a.max, step: a.step });
+    writeValue(a.el, v ?? a.startVal, a.step);
+    end(false);
+  };
 
   // 挂在 window 捕获阶段：比弹窗自己的 Esc 关窗更早拿到，撤销键入后 stopImmediatePropagation 才拦得住。
   window.addEventListener("keydown", onKeyDown, true);
@@ -548,7 +560,7 @@ export function installScrub(): () => void {
   document.addEventListener("pointerdown", onDown, true);
   document.addEventListener("pointermove", onMove, true);
   document.addEventListener("pointerup", onUp, true);
-  document.addEventListener("pointercancel", onCancel, true);
+  document.addEventListener("pointercancel", onAbort, true);
   document.addEventListener("focusin", onFocusIn, true);
   document.addEventListener("pointerover", onHoverIn, true);
   document.addEventListener("pointerout", onHoverOut, true);
@@ -556,7 +568,7 @@ export function installScrub(): () => void {
   document.addEventListener("compositionend", onCompositionEnd as EventListener, true);
   document.addEventListener("contextmenu", onContextMenu, true);
   window.addEventListener("pointerdown", onDocDown, true);
-  window.addEventListener("blur", onCancel);
+  window.addEventListener("blur", onAbort);
 
   return () => {
     installed = false;
@@ -566,7 +578,7 @@ export function installScrub(): () => void {
     document.removeEventListener("pointerdown", onDown, true);
     document.removeEventListener("pointermove", onMove, true);
     document.removeEventListener("pointerup", onUp, true);
-    document.removeEventListener("pointercancel", onCancel, true);
+    document.removeEventListener("pointercancel", onAbort, true);
     document.removeEventListener("focusin", onFocusIn, true);
     document.removeEventListener("pointerover", onHoverIn, true);
     document.removeEventListener("pointerout", onHoverOut, true);
@@ -574,7 +586,7 @@ export function installScrub(): () => void {
     document.removeEventListener("compositionend", onCompositionEnd as EventListener, true);
     document.removeEventListener("contextmenu", onContextMenu, true);
     window.removeEventListener("pointerdown", onDocDown, true);
-    window.removeEventListener("blur", onCancel);
+    window.removeEventListener("blur", onAbort);
     closeMenu();
   };
 }

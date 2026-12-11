@@ -1,3 +1,11 @@
+- 版本：`1.5.2`（第一百五十二批：拖动中切走窗口不再卡死光标）
+- 文件：`release\Vexa.exe`
+- 大小：`7,928,320 B`
+- SHA256：`A6DB5828CF18494EBBC46899EC7254062312605E9BD591C46D2833047EDB8976`
+- 构建时间：`2026-12-11 20:34`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.5.2_x64-setup.exe`（2,488,846 B，SHA256 `989F3D12E601183040412D595F44578D3927305B121970647C14CE6C2DAEA95B`）
+- 全量验收（第一百五十二批）：`npx tsc --noEmit` 通过；**117 个冒烟脚本全部 0 真实失败**（新增 `smoke.scrub152.mts` 10 项：onAbort 存在、拖动提交一步、键入先落值、解析失败回起点、pointercancel / window blur 都走 onAbort、两处卸载成对）。真实 1600×1000 窗口（`tools/cdp-batch152.mjs`，端口 9983，FAILED=0）：拖动到 146 后派发 `window blur`（模拟 Alt+Tab），`change` 恰好 1 次、值停在 146、`body.scrub-dragging` 立刻清掉；事后补发 mouseup 不重复提交；0 运行时异常。
 - 版本：`1.5.1`（第一百五十一批：一次拖动只留一步撤销）
 - 文件：`release\Vexa.exe`
 - 大小：`7,928,320 B`

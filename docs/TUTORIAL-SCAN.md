@@ -131,3 +131,4 @@ Illustrator 单键工具 vs Vexa 现状。已对齐的保留，冲突的列在�
 55. ~~整十数值要抠半天~~ 第一百四十八批补齐：`scrubValue` 新增 `snap` 修饰键（Ctrl/⌘），按 `step*10` 网格吸附，Alt 精调优先，气泡显示「Ctrl 吸附整十」。实测 Ctrl 拖 35px 落 90、放开后恢复逐格。
 56. ~~拖出字段光标就变回箭头~~ 第一百四十九批补齐：`body.scrub-dragging` 及其全部子元素锁 `ew-resize !important`，画布与菜单栏实测都是 ew-resize，松手恢复。
 57. ~~1.5.0 收官~~ 第一百五十批完成：版本跨到 1.5.0；新增 `smoke.scrub150.mts` 32 项审计（版本/零 slider/数值框覆盖/内核入口/纯计算/样式/锁光标）；115 个冒烟脚本 0 真实失败；真机全链路一次过。未做：`smoke.scrub140` 的版本断言已改为「不低于」，后续每批仍需人工确认新断言不是硬编码单版本。58. ~~拖一次要按几十下撤销~~ 第一百五十一批补齐：拖动期只派发 `input`，松手比对起点后补一次 `change`，一次擦洗在历史里只留一步；Esc 仍整体回退。真机实测拖动中 `change=0`、松手 `change=1`。未做：连续两次擦洗之间的合并（同一字段 1s 内的二次拖动仍算两步）。
+59. ~~拖一半切走窗口就卡住~~ 第一百五十二批补齐：window blur / pointercancel 走 onAbort，拖动中提交一步并补 change，键入中先 commitScrub 落值，scrub-dragging 无条件解除。实测拖到 146 后失焦：change=1、值留 146、类名已清、事后 mouseup 不重复提交。未做：多显示器间快速拖动的 pointerrawupdate 节流。

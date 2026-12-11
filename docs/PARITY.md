@@ -1,4 +1,10 @@
 
+## 2.18 第一百五十二批已对齐（1.5.2：拖动收尾不卡死）
+
+- **onAbort 统一收尾**：`window blur`（Alt+Tab、切到别的应用）与 `pointercancel`（系统抢走指针）不再当成 Esc，拖动中直接 `end(true)` 提交这一步并补 `change`。
+- **键入也不丢**：未进入拖动、只是在键入时被切走，`onAbort` 先用 `commitScrub` 落值再退出；解析不出来才回起点，不会留下半截表达式。
+- **状态一定解除**：`body.scrub-dragging` 与浮层气泡在 abort 路径一并清掉，全窗口不会卡在 `ew-resize`。
+
 ## 2.17 第一百五十一批已对齐（1.5.1：一次擦洗一步撤销）
 
 - **只发 input**：拖动期间 `writeValue(..., withChange=false)` 只派发 `input`，画布与属性实时跟随，但不往撤销栈里堆中间值。
