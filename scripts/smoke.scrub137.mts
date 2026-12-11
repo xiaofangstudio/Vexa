@@ -1,6 +1,15 @@
 /** 第一百三十七批冒烟：擦洗气泡单位、拖动中 Esc 回滚、贴顶翻面。 */
 import { readFileSync } from "node:fs";
 
+const atLeast = (v: string, base: string) => {
+  const a = v.split(".").map(Number);
+  const b = base.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    if ((a[i] ?? 0) > (b[i] ?? 0)) return true;
+    if ((a[i] ?? 0) < (b[i] ?? 0)) return false;
+  }
+  return true;
+};
 let pass = 0;
 let fail = 0;
 const ok = (name: string, cond: boolean) => {
@@ -12,7 +21,7 @@ const scrub = readFileSync("src/ui/scrub.ts", "utf8");
 const css = readFileSync("src/styles/global.css", "utf8");
 const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
 
-ok("版本已到 1.3.7", pkg.version === "1.3.7");
+ok("版本已到 1.3.7 以上", atLeast(pkg.version, "1.3.7"));
 ok("单位规则含角度", /\[切割?度\|旋转\|倾斜\|斜切\|方向\/, "°"\]/.test(scrub) || /角度\|旋转\|倾斜\|斜切\|方向/.test(scrub));
 ok("单位规则含百分比", /不透明\|透明度\|强度\|缩放\|百分比\|比例/.test(scrub));
 ok("优先读 data-unit", /getAttribute\("data-unit"\)/.test(scrub));

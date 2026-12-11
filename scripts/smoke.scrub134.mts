@@ -60,7 +60,7 @@ walk("src");
   }
   ok("显式擦洗框仍为 35", scrubCount === 35, `count=${scrubCount}`);
   ok("有界原生数字框至少 20 个可自动擦洗", boundedNumber >= 20, `bounded=${boundedNumber}`);
-  ok("无界数字框不误伤（保持普通输入）", unbounded >= 1, `unbounded=${unbounded}`);
+  ok("无界数字框已全部补齐上下限", unbounded === 0, `unbounded=${unbounded}`);
 }
 
 {

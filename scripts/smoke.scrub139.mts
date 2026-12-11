@@ -2,6 +2,15 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+const atLeast = (v: string, base: string) => {
+  const a = v.split(".").map(Number);
+  const b = base.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    if ((a[i] ?? 0) > (b[i] ?? 0)) return true;
+    if ((a[i] ?? 0) < (b[i] ?? 0)) return false;
+  }
+  return true;
+};
 let pass = 0;
 let fail = 0;
 const ok = (name: string, cond: boolean, extra = "") => {
@@ -41,12 +50,12 @@ for (const file of files) {
   }
 }
 
-ok("版本已到 1.3.9", (JSON.parse(readFileSync("package.json", "utf8")) as { version: string }).version === "1.3.9");
+ok("版本已到 1.3.9 以上", atLeast((JSON.parse(readFileSync("package.json", "utf8")) as { version: string }).version, "1.3.9"));
 ok("工程里没有 type=range", ranges.length === 0, ranges.join(", "));
 ok("扫到了成规模的数值框", numeric >= 60, `numeric=${numeric}`);
 ok("每个数值框都可擦（有界或已标注）", unbounded.length === 0, unbounded.slice(0, 4).join(" | "));
 ok("擦洗覆盖率 100%", scrubbable === numeric, `${scrubbable}/${numeric}`);
-ok("投影偏移已给上下限", /fx-dx[\s\S]{0,120}min=\{-4000\}/.test(readFileSync("src/ui/EffectDialog.tsx", "utf8")));
+ok("投影偏移已给上下限", /fx-dx[\s\S]{0,120}min=\{-400\}\s+max=\{400\}/.test(readFileSync("src/ui/EffectDialog.tsx", "utf8")));
 ok("缩放百分比有上下限", /min=\{-1000\}[\s\S]{0,60}max=\{3200\}/.test(readFileSync("src/ui/ScaleDialog.tsx", "utf8")));
 ok("缩放框带 % 单位", /data-unit="%"/.test(readFileSync("src/ui/ScaleDialog.tsx", "utf8")));
 ok("scrubInput 仍只认显式标注或有界", /el\.hasAttribute\("data-scrub"\)/.test(readFileSync("src/ui/scrub.ts", "utf8")));

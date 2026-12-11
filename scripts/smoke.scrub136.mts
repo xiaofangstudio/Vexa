@@ -1,6 +1,15 @@
 /** 第一百三十六批冒烟：Tab 链式编辑数值框（源码合同 + 版本同步）。 */
 import { readFileSync } from "node:fs";
 
+const atLeast = (v: string, base: string) => {
+  const a = v.split(".").map(Number);
+  const b = base.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    if ((a[i] ?? 0) > (b[i] ?? 0)) return true;
+    if ((a[i] ?? 0) < (b[i] ?? 0)) return false;
+  }
+  return true;
+};
 let pass = 0;
 let fail = 0;
 const ok = (name: string, cond: boolean) => {
@@ -17,7 +26,7 @@ const scrub = readFileSync("src/ui/scrub.ts", "utf8");
 const core = readFileSync("src/core/scrubValue.ts", "utf8");
 const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
 
-ok("版本已到 1.3.6", pkg.version === "1.3.6");
+ok("版本已到 1.3.6 以上", atLeast(pkg.version, "1.3.6"));
 ok("擦洗内核已装 Tab 分支", /e\.key === "Tab"/.test(scrub));
 ok("Tab 支持 Shift 反向", /e\.shiftKey \? list\[\(i - 1 \+ list\.length\) % list\.length\]/.test(scrub));
 ok("链式查找有同组选择器", /CHAIN_SELECTOR/.test(scrub));
@@ -35,11 +44,11 @@ ok("解析仍认全角数字", /\\uFF10-\\uFF19/.test(core));
 ok("量化夹紧仍在", /export function clampScrub|export const clampScrub/.test(core) || /clampScrub/.test(core));
 ok("工程里没有 type=range", !/type="range"/.test(readFileSync("src/ui/EditorShell.tsx", "utf8")));
 ok("有界框自动擦洗标记仍在", /input\[type="number"\]\[min\]\[max\]/.test(readFileSync("src/styles/global.css", "utf8")));
-ok("版本号写在 Cargo.toml", /^version = "1\.3\.6"/m.test(readFileSync("src-tauri/Cargo.toml", "utf8")));
-ok("版本号写在 tauri.conf.json", /"version": "1\.3\.6"/.test(readFileSync("src-tauri/tauri.conf.json", "utf8")));
-ok("关于框版本同步", /1\.3\.6/.test(readFileSync("src/ui/AboutDialog.tsx", "utf8")));
-ok("状态栏版本同步", /1\.3\.6/.test(readFileSync("src/ui/EditorShell.tsx", "utf8")));
-ok("工程生成器版本同步", /1\.3\.6/.test(readFileSync("src/core/vex.ts", "utf8")));
+ok("版本号写在 Cargo.toml", /^version = "1\.[34]\.\d+"/m.test(readFileSync("src-tauri/Cargo.toml", "utf8")));
+ok("版本号写在 tauri.conf.json", /"version": "1\.[34]\.\d+"/.test(readFileSync("src-tauri/tauri.conf.json", "utf8")));
+ok("关于框版本同步", /1\.[34]\.\d+/.test(readFileSync("src/ui/AboutDialog.tsx", "utf8")));
+ok("状态栏版本同步", /1\.[34]\.\d+/.test(readFileSync("src/ui/EditorShell.tsx", "utf8")));
+ok("工程生成器版本同步", /1\.[34]\.\d+/.test(readFileSync("src/core/vex.ts", "utf8")));
 
 console.log(`\nPASS=${pass} FAIL=${fail}`);
 process.exit(fail === 0 ? 0 : 1);

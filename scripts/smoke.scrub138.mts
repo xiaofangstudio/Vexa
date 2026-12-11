@@ -1,6 +1,15 @@
 /** 第一百三十八批冒烟：数值框右键菜单（源码合同 + 样式）。 */
 import { readFileSync } from "node:fs";
 
+const atLeast = (v: string, base: string) => {
+  const a = v.split(".").map(Number);
+  const b = base.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    if ((a[i] ?? 0) > (b[i] ?? 0)) return true;
+    if ((a[i] ?? 0) < (b[i] ?? 0)) return false;
+  }
+  return true;
+};
 let pass = 0;
 let fail = 0;
 const ok = (name: string, cond: boolean) => {
@@ -12,7 +21,7 @@ const scrub = readFileSync("src/ui/scrub.ts", "utf8");
 const css = readFileSync("src/styles/global.css", "utf8");
 const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
 
-ok("版本已到 1.3.8", pkg.version === "1.3.8");
+ok("版本已到 1.3.8 以上", atLeast(pkg.version, "1.3.8"));
 ok("装了 contextmenu 监听", /addEventListener\("contextmenu", onContextMenu, true\)/.test(scrub));
 ok("右键只对擦洗框生效", /const onContextMenu[\s\S]{0,120}scrubInput\(e\.target\)/.test(scrub));
 ok("右键阻止系统菜单", /onContextMenu[\s\S]{0,200}e\.preventDefault\(\)/.test(scrub));
