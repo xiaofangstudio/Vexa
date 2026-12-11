@@ -1,3 +1,11 @@
+- 版本：`1.4.2`（第一百四十二批：键盘长按加速 · Home/End 跳阈值 · Page 键大跳）
+- 文件：`release\Vexa.exe`
+- 大小：`7,927,296 B`
+- SHA256：`FB4A5FAF62C4FC9A71980B3E3D86CC0AA51D77236A991DB3CB960B2200D2EB53`
+- 构建时间：`2026-12-11 13:18`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.4.2_x64-setup.exe`（2,487,927 B，SHA256 `76D0F91FD951876D6D03F4940052CA61EB62B4E022BEEE7752426D2EC783B5CF`）
+- 键盘验收（第一百四十二批）：`npx tsc --noEmit` 通过；`npx tsx scripts/smoke.scrub142.mts` 13 项 PASS。真实窗口（`tools/cdp-batch142.mjs`，FAILED=0）：投影垂直偏移按 End → 400、Home → −400、PageUp → −390，长按 ↑ 连发 21 次落到 −336（54 个 step，加速生效）、0 异常、状态栏 1.4.2。
 - 版本：`1.4.1`（第一百四十一批：数值框聚焦不跳位 · 悬停描边 · 擦洗隐藏插入光标）
 - 文件：`release\Vexa.exe`
 - 大小：`7,926,784 B`

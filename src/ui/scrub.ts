@@ -61,6 +61,11 @@ const chainOf = (el: HTMLInputElement): HTMLInputElement[] => {
 
 let installed = false;
 
+// 键盘长按连发的节流状态：同一方向的连击越久，单次步进越大。
+let keyStreak = 0;
+let keyAt = 0;
+let keyDir = 0;
+
 export function installScrub(): () => void {
   if (installed) return () => {};
   installed = true;
@@ -291,12 +296,30 @@ export function installScrub(): () => void {
       }
       return;
     }
-    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+    // Home / End 直接跳阈值两端：改大范围时不用一路拖。
+    if (e.key === "Home" || e.key === "End") {
+      const r = rangeOf(el);
+      if (!Number.isFinite(r.min) || !Number.isFinite(r.max)) return;
+      e.preventDefault();
+      writeValue(el, e.key === "Home" ? r.min : r.max, r.step);
+      remember(el);
+      return;
+    }
+    if (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "PageUp" || e.key === "PageDown") {
       e.preventDefault();
       const r = rangeOf(el);
-      const dir = e.key === "ArrowUp" ? 1 : -1;
+      const dir: 1 | -1 = e.key === "ArrowUp" || e.key === "PageUp" ? 1 : -1;
       const cur = commitScrub(el.value, r) ?? r.min;
-      const v = scrubWheel(cur, dir, r, { shift: e.shiftKey, fine: e.altKey });
+      // 连按加速：按住不放时 6/12/24 次后逐级 ×2 / ×4 / ×10，一次长按能从 0 跑到 1000。
+      const now = Date.now();
+      if (e.repeat && keyDir === dir && now - keyAt < 600) keyStreak += 1;
+      else keyStreak = 0;
+      keyAt = now;
+      keyDir = dir;
+      const accel = keyStreak >= 40 ? 20 : keyStreak >= 24 ? 10 : keyStreak >= 12 ? 4 : keyStreak >= 6 ? 2 : 1;
+      const mult = (e.key === "PageUp" || e.key === "PageDown" ? 10 : 1) * accel;
+      let v = cur;
+      for (let i = 0; i < mult; i++) v = scrubWheel(v, dir, r, { shift: e.shiftKey, fine: e.altKey });
       writeValue(el, v, r.step);
       remember(el);
       return;
