@@ -208,7 +208,7 @@ export default function SettingsDialog({ settings, theme, onChange, onTheme, onR
             完成
           </button>
         </div>
-      <div className="settings-version num">Vexa 1.5.2 · 默认值 {DEFAULT_SETTINGS.autoSave}s 自动保存</div>
+      <div className="settings-version num">Vexa 1.5.4 · 默认值 {DEFAULT_SETTINGS.autoSave}s 自动保存</div>
     </FloatingWindow>
   );
 }

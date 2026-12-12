@@ -103,6 +103,11 @@ export function installScrub(): () => void {
     perPx: number;
     dragging: boolean;
     focused: boolean;
+    /** 已累计的「等效像素」行程：速度倍率变化时不跳值。 */
+    accPx: number;
+    /** 上一次移动的原始 dx 与时间戳，用来算拖动速度。 */
+    lastDx: number;
+    lastT: number;
   } | null = null;
 
   let tip: HTMLDivElement | null = null;
@@ -222,6 +227,9 @@ export function installScrub(): () => void {
       perPx,
       dragging: false,
       focused: el === document.activeElement,
+      accPx: 0,
+      lastDx: 0,
+      lastT: e.timeStamp,
     };
     remember(el);
     // 已经聚焦的框保留原生点击行为（定位光标、双击选词）；
@@ -243,7 +251,16 @@ export function installScrub(): () => void {
     }
     if (!a.dragging) return;
     e.preventDefault();
-    const v = scrubValue(a.startVal, dx, { min: a.min, max: a.max, step: a.step }, a.perPx, {
+    // 速度自适应：快拖放大行程、慢拖自动变细，避免长距离要反复回手。
+    // 用「等效像素」累加，倍率切换那一刻不会跳值。
+    const dPx = dx - a.lastDx;
+    const dt = Math.max(8, e.timeStamp - a.lastT);
+    a.lastDx = dx;
+    a.lastT = e.timeStamp;
+    const speed = Math.abs(dPx) / dt; // px/ms
+    const gain = speed >= 1.2 ? 2.5 : speed >= 0.5 ? 1.5 : speed <= 0.08 ? 0.4 : 1;
+    a.accPx += dPx * gain;
+    const v = scrubValue(a.startVal, a.accPx, { min: a.min, max: a.max, step: a.step }, a.perPx, {
       shift: e.shiftKey,
       fine: e.altKey,
       snap: e.ctrlKey || e.metaKey,
@@ -515,12 +532,27 @@ export function installScrub(): () => void {
     useTextWhileEditing(el);
   };
 
+  // 触控板的小增量先攒着，攒过一个格才走一步；鼠标滚轮一格照旧一步。
+  let wheelAcc = 0;
+  let wheelEl: HTMLInputElement | null = null;
+  let wheelHide: number | null = null;
   const onWheel = (e: WheelEvent) => {
     const el = scrubInput(e.target);
     if (!el || el.disabled || el.readOnly) return;
     if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+    if (el !== wheelEl) {
+      wheelEl = el;
+      wheelAcc = 0;
+    }
+    wheelAcc += e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+    const threshold = e.deltaMode === 1 ? 40 : 40;
+    if (Math.abs(wheelAcc) < threshold) {
+      e.preventDefault();
+      return;
+    }
+    const dir = wheelAcc < 0 ? 1 : -1;
+    wheelAcc = 0;
     const r = rangeOf(el);
-    const dir = e.deltaY < 0 ? 1 : -1;
     const cur = commitScrub(el.value, r) ?? r.min;
     const v = scrubWheel(cur, dir, r, { shift: e.shiftKey, fine: e.altKey });
     if (Math.abs(cur - v) > 1e-9) {
@@ -530,6 +562,11 @@ export function installScrub(): () => void {
     } else {
       e.preventDefault();
     }
+    // 滚轮也给自己一句反馈：值、范围、步长，900ms 后自动收。
+    const limit = v <= r.min ? "min" : v >= r.max ? "max" : undefined;
+    showTip(el, formatScrub(v, r.step), r.min, r.max, r.step, { shift: e.shiftKey, fine: e.altKey }, limit);
+    if (wheelHide != null) window.clearTimeout(wheelHide);
+    wheelHide = window.setTimeout(() => { wheelHide = null; hideTip(); }, 900);
   };
 
   const onUp = (e: PointerEvent) => {

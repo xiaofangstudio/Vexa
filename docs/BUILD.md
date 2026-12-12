@@ -1,3 +1,12 @@
+- 版本：`1.5.4`（第一百五十三～一百五十四批：速度自适应 + 滚轮攒增量）
+- 文件：`release\Vexa.exe`
+- 大小：`7,928,320 B`
+- SHA256：`0ACED195F4E08A9424C8672901A42023CB15D0998B093E089A3656F4A188046E`
+- 构建时间：`2026-12-12 19:41`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.5.4_x64-setup.exe`（2,488,465 B，SHA256 `7C7DE559860AFD110D00D49356ECEE61DD6D4F1B9B46B438A80D2B21B8E348F7`）
+- 全量验收：`npx tsc --noEmit` 通过；**118 个冒烟脚本全部 0 真实失败**（`smoke.scrub153` 9 项、`smoke.scrub154` 8 项）。真机 1600×1000：端口 9984（FAILED=0）慢拖 60px 只走 Δ60、快拖 40px 走 Δ180（约 3 倍）；端口 9985（FAILED=0）触控板 10/10/10 不跳值、攒满 40 走一步、鼠标一格一步、气泡 900ms 自动收。
+- 构建踩坑记录：tauri 连续两次报 `failed to build app` 但日志无 rust 错误，先 `cargo build --release` 成功后再跑一次 `npx tauri build --verbose` 即通过（此前 LTO 偶发失败的同类现象）。
 - 版本：`1.5.2`（第一百五十二批：拖动中切走窗口不再卡死光标）
 - 文件：`release\Vexa.exe`
 - 大小：`7,928,320 B`
