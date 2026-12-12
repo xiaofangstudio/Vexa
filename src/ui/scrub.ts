@@ -76,6 +76,8 @@ export function installScrub(): () => void {
 
   /** 每个框最后一次有效文本；Esc 与非法输入的兜底。 */
   const lastValid = new WeakMap<HTMLInputElement, string>();
+  /** 上一格的值：Alt+单击用它回退（比撤销栈更近、更准）。 */
+  const prevValid = new WeakMap<HTMLInputElement, string>();
 
   const remember = (el: HTMLInputElement) => {
     const r = rangeOf(el);
@@ -144,6 +146,7 @@ export function installScrub(): () => void {
     step: number,
     mods?: { shift: boolean; fine: boolean; snap?: boolean },
     limit?: "min" | "max",
+    at?: { x: number; y: number },
   ) => {
     if (!tip) {
       tip = document.createElement("div");
@@ -161,15 +164,17 @@ export function installScrub(): () => void {
     i.textContent = `范围 ${formatScrub(min, step)} – ${formatScrub(max, step)} · 步长 ${stepText}${boost}`;
     const r = el.getBoundingClientRect();
     tip.classList.add("is-on");
-    // 气泡居中在字段上方，但夹在窗口内，靠边时不会被切掉一半。
+    // 拖动时气泡跟着指针走（右下 14/18），不再压住字段上方的标签；其余情况居中在字段上方。
     const half = (tip.offsetWidth || 110) / 2;
+    const hh = tip.offsetHeight || 48;
     const left = Math.min(
-      Math.max(r.left + r.width / 2, half + 8),
+      Math.max(at ? at.x + 14 + half : r.left + r.width / 2, half + 8),
       window.innerWidth - half - 8,
     );
-    const below = r.top < (tip.offsetHeight || 48) + 16;
+    const below = at ? true : r.top < hh + 16;
+    const top = at ? Math.min(at.y + 18, window.innerHeight - hh - 8) : below ? r.bottom + 12 : r.top - 10;
     tip.style.left = `${Math.round(left)}px`;
-    tip.style.top = `${Math.round(below ? r.bottom + 12 : r.top - 10)}px`;
+    tip.style.top = `${Math.round(top)}px`;
     tip.classList.toggle("is-below", below);
     // 顶到阈值时把气泡点一下，明说「已经到头了」，免得用户以为还能再拖。
     tip.classList.toggle("is-limit", !!limit);
@@ -198,6 +203,7 @@ export function installScrub(): () => void {
       // 拖动期间只发过 input，这里补一次 change：撤销栈里这一步才成立。
       if (a.el.value !== formatScrub(a.startVal, a.step)) {
         a.el.dispatchEvent(new Event("change", { bubbles: true }));
+        prevValid.set(a.el, formatScrub(a.startVal, a.step));
       }
       focusAndSelect(a.el);
       return;
@@ -209,6 +215,25 @@ export function installScrub(): () => void {
   const onDown = (e: PointerEvent) => {
     const el = scrubInput(e.target);
     if (!el || e.button !== 0 || el.disabled || el.readOnly) return;
+    // Alt+单击：把这一格退回上一次的有效值，改崩了不用去按 Ctrl+Z。
+    if (e.altKey) {
+      const prev = prevValid.get(el);
+      if (prev != null && prev !== el.value) {
+        e.preventDefault();
+        const r = rangeOf(el);
+        const v = commitScrub(prev, r);
+        if (v != null) writeValue(el, v, r.step);
+        remember(el);
+        showTip(el, formatScrub(v ?? 0, r.step), r.min, r.max, r.step);
+        if (tipHide != null) window.clearTimeout(tipHide);
+        tipHide = window.setTimeout(() => { tipHide = null; hideTip(); }, 1000);
+        return;
+      }
+      if (prev != null) {
+        e.preventDefault();
+        return;
+      }
+    }
     const min = numberAttr(el, "min");
     const max = numberAttr(el, "max");
     const step = numberAttr(el, "step") ?? 1;
@@ -270,7 +295,7 @@ export function installScrub(): () => void {
     const v = !e.altKey && a.min <= 0 && a.max >= 0 && raw !== 0 && Math.abs(raw) <= a.step * 1.5 ? 0 : raw;
     writeValue(a.el, v, a.step, false);
     const limit = v <= a.min ? "min" : v >= a.max ? "max" : undefined;
-    showTip(a.el, formatScrub(v, a.step), a.min, a.max, a.step, { shift: e.shiftKey, fine: e.altKey, snap: e.ctrlKey || e.metaKey }, limit);
+    showTip(a.el, formatScrub(v, a.step), a.min, a.max, a.step, { shift: e.shiftKey, fine: e.altKey, snap: e.ctrlKey || e.metaKey }, limit, { x: e.clientX, y: e.clientY });
   };
 
   /** 键盘：上下键按步长走（Shift ×10 / Alt ÷10），Enter 落值并退出，Esc 回退。 */
@@ -428,6 +453,7 @@ export function installScrub(): () => void {
     if (!el) return;
     const r = rangeOf(el);
     const rawText = el.value;
+    const before = lastValid.get(el);
     const v = commitScrub(rawText, r);
     if (v == null) {
       revert(el);
@@ -444,6 +470,7 @@ export function installScrub(): () => void {
       if (tipHide != null) window.clearTimeout(tipHide);
       tipHide = window.setTimeout(() => { tipHide = null; hideTip(); }, 1100);
     }
+    if (before != null && before !== text) prevValid.set(el, before);
     lastValid.set(el, text);
     restoreType(el);
   };

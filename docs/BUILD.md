@@ -1,3 +1,11 @@
+- 版本：`1.5.8`（第一百五十七～一百五十八批：气泡跟随指针 + Alt 单击回退）
+- 文件：`release\Vexa.exe`
+- 大小：`7,928,832 B`
+- SHA256：`273A7CB15E0E083C49734BB6B9179D45FC02D0F58882BF3A674CF15A1D3142BF`
+- 构建时间：`2026-12-12 20:44`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.5.8_x64-setup.exe`（2,488,597 B，SHA256 `B9323ECDA321E05B886A3B189CB51D507F585D106299E14F517CD2D08D0B9CFD`）
+- 全量验收：`npx tsc --noEmit` 通过；**123 个冒烟脚本 0 真实失败**（`smoke.scrub157` 7 项、`smoke.scrub158` 8 项；顺带把 `smoke144` 的 showTip 断言升级到带指针坐标）。真机 1600×1000（端口 9988，FAILED=0）：拖动时气泡跟手（距指针 < 140px）、松手落值 147；Alt+单击回到 6 并给一句提示，1s 自动收。
 - 版本：`1.5.6`（第一百五十五～一百五十六批：磁吸零点 + 键入超界提示）
 - 文件：`release\Vexa.exe`
 - 大小：`7,931,904 B`

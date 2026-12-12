@@ -10,7 +10,7 @@ ok("气泡接受倍率参数", /mods\?: \{ shift: boolean; fine: boolean; snap\?
 ok("第二行含步长", /· 步长 \$\{stepText\}/.test(src));
 ok("Shift 显示 ×10", /mods\?\.shift \? " · Shift ×10"/.test(src));
 ok("Alt 显示 ÷10", /mods\?\.fine \? " · Alt ÷10"/.test(src));
-ok("拖动时把修饰键传进气泡", /showTip\(a\.el, formatScrub\(v, a\.step\), a\.min, a\.max, a\.step, \{ shift: e\.shiftKey, fine: e\.altKey, snap: e\.ctrlKey \|\| e\.metaKey \}, limit\)/.test(src));
+ok("拖动时把修饰键传进气泡", /showTip\(a\.el, formatScrub\(v, a\.step\), a\.min, a\.max, a\.step, \{ shift: e\.shiftKey, fine: e\.altKey, snap: e\.ctrlKey \|\| e\.metaKey \}, limit, \{ x: e\.clientX, y: e\.clientY \}\)/.test(src));
 ok("步长按自身精度格式化", /const stepText = formatScrub\(step, step\);/.test(src));
 ok("状态栏版本同步", readFileSync("src/ui/EditorShell.tsx", "utf8").includes(JSON.parse(readFileSync("package.json", "utf8")).version));
 ok("Cargo 版本同步", readFileSync("src-tauri/Cargo.toml", "utf8").includes('version = "' + JSON.parse(readFileSync("package.json", "utf8")).version + '"'));
