@@ -1,4 +1,4 @@
-import { commitScrub, formatScrub, scrubPerPx, scrubValue, scrubWheel } from "../core/scrubValue";
+import { commitScrub, evalExpr, formatScrub, parseScrub, scrubPerPx, scrubValue, scrubWheel } from "../core/scrubValue";
 /** 全局数值擦洗：单击输入、按住左右拖动改值；带 min/max/step 阈值夹紧。
  *
  * 页面里所有 `input[data-scrub]`、以及任何同时带 min/max 的原生数字框都自动具备该行为，
@@ -79,7 +79,8 @@ export function installScrub(): () => void {
 
   const remember = (el: HTMLInputElement) => {
     const r = rangeOf(el);
-    const v = commitScrub(el.value, r);
+    const rawText = el.value;
+    const v = commitScrub(rawText, r);
     if (v != null) lastValid.set(el, formatScrub(v, r.step));
   };
 
@@ -260,11 +261,13 @@ export function installScrub(): () => void {
     const speed = Math.abs(dPx) / dt; // px/ms
     const gain = speed >= 1.2 ? 2.5 : speed >= 0.5 ? 1.5 : speed <= 0.08 ? 0.4 : 1;
     a.accPx += dPx * gain;
-    const v = scrubValue(a.startVal, a.accPx, { min: a.min, max: a.max, step: a.step }, a.perPx, {
+    const raw = scrubValue(a.startVal, a.accPx, { min: a.min, max: a.max, step: a.step }, a.perPx, {
       shift: e.shiftKey,
       fine: e.altKey,
       snap: e.ctrlKey || e.metaKey,
     });
+    // 磁吸零点：擦过 0 时吸附到正 0，避免停在 0.7 这种脏值；Alt 精调时关掉磁吸。
+    const v = !e.altKey && a.min <= 0 && a.max >= 0 && raw !== 0 && Math.abs(raw) <= a.step * 1.5 ? 0 : raw;
     writeValue(a.el, v, a.step, false);
     const limit = v <= a.min ? "min" : v >= a.max ? "max" : undefined;
     showTip(a.el, formatScrub(v, a.step), a.min, a.max, a.step, { shift: e.shiftKey, fine: e.altKey, snap: e.ctrlKey || e.metaKey }, limit);
@@ -424,7 +427,8 @@ export function installScrub(): () => void {
     const el = scrubInput(e.target);
     if (!el) return;
     const r = rangeOf(el);
-    const v = commitScrub(el.value, r);
+    const rawText = el.value;
+    const v = commitScrub(rawText, r);
     if (v == null) {
       revert(el);
       restoreType(el);
@@ -432,6 +436,14 @@ export function installScrub(): () => void {
     }
     const text = formatScrub(v, r.step);
     if (text !== el.value) writeValue(el, v, r.step);
+    // 键入超界：夹紧后立刻说一声「已到上限/下限」，别让人以为是输入没生效。
+    const typed = evalExpr(rawText) ?? parseScrub(rawText);
+    if (typed != null && (typed < r.min || typed > r.max)) {
+      const side = typed < r.min ? "min" : "max";
+      showTip(el, formatScrub(v, r.step), r.min, r.max, r.step, undefined, side);
+      if (tipHide != null) window.clearTimeout(tipHide);
+      tipHide = window.setTimeout(() => { tipHide = null; hideTip(); }, 1100);
+    }
     lastValid.set(el, text);
     restoreType(el);
   };
@@ -536,6 +548,7 @@ export function installScrub(): () => void {
   let wheelAcc = 0;
   let wheelEl: HTMLInputElement | null = null;
   let wheelHide: number | null = null;
+  let tipHide: number | null = null;
   const onWheel = (e: WheelEvent) => {
     const el = scrubInput(e.target);
     if (!el || el.disabled || el.readOnly) return;

@@ -1,3 +1,12 @@
+- 版本：`1.5.6`（第一百五十五～一百五十六批：磁吸零点 + 键入超界提示）
+- 文件：`release\Vexa.exe`
+- 大小：`7,931,904 B`
+- SHA256：`357628C3DFACFF620ED2ECD15C42C7ACE7AAC1EABEA362D7BDC377A8B1B0623C`
+- 构建时间：`2026-12-12 20:15`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.5.6_x64-setup.exe`（2,492,196 B，SHA256 `092F19AF2B18A1BE71DF72ECECE3AC90D1E3CAAF5D6EA9472E2E50B902099FE8`）
+- 全量验收：`npx tsc --noEmit` 通过；**121 个冒烟脚本全部 0 真实失败**。真机 1600×1000：端口 9986（FAILED=0）慢拖经过 0 精确落在 0、松手仍 0、继续拖能到负值；端口 9987（FAILED=0）键入 999 离焦夹到 400 且气泡写「已到上限」、1.1s 自动收。
+- 踩坑：`showTip` 判超界必须在回写前取文本（`rawText`），否则读到的已是夹紧后的值，永远不会提示——这一处先 FAIL 后修才过。
 - 版本：`1.5.4`（第一百五十三～一百五十四批：速度自适应 + 滚轮攒增量）
 - 文件：`release\Vexa.exe`
 - 大小：`7,928,320 B`
