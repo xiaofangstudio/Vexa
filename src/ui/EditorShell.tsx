@@ -3553,7 +3553,7 @@ export default function EditorShell(props: Props) {
         {(screenMode !== "normal") && (
           <span className="status-mode faint">{screenModeLabel(screenMode)}</span>
         )}
-        <span className="status-ver faint">Vexa 1.6.0</span>
+        <span className="status-ver faint">Vexa 1.6.1</span>
       </div>
 
       {(screenMode !== "normal" || chromeHidden) && (
@@ -6164,7 +6164,7 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
             <div className="info-row"><span>工程</span><span className="info-val">{doc.name}</span></div>
             <div className="info-row"><span>画板</span><span className="info-val num">{doc.artboards.length} 块 · {Math.round(doc.artboards[boardIndex]?.w ?? 0)} × {Math.round(doc.artboards[boardIndex]?.h ?? 0)}</span></div>
             <div className="info-row"><span>对象</span><span className="info-val num">{doc.root.length} 个 · {doc.unit}</span></div>
-            <div className="info-row"><span>格式</span><span className="info-val">.vex · Vexa 1.6.0</span></div>
+            <div className="info-row"><span>格式</span><span className="info-val">.vex · Vexa 1.6.1</span></div>
           </section>
         </div>
       ) : tab === "layers" ? (
@@ -6836,27 +6836,35 @@ function BoardProps({ doc, store, index, setIndex, onToast, onSelect, onSwatches
   );
 }
 
-function NumField({ label, value, unit, min, onCommit, inline }: { label: string; value: number; unit?: string; min?: number; onCommit: (v: number) => void; inline?: boolean }) {
+function NumField({ label, value, unit, min = -10000, max = 10000, step = 1, onCommit, inline }: { label: string; value: number; unit?: string; min?: number; max?: number; step?: number; onCommit: (v: number) => void; inline?: boolean }) {
   const [text, setText] = useState(String(value));
   useEffect(() => setText(String(value)), [value]);
   const commit = () => {
     const v = Number(text);
-    if (!Number.isFinite(v) || (min !== undefined && v < min)) {
+    if (!Number.isFinite(v)) {
       setText(String(value));
       return;
     }
-    if (v !== value) onCommit(v);
+    // 夹紧而不是原样回退：擦洗内核已经按阈值算过，这里只需保证交给模型的值合法。
+    const c = Math.min(max, Math.max(min, v));
+    if (c !== value) onCommit(c);
+    else if (String(c) !== text) setText(String(c));
   };
   const body = (
     <div className="field-row">
       <input
         className="field-input num"
+        type="number"
+        min={min}
+        max={max}
+        step={step}
+        data-scrub
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => {
-          if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-          if (e.key === "Escape") setText(String(value));
+          // Enter / Esc 由擦洗内核统一处理，这里不再抢。
+          if (e.key === "Enter" || e.key === "Escape") e.stopPropagation();
         }}
       />
       {unit && <span className="field-unit">{unit}</span>}

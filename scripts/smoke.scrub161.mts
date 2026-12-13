@@ -1,0 +1,21 @@
+/** 第一百六十一批冒烟：数值框右键菜单键盘可达。 */
+import { readFileSync } from "node:fs";
+let pass = 0, fail = 0;
+const atLeast = (v: string, base: string) => { const a = v.split(".").map(Number); const b = base.split(".").map(Number); for (let i = 0; i < 3; i++) { if ((a[i] ?? 0) > (b[i] ?? 0)) return true; if ((a[i] ?? 0) < (b[i] ?? 0)) return false; } return true; };
+const ok = (n: string, c: boolean, extra: unknown = "") => { if (c) { pass++; console.log(`PASS ${n}`); } else { fail++; console.log(`FAIL ${n}`, extra); } };
+const src = readFileSync("src/ui/scrub.ts", "utf8");
+const css = readFileSync("src/styles/global.css", "utf8");
+const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
+ok("版本已到 1.6.1 以上", atLeast(pkg.version, "1.6.1"));
+ok("菜单是 role=menu", /menu\.setAttribute\("role", "menu"\);/.test(src));
+ok("菜单项是 menuitem", /btn\.setAttribute\("role", "menuitem"\);/.test(src));
+ok("↑↓ 走焦点", /if \(ev\.key === "ArrowDown" \|\| ev\.key === "ArrowUp"\)/.test(src));
+ok("Home / End 到头尾", /if \(ev\.key === "Home" \|\| ev\.key === "End"\)/.test(src));
+ok("Esc 关菜单并还焦点", /closeMenu\(el\);/.test(src));
+ok("Tab 关菜单", /if \(ev\.key === "Tab"\) closeMenu\(el\);/.test(src));
+ok("打开即拿焦点", /menu\.focus\(\);/.test(src));
+ok("执行后焦点回字段", /closeMenu\(el\);\s*\r?\n\s*\}\);/.test(src));
+ok("键盘焦点有高亮", /\.scrub-menu-item:focus \{/.test(css));
+ok("状态栏版本同步", readFileSync("src/ui/EditorShell.tsx", "utf8").includes(pkg.version));
+console.log(`\nPASS=${pass} FAIL=${fail}`);
+process.exit(fail === 0 ? 0 : 1);

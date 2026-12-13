@@ -536,11 +536,12 @@ export function installScrub(): () => void {
   };
 
   let menu: HTMLDivElement | null = null;
-  const closeMenu = () => {
+  const closeMenu = (focusBack?: HTMLInputElement) => {
     if (menu) {
       menu.remove();
       menu = null;
     }
+    if (focusBack?.isConnected) focusBack.focus();
   };
   /** 右键菜单：把「归零 / 到最小 / 到最大 / 复制」这些常用动作放到手边。 */
   const openMenu = (el: HTMLInputElement, x: number, y: number) => {
@@ -559,16 +560,20 @@ export function installScrub(): () => void {
     }).catch(() => {})]);
     menu = document.createElement("div");
     menu.className = "scrub-menu";
+    menu.setAttribute("role", "menu");
+    menu.tabIndex = -1;
     for (const [act, label, run] of items) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "scrub-menu-item";
       btn.dataset.act = act;
+      btn.setAttribute("role", "menuitem");
+      btn.tabIndex = -1;
       btn.textContent = label;
       btn.addEventListener("click", () => {
         run();
         remember(el);
-        closeMenu();
+        closeMenu(el);
       });
       menu.appendChild(btn);
     }
@@ -577,6 +582,43 @@ export function installScrub(): () => void {
     const h = menu.offsetHeight || 120;
     menu.style.left = `${Math.round(Math.min(x, window.innerWidth - w - 8))}px`;
     menu.style.top = `${Math.round(Math.min(y, window.innerHeight - h - 8))}px`;
+    // 键盘也能用：↑↓ 选、Enter 执行、Esc 关掉并把焦点还给字段。
+    const rows = Array.from(menu.querySelectorAll<HTMLButtonElement>(".scrub-menu-item"));
+    const focusAt = (i: number) => {
+      if (!rows.length) return;
+      rows[(i + rows.length) % rows.length].focus();
+    };
+    menu.addEventListener("keydown", (ev) => {
+      const cur = rows.indexOf(document.activeElement as HTMLButtonElement);
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (cur < 0) focusAt(ev.key === "ArrowDown" ? 0 : rows.length - 1);
+        else focusAt(ev.key === "ArrowDown" ? cur + 1 : cur - 1);
+        return;
+      }
+      if (ev.key === "Home" || ev.key === "End") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        focusAt(ev.key === "Home" ? 0 : rows.length - 1);
+        return;
+      }
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        closeMenu(el);
+        return;
+      }
+      // 自己接管 Enter / 空格：远程桌面里原生按钮的键盘激活偶尔不触发 click。
+      if ((ev.key === "Enter" || ev.key === " " || ev.key === "Spacebar") && cur >= 0) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        rows[cur].click();
+        return;
+      }
+      if (ev.key === "Tab") closeMenu(el);
+    });
+    menu.focus();
   };
 
   const onContextMenu = (e: MouseEvent) => {

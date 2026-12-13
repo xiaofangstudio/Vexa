@@ -1,3 +1,12 @@
+- 版本：`1.6.1`（第一百六十一～一百六十二批：右键菜单键盘可达 + 属性坞数值框可擦洗）
+- 文件：`release\Vexa.exe`
+- 大小：`7,932,416 B`
+- SHA256：`B6F5E495EC3277E735D895249880F846F3736BEE55EB9E068C5AF62AEE5D74BF`
+- 构建时间：`2026-12-13 08:26`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.6.1_x64-setup.exe`（2,492,663 B，SHA256 `C1F176D01B3445F96A5ABCE9156DF0B8291CE20C6015D6EAAD7B2C3ABDA8E6D2`）
+- 全量验收：`npx tsc --noEmit` 通过；**127 个冒烟脚本 0 真实失败**（`smoke.scrub161` 11 项、`smoke.scrub162` 8 项；顺带修 134/138 两个因数量与选择器变化失效的老断言）。真机 1600×1000（端口 9990，FAILED=0）：右键 X 框弹出菜单并自己拿到焦点，↓/↑ 在「设为最小 / 设为最大」之间走，Enter 执行后菜单关闭、焦点回字段、X 落到 -10000；Esc 只关菜单；拖动 X 从 400 擦到 546，气泡写「范围 -10000 – 10000 · 步长 1」。
+- 踩坑：属性坞的 `NumField` 之前压根没有 `min/max`，也没标 `data-scrub`，所以「能拖能输」的手感只在弹窗里有、右侧面板里没有。补上下限后它还保留受控输入，提交改成夹紧而不是硬回退——否则会和擦洗内核的回写打架。
 - 版本：`1.6.0`（第一百五十九～一百六十批：长按自补连发 + Tab 跳格滚入视野）
 - 文件：`release\Vexa.exe`
 - 大小：`7,928,832 B`

@@ -636,7 +636,9 @@ input[type="number"][min][max] {
   text-align: left;
   cursor: default;
 }
-.scrub-menu-item:hover { background: #eef2ff; color: #1d4ed8; }
+.scrub-menu-item:hover,
+.scrub-menu-item:focus { background: #eef2ff; color: #1d4ed8; outline: none; }
+.scrub-menu:focus { outline: none; }
 
 /* 数字框去掉浏览器原生上下箭头：值靠擦洗与键入改，箭头既占位又抢点击 */
 input[type="number"]::-webkit-outer-spin-button,

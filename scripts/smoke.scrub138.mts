@@ -36,7 +36,7 @@ ok("点外部关闭", /closest\?\.\("\.scrub-menu"\)\) closeMenu\(\)/.test(scrub
 ok("卸载时移除监听", /removeEventListener\("contextmenu", onContextMenu, true\)/.test(scrub));
 ok("卸载时关掉残留菜单", /removeEventListener\("pointerdown", onDocDown, true\);[\s\S]{0,160}closeMenu\(\);/.test(scrub));
 ok("CSS 有菜单容器", /\.scrub-menu \{[\s\S]{0,300}z-index: 10001/.test(css));
-ok("CSS 有菜单项 hover", /\.scrub-menu-item:hover \{ background: #eef2ff; color: #1d4ed8; \}/.test(css));
+ok("CSS 有菜单项 hover / 焦点态", /\.scrub-menu-item:focus \{ background: #eef2ff; color: #1d4ed8/.test(css));
 ok("菜单项是原生 button", /document\.createElement\("button"\)/.test(scrub));
 ok("菜单带 data-act 便于验收", /btn\.dataset\.act = act;/.test(scrub));
 
