@@ -28,7 +28,7 @@ ok("优先读 data-unit", /getAttribute\("data-unit"\)/.test(scrub));
 ok("aria-label 末尾单位可识别", /match\(\/\(°\|%\|px\)\\s\*\$\/\)/.test(scrub));
 ok("字段名兜底用 label 首 span", /closest\("label"\)\?\.querySelector\("span"\)/.test(scrub));
 ok("气泡主行拼单位", /b\.textContent = unit \? `\$\{value\}\$\{unit\}` : value;/.test(scrub));
-ok("气泡水平夹在窗口内", /Math\.min\(\s*Math\.max\(r\.left \+ r\.width \/ 2, half \+ 8\)/.test(scrub));
+ok("气泡水平夹在窗口内", /Math\.max\(at \? at\.x \+ 14 \+ half : r\.left \+ r\.width \/ 2, half \+ 8\)/.test(scrub));
 ok("贴顶时翻到下方", /below \? r\.bottom \+ 12 : r\.top - 10/.test(scrub));
 ok("翻面时加 is-below", /classList\.toggle\("is-below", below\)/.test(scrub));
 ok("拖动中 Esc 回滚到起始值", /active\?\.dragging && \(e\.key === "Escape"/.test(scrub));

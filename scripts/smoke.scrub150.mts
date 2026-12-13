@@ -3,6 +3,15 @@ import { readFileSync } from "node:fs";
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 let pass = 0, fail = 0;
+const atLeast = (v: string, base: string) => {
+  const a = v.split(".").map(Number);
+  const b = base.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    if ((a[i] ?? 0) > (b[i] ?? 0)) return true;
+    if ((a[i] ?? 0) < (b[i] ?? 0)) return false;
+  }
+  return true;
+};
 const ok = (n: string, c: boolean, extra: unknown = "") => { if (c) { pass++; console.log(`PASS ${n}`); } else { fail++; console.log(`FAIL ${n}`, extra); } };
 const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
 ok("版本到 1.5.0", atLeast(pkg.version, "1.5.0"), pkg.version);

@@ -1,0 +1,20 @@
+/** 第一百六十批冒烟：Tab 跳格滚入视野并闪一下。 */
+import { readFileSync } from "node:fs";
+let pass = 0, fail = 0;
+const atLeast = (v: string, base: string) => { const a = v.split(".").map(Number); const b = base.split(".").map(Number); for (let i = 0; i < 3; i++) { if ((a[i] ?? 0) > (b[i] ?? 0)) return true; if ((a[i] ?? 0) < (b[i] ?? 0)) return false; } return true; };
+const ok = (n: string, c: boolean, extra: unknown = "") => { if (c) { pass++; console.log(`PASS ${n}`); } else { fail++; console.log(`FAIL ${n}`, extra); } };
+const src = readFileSync("src/ui/scrub.ts", "utf8");
+const css = readFileSync("src/styles/global.css", "utf8");
+const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
+ok("版本已到 1.6.0 以上", atLeast(pkg.version, "1.6.0"));
+ok("Tab 后滚入视野", /next\.scrollIntoView\(\{ block: "nearest", inline: "nearest", behavior: "smooth" \}\);/.test(src));
+ok("跳格闪一下", /next\.classList\.add\("is-flash"\);/.test(src));
+ok("一行两格不会互相弹回", /while \(node\.parentElement && node\.parentElement !== document\.body\)/.test(src));
+ok("爬到区块边界就停", /if \(up\.length <= list\.length\) break;/.test(src));
+ok("重启动画", /void next\.offsetWidth;/.test(src));
+ok("460ms 移除", /window\.setTimeout\(\(\) => next\.classList\.remove\("is-flash"\), 460\);/.test(src));
+ok("样式有关键帧", /@keyframes scrub-flash/.test(css));
+ok("两类数值框都命中", /input\[data-scrub\]\.is-flash,\s*\r?\ninput\[type="number"\]\[min\]\[max\]\.is-flash/.test(css));
+ok("状态栏版本同步", readFileSync("src/ui/EditorShell.tsx", "utf8").includes(pkg.version));
+console.log(`\nPASS=${pass} FAIL=${fail}`);
+process.exit(fail === 0 ? 0 : 1);

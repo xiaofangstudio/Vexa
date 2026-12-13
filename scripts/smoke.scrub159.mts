@@ -1,0 +1,20 @@
+/** 第一百五十九批冒烟：长按自补连发。 */
+import { readFileSync } from "node:fs";
+let pass = 0, fail = 0;
+const atLeast = (v: string, base: string) => { const a = v.split(".").map(Number); const b = base.split(".").map(Number); for (let i = 0; i < 3; i++) { if ((a[i] ?? 0) > (b[i] ?? 0)) return true; if ((a[i] ?? 0) < (b[i] ?? 0)) return false; } return true; };
+const ok = (n: string, c: boolean, extra: unknown = "") => { if (c) { pass++; console.log(`PASS ${n}`); } else { fail++; console.log(`FAIL ${n}`, extra); } };
+const src = readFileSync("src/ui/scrub.ts", "utf8");
+const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
+ok("版本已到 1.6.0 以上", atLeast(pkg.version, "1.6.0"));
+ok("连发计时器状态", /let holdTimer: number \| null = null;/.test(src) && /let holdIv: number \| null = null;/.test(src));
+ok("抽出共用步进", /const nudge = \(/.test(src));
+ok("550ms 后接管", /holdTimer = window\.setTimeout\(\(\) => \{[\s\S]{0,900}\}, 550\);/.test(src));
+ok("55ms 一格", /\}, 55\);/.test(src));
+ok("离焦自动停", /if \(document\.activeElement !== el\) \{ stopHold\(\); return; \}/.test(src));
+ok("抬起就停", /const onKeyUp = \(e: KeyboardEvent\) => \{/.test(src) && /e\.key\.startsWith\("Arrow"\)/.test(src));
+ok("系统 repeat 时让位", /if \(e\.repeat\) stopHold\(\);/.test(src));
+ok("keyup 已挂载", /window\.addEventListener\("keyup", onKeyUp, true\);/.test(src));
+ok("卸载成对", /window\.removeEventListener\("keyup", onKeyUp, true\);/.test(src));
+ok("状态栏版本同步", readFileSync("src/ui/EditorShell.tsx", "utf8").includes(pkg.version));
+console.log(`\nPASS=${pass} FAIL=${fail}`);
+process.exit(fail === 0 ? 0 : 1);

@@ -523,6 +523,15 @@ input[type="number"][min][max]:focus {
 /* 擦洗中不显示插入光标，免得看起来像在输入 */
 body.scrub-dragging input[data-scrub],
 body.scrub-dragging input[type="number"][min][max] { caret-color: transparent; }
+/* Tab 刚落到的字段闪一下边框，长面板里也知道眼睛该看哪。 */
+@keyframes scrub-flash {
+  0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45); }
+  100% { box-shadow: 0 0 0 6px rgba(37, 99, 235, 0); }
+}
+input[data-scrub].is-flash,
+input[type="number"][min][max].is-flash {
+  animation: scrub-flash 0.46s ease-out;
+}
 input[data-scrub].is-scrubbing {
   border-color: var(--accent);
   background: var(--accent-soft);

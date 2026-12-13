@@ -22,7 +22,7 @@ ok("数值框仍是 ew-resize", /ew-resize/.test(css) && /input\[type="number"\]
 ok("没有滑条残留样式", !/\.dock-range input\[type="range"\]/.test(css));
 ok("Cargo 版本已同步", /^version = "1\.\d+\.\d+"/m.test(readFileSync("src-tauri/Cargo.toml", "utf8")));
 ok("tauri.conf 版本已同步", /"version": "1\.\d+\.\d+"/.test(readFileSync("src-tauri/tauri.conf.json", "utf8")));
-ok("状态栏文本已同步", /1\.[45]\.\d+/.test(readFileSync("src/ui/EditorShell.tsx", "utf8")));
+ok("状态栏文本已同步", /1\.\d+\.\d+/.test(readFileSync("src/ui/EditorShell.tsx", "utf8")));
 
 console.log(`\nPASS=${pass} FAIL=${fail}`);
 process.exit(fail === 0 ? 0 : 1);

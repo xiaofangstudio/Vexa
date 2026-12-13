@@ -48,19 +48,30 @@ const rangeOf = (el: HTMLInputElement) => ({
   step: numberAttr(el, "step") ?? 1,
 });
 
-/** 同组数值框：从当前框往上找最近的、至少含两个数值框的容器。
- *  这样 Tab 只在「这一行 / 这一节 / 这个弹窗」里循环，不会跳到别的面板去。 */
+/** 同组数值框：先找到最近一节，再顺着往上爬到「再加一层也不会多出别的区块」为止。
+ *  这样 X/Y 这种一行两格不会互相弹回来，Tab 会从 X 走到 Y 再走到下一行的 W、H，
+ *  但爬到弹窗 / 面板边界就停住，不会窜到画布另一边去。 */
 const CHAIN_SELECTOR = 'input[data-scrub], input[type="number"][min][max]';
+const collectChain = (node: HTMLElement) =>
+  Array.from(node.querySelectorAll<HTMLInputElement>(CHAIN_SELECTOR)).filter(
+    (f) => !f.disabled && !f.readOnly && f.offsetParent !== null,
+  );
 const chainOf = (el: HTMLInputElement): HTMLInputElement[] => {
   let node: HTMLElement | null = el.parentElement;
+  let list: HTMLInputElement[] = [];
   while (node) {
-    const list = Array.from(node.querySelectorAll<HTMLInputElement>(CHAIN_SELECTOR)).filter(
-      (f) => !f.disabled && !f.readOnly && f.offsetParent !== null,
-    );
-    if (list.length > 1) return list;
+    list = collectChain(node);
+    if (list.length > 1) break;
     node = node.parentElement;
   }
-  return [];
+  if (!node) return [];
+  while (node.parentElement && node.parentElement !== document.body) {
+    const up = collectChain(node.parentElement);
+    if (up.length <= list.length) break;
+    node = node.parentElement;
+    list = up;
+  }
+  return list;
 };
 
 let installed = false;
@@ -69,6 +80,9 @@ let installed = false;
 let keyStreak = 0;
 let keyAt = 0;
 let keyDir = 0;
+/** 低配机 / 远程桌面里系统可能不发 key repeat，这里自己补一个长按连发。 */
+let holdTimer: number | null = null;
+let holdIv: number | null = null;
 
 export function installScrub(): () => void {
   if (installed) return () => {};
@@ -298,6 +312,47 @@ export function installScrub(): () => void {
     showTip(a.el, formatScrub(v, a.step), a.min, a.max, a.step, { shift: e.shiftKey, fine: e.altKey, snap: e.ctrlKey || e.metaKey }, limit, { x: e.clientX, y: e.clientY });
   };
 
+  /** 按步长走 n 个：键按与自补连发共用同一条路径，量化/夹紧只走一处。 */
+  const nudge = (
+    el: HTMLInputElement,
+    r: { min: number; max: number; step: number },
+    dir: 1 | -1,
+    mult: number,
+    mods: { shift: boolean; fine: boolean },
+  ) => {
+    let v = commitScrub(el.value, r) ?? r.min;
+    for (let i = 0; i < mult; i++) v = scrubWheel(v, dir, r, mods);
+    writeValue(el, v, r.step);
+    remember(el);
+  };
+  const stopHold = () => {
+    if (holdTimer != null) { window.clearTimeout(holdTimer); holdTimer = null; }
+    if (holdIv != null) { window.clearInterval(holdIv); holdIv = null; }
+  };
+  /** 550ms 后自己接管连发：系统不发 key repeat 也能一直走，速度随按住时长分档。 */
+  const armHold = (
+    el: HTMLInputElement,
+    r: { min: number; max: number; step: number },
+    dir: 1 | -1,
+    page: boolean,
+    mods: { shift: boolean; fine: boolean },
+  ) => {
+    stopHold();
+    const start = Date.now();
+    holdTimer = window.setTimeout(() => {
+      holdTimer = null;
+      holdIv = window.setInterval(() => {
+        if (document.activeElement !== el) { stopHold(); return; }
+        const ticks = Math.floor((Date.now() - start - 550) / 55);
+        const accel = ticks >= 40 ? 20 : ticks >= 24 ? 10 : ticks >= 12 ? 4 : ticks >= 6 ? 2 : 1;
+        nudge(el, r, dir, (page ? 10 : 1) * accel, mods);
+      }, 55);
+    }, 550);
+  };
+  const onKeyUp = (e: KeyboardEvent) => {
+    if (e.key.startsWith("Arrow") || e.key.startsWith("Page")) stopHold();
+  };
+
   /** 键盘：上下键按步长走（Shift ×10 / Alt ÷10），Enter 落值并退出，Esc 回退。 */
   const onKeyDown = (e: KeyboardEvent) => {
     // 中文输入法组合中完全不接管按键：否则选词的 ↑↓、上屏的空格会被当成步进/落值。
@@ -337,6 +392,12 @@ export function installScrub(): () => void {
       remember(next);
       next.focus();
       next.select();
+      // 长面板里 Tab 过去可能还在视口外：滚到最近边并闪一下，眼睛能跟上。
+      next.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+      next.classList.remove("is-flash");
+      void next.offsetWidth;
+      next.classList.add("is-flash");
+      window.setTimeout(() => next.classList.remove("is-flash"), 460);
       return;
     }
     if (e.key === "Escape") {
@@ -374,19 +435,18 @@ export function installScrub(): () => void {
       e.preventDefault();
       const r = rangeOf(el);
       const dir: 1 | -1 = e.key === "ArrowUp" || e.key === "PageUp" ? 1 : -1;
-      const cur = commitScrub(el.value, r) ?? r.min;
+      const page = e.key === "PageUp" || e.key === "PageDown";
       // 连按加速：按住不放时 6/12/24 次后逐级 ×2 / ×4 / ×10，一次长按能从 0 跑到 1000。
       const now = Date.now();
       if (e.repeat && keyDir === dir && now - keyAt < 600) keyStreak += 1;
       else keyStreak = 0;
       keyAt = now;
       keyDir = dir;
+      if (e.repeat) stopHold();
       const accel = keyStreak >= 40 ? 20 : keyStreak >= 24 ? 10 : keyStreak >= 12 ? 4 : keyStreak >= 6 ? 2 : 1;
-      const mult = (e.key === "PageUp" || e.key === "PageDown" ? 10 : 1) * accel;
-      let v = cur;
-      for (let i = 0; i < mult; i++) v = scrubWheel(v, dir, r, { shift: e.shiftKey, fine: e.altKey });
-      writeValue(el, v, r.step);
-      remember(el);
+      nudge(el, r, dir, (page ? 10 : 1) * accel, { shift: e.shiftKey, fine: e.altKey });
+      // 系统不发 repeat 时（部分远程桌面 / 低配环境）550ms 后自己接管连发。
+      if (!e.repeat) armHold(el, r, dir, page, { shift: e.shiftKey, fine: e.altKey });
       return;
     }
     // 单字符输入只放行数字、负号、小数点与科学计数；导航/删除键长度为 1 的也放行。
@@ -619,6 +679,7 @@ export function installScrub(): () => void {
   /** 切走窗口 / 指针被系统取消：拖动中把这一步提交掉，键入中先按当前文本落值再退出。
    *  否则拖到一半 Alt+Tab 会留下 `scrub-dragging` 的死状态，全窗口卡在左右箭头光标上。 */
   const onAbort = () => {
+    stopHold();
     const a = active;
     if (!a) return;
     if (a.dragging) {
@@ -632,6 +693,7 @@ export function installScrub(): () => void {
 
   // 挂在 window 捕获阶段：比弹窗自己的 Esc 关窗更早拿到，撤销键入后 stopImmediatePropagation 才拦得住。
   window.addEventListener("keydown", onKeyDown, true);
+  window.addEventListener("keyup", onKeyUp, true);
   document.addEventListener("beforeinput", onBeforeInput as EventListener, true);
   document.addEventListener("wheel", onWheel, { capture: true, passive: false });
   document.addEventListener("pointerdown", onDown, true);
@@ -650,6 +712,8 @@ export function installScrub(): () => void {
   return () => {
     installed = false;
     window.removeEventListener("keydown", onKeyDown, true);
+    window.removeEventListener("keyup", onKeyUp, true);
+    stopHold();
     document.removeEventListener("beforeinput", onBeforeInput as EventListener, true);
     document.removeEventListener("wheel", onWheel, true);
     document.removeEventListener("pointerdown", onDown, true);
