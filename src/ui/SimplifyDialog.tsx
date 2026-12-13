@@ -86,7 +86,6 @@ export default function SimplifyDialog({ nodes, onApply, onClose }: Props) {
             {precision}%
           </span>
         </div>
-        <div className="sd-hint">数值越大越省锚点，形状偏差也越大（对应最大偏差 {opt.tolerance} px）</div>
 
         <div className="sd-row">
           <label className="sd-label" htmlFor="sd-angle">
@@ -106,10 +105,9 @@ export default function SimplifyDialog({ nodes, onApply, onClose }: Props) {
             {opt.angle}°
           </span>
         </div>
-        <div className="sd-hint">转折小于这个角度的锚点会被去掉；0° 表示不按角度筛</div>
 
         <div className="sd-note" id="sd-note">
-          {describeSimplify(opt)} · 只处理选中的路径，可撤销
+          {describeSimplify(opt)}
         </div>
       </div>
     </FloatingWindow>

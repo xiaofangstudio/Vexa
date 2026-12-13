@@ -101,10 +101,7 @@ export default function TransformEachDialog({ count, initial, onApply, onClose }
           </div>
         </fieldset>
 
-        <p className="xform-note">
-          每个对象各自绕自己的中心缩放与旋转，再按同一段距离位移；副本是从上一份再叠一次，所以会排成等距的一串。锁定对象会跳过。
-        </p>
-      </div>
+              </div>
     </FloatingWindow>
   );
 }

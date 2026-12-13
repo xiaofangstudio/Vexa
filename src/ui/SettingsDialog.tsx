@@ -1,7 +1,7 @@
 /** 设置：一个面板管住主题、画布、导出与本地 MCP。 */
 import { useState } from "react";
 import FloatingWindow from "./FloatingWindow";
-import { DEFAULT_SETTINGS, type VexaSettings } from "../stores/settings";
+import type { VexaSettings } from "../stores/settings";
 import "./SettingsDialog.css";
 
 interface Props {
@@ -41,7 +41,6 @@ export default function SettingsDialog({ settings, theme, onChange, onTheme, onR
   return (
     <FloatingWindow
       title="设置"
-      subtitle="改动即时生效，保存在本机"
       className="settings-modal"
       width={680}
       minWidth={520}
@@ -66,7 +65,7 @@ export default function SettingsDialog({ settings, theme, onChange, onTheme, onR
         <div className="settings-body">
           {tab === "general" && (
             <>
-              <Row label="主题" note="浅色适合印刷校对，深色适合长时间画图">
+              <Row label="主题">
                 <Seg
                   value={theme}
                   options={[
@@ -76,10 +75,10 @@ export default function SettingsDialog({ settings, theme, onChange, onTheme, onR
                   onPick={(v) => onTheme(v as "light" | "dark")}
                 />
               </Row>
-              <Row label="启动动画" note="关闭后直接进入欢迎页">
+              <Row label="启动动画">
                 <Switch on={settings.splash} onToggle={() => onChange({ splash: !settings.splash })} />
               </Row>
-              <Row label="界面密度" note="紧凑会让工具栏与面板的间距收窄">
+              <Row label="界面密度">
                 <Seg
                   value={settings.density}
                   options={[
@@ -89,21 +88,18 @@ export default function SettingsDialog({ settings, theme, onChange, onTheme, onR
                   onPick={(v) => onChange({ density: v as VexaSettings["density"] })}
                 />
               </Row>
-              <Row label="空白画板提示" note="画板为空时显示快捷键提示">
-                <Switch on={settings.welcomeHints} onToggle={() => onChange({ welcomeHints: !settings.welcomeHints })} />
-              </Row>
             </>
           )}
 
           {tab === "canvas" && (
             <>
-              <Row label="点阵网格" note="画板上的 16px 辅助网格，缩到 70% 以下自动隐藏">
+              <Row label="点阵网格">
                 <Switch on={settings.grid} onToggle={() => onChange({ grid: !settings.grid })} />
               </Row>
-              <Row label="拖动吸附整像素" note="移动与缩放落在整数坐标，导出更干净">
+              <Row label="拖动吸附整像素">
                 <Switch on={settings.snap} onToggle={() => onChange({ snap: !settings.snap })} />
               </Row>
-              <Row label="新建画板背景" note="只在新建工程时使用，已存在的画板不受影响">
+              <Row label="新建画板背景">
                 <input
                   className="settings-color"
                   type="color"
@@ -116,7 +112,7 @@ export default function SettingsDialog({ settings, theme, onChange, onTheme, onR
 
           {tab === "export" && (
             <>
-              <Row label="自动保存" note="只在工程已保存过路径时生效，不会自动弹出另存为">
+              <Row label="自动保存">
                 <Seg
                   value={String(settings.autoSave)}
                   options={[
@@ -128,7 +124,7 @@ export default function SettingsDialog({ settings, theme, onChange, onTheme, onR
                   onPick={(v) => onChange({ autoSave: Number(v) })}
                 />
               </Row>
-              <Row label="默认导出格式" note="导出面板会预选这一项">
+              <Row label="默认导出格式">
                 <Seg
                   value={settings.exportFmt}
                   options={[
@@ -139,7 +135,7 @@ export default function SettingsDialog({ settings, theme, onChange, onTheme, onR
                   onPick={(v) => onChange({ exportFmt: v as "svg" | "png" | "pdf" })}
                 />
               </Row>
-              <Row label="PNG 倍率" note="1x 为画板原始像素">
+              <Row label="PNG 倍率">
                 <Seg
                   value={String(settings.exportScale)}
                   options={[
@@ -158,10 +154,7 @@ export default function SettingsDialog({ settings, theme, onChange, onTheme, onR
             <>
               <div className="settings-block">
                 <div className="settings-block-title">Vexa MCP · 本地桥</div>
-                <p className="settings-note">
-                  随工程自带一个本地 MCP 服务（stdio 传输，只读写本机 <code>.vex</code> 文件，不联网、不调用任何
-                  AI）。任何支持 MCP 的编辑器 / 助手都能读工程结构、加形状、改颜色、导出 SVG。
-                </p>
+                <p className="settings-note">本地 MCP · stdio · 只读写本机 <code>.vex</code></p>
                 <div className="settings-code">
                   <code>{MCP_CMD}</code>
                   <button className="btn btn-ghost btn-sm" onClick={() => void copy(MCP_CMD, "cmd")}>
@@ -202,13 +195,11 @@ export default function SettingsDialog({ settings, theme, onChange, onTheme, onR
           >
             恢复默认
           </button>
-          <span className="settings-foot-note">默认：自动保存 2 分钟 · 网格关 · 吸附开 · 导出 SVG 2x</span>
           <div className="spacer" />
           <button className="btn btn-primary" onClick={onClose}>
             完成
           </button>
         </div>
-      <div className="settings-version num">Vexa 1.6.1 · 默认值 {DEFAULT_SETTINGS.autoSave}s 自动保存</div>
     </FloatingWindow>
   );
 }

@@ -553,13 +553,14 @@ input[data-scrub]::-webkit-inner-spin-button {
 .radial-num-row input[data-scrub],
 .scribble-num-row input[data-scrub],
 .warp-slider input[data-scrub],
-.recolor-slider input[data-scrub],
-.effect-field-wide input[data-scrub] {
+.recolor-slider input[data-scrub] {
   flex: 0 0 96px;
   width: 96px !important;
   max-width: 96px;
   margin-left: auto;
 }
+/* 竖排的整宽字段：宽度跟着标签走，别被上面的横向紧凑规则撑成方块 */
+.effect-field-wide input[data-scrub] { width: 100%; }
 .nav-slider {
   flex: 1 1 auto;
   width: auto !important;

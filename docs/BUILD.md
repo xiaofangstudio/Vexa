@@ -1,3 +1,12 @@
+- 版本：`1.6.2`（第一百六十三批：清掉界面上所有解释性废话）
+- 文件：`release\Vexa.exe`
+- 大小：`7,925,760 B`
+- SHA256：`782ACE646548030B1BE4F6D0465862A02430526268BC6A1B95255EF8EBF18906`
+- 构建时间：`2026-12-13 12:09`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.6.2_x64-setup.exe`（2,486,481 B，SHA256 `A39E47C6BF3E61A8B2BF328777BF894090A51448116AE5BE082E5785E148D472`）
+- 全量验收：`npx tsc --noEmit` 通过；**128 个冒烟脚本 0 真实失败**（`smoke.scrub163` 7 项）。真机 1600×1000（端口 9991，FAILED=0）：起点页最近工程空态只写「还没有最近工程」，空白画板不再挂快捷键提示，选项栏无选中时只剩「已选 0 / 全选」，投影弹窗无解释段、窗口高度 353px 没被撑高，设置页每个分页只留标题与控件、无副标题无脚注。
+- 踩坑：`EffectDialog.css` 里数值框被并进了横向紧凑组（`flex:0 0 96px; width:96px !important`），放到竖排 label 下就成了 96px 的方块，单列为 `width:100%` 才恢复一行一格。
 - 版本：`1.6.1`（第一百六十一～一百六十二批：右键菜单键盘可达 + 属性坞数值框可擦洗）
 - 文件：`release\Vexa.exe`
 - 大小：`7,932,416 B`

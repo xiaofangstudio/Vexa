@@ -157,7 +157,6 @@ export default function NavigatorPanel({ doc, version, board, view, vp, onView, 
         </div>
 
         <div className="nav-foot">
-          <span className="nav-hint">点按或拖动缩略图平移</span>
           <span className="nav-preset" id="nav-pct">
             {pct}%
           </span>

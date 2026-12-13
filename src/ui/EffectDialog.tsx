@@ -128,8 +128,7 @@ export default function EffectDialog({ kind, initial, count, onApply, onClose }:
                 <input id="fx-opacity" type="text" inputMode="decimal" data-scrub min={0} max={100} step={1} value={opacity}
                   onChange={(e) => setOpacity(Number(e.target.value))} />
               </label>
-              <p className="effect-note">阴影取对象合并后的轮廓，填充与描边不会各投一层。</p>
-            </>
+                          </>
           ) : (
             <>
               <label className="effect-field effect-field-wide">
@@ -137,8 +136,7 @@ export default function EffectDialog({ kind, initial, count, onApply, onClose }:
                 <input id="fx-radius" type="text" inputMode="decimal" data-scrub min={0} max={40} step={0.5} value={radius}
                   onChange={(e) => setRadius(Number(e.target.value))} />
               </label>
-              <p className="effect-note">高斯模糊只影响显示与导出，路径与锚点保持不变，可随时清除。</p>
-            </>
+                          </>
           )}
         </div>
     </FloatingWindow>

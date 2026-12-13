@@ -142,12 +142,7 @@ export default function GlowDialog({ kind, initial, count, onApply, onClose }: P
               }
             />
           </div>
-          <p className="glow-note">
-            {tab === "outerGlow"
-              ? "光晕画在轮廓外，取对象合并后的轮廓，不会填充与描边各发一层。"
-              : "光晕贴在轮廓内侧，越靠边越亮；导出 SVG 用 Flood + Composite 保持矢量。"}
-          </p>
-        </div>
+                  </div>
       </div>
     </FloatingWindow>
   );

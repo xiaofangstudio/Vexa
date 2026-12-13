@@ -195,7 +195,6 @@ export default function RecolorDialog({ doc, ids, onApply, onClose }: Props) {
                 if (e.buttons === 1) pickAt(e.clientX, e.clientY, true);
               }}
             />
-            <div className="recolor-hint">拖色轮上的点改色相与饱和度；点哪个点就选中哪种颜色。</div>
             <div className="recolor-sliders">
               {([
                 ["hue", "色相", -180, 180],

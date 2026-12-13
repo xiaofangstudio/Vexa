@@ -109,10 +109,7 @@ export default function ScaleDialog({ count, initial, onApply, onClose }: Props)
                 />
               ))}
             </div>
-            <p className="scale-ref-note">
-              对象绕这个点长大或收小；九宫格九个位置对应包围盒的角、边中点和中心。
-            </p>
-          </div>
+                      </div>
         </fieldset>
 
         <fieldset className="xform-group">
@@ -145,10 +142,7 @@ export default function ScaleDialog({ count, initial, onApply, onClose }: Props)
           </div>
         </fieldset>
 
-        <p className="xform-note">
-          副本从上一份再缩一次，所以会按同一个参考点层层外扩或内收。锁定对象跳过。
-        </p>
-      </div>
+              </div>
     </FloatingWindow>
   );
 }

@@ -173,11 +173,7 @@ export default function HalftoneDialog({ initial, count, onApply, onClose }: Pro
             ))}
             </span>
           </div>
-          <p className="halftone-note">
-            四个通道各自按角度排网点，点的大小取自该处的墨量，乘算叠在白纸上；近看是一圈圈网点，远看回到原色。
-            SVG / PDF 是矢量格式，导出保留原图。
-          </p>
-        </div>
+                  </div>
       </div>
     </FloatingWindow>
   );

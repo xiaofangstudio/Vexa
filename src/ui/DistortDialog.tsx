@@ -156,8 +156,7 @@ export default function DistortDialog({ count, style, initial, onApply, onClose 
           </div>
         )}
 
-        <p className="warp-note">非破坏：只改显示与导出，原路径的锚点不动；改完可再次打开本弹窗调整，或「清除效果」还原。</p>
-      </div>
+              </div>
     </FloatingWindow>
   );
 }

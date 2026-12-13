@@ -112,11 +112,7 @@ export default function BlendDialog({ mode, count, initial, preview, onApply, on
               onChange={(e) => setDistance(Number(e.target.value))} />
             
           </label>
-          <p className="warp-note">
-            平滑颜色按两端颜色差自动算步数（每步颜色差不超过 6 级）；指定的距离把对应锚点的平均位移除以间距，自动折出过渡数量。
-            两个形状结构一致时按锚点直接插值、曲线保留，结构不同则各自等弧长重采样后插值。两端原对象不被改写。
-          </p>
-      </div>
+                </div>
     </FloatingWindow>
   );
 }

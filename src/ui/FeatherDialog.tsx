@@ -77,10 +77,7 @@ export default function FeatherDialog({ initial, count, onApply, onClose }: Prop
           <div className="feather-preview" id="ft-preview">
             <span className="feather-preview-box" style={{ filter: `blur(${soft}px)` }} />
           </div>
-          <p className="feather-note">
-            羽化按对象合并后的轮廓向内收，边缘渐变到透明；半径越大越软，内部保持不透明。
-          </p>
-        </div>
+                  </div>
       </div>
     </FloatingWindow>
   );

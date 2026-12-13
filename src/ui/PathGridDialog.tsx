@@ -10,7 +10,7 @@ interface Props {
   onClose: () => void;
 }
 
-export default function PathGridDialog({ count, onApply, onClose }: Props) {
+export default function PathGridDialog({ onApply, onClose }: Props) {
   const restoreRef = useRef<HTMLElement | null>(null);
   const rowsRef = useRef<HTMLInputElement | null>(null);
   const [rows, setRows] = useState("2");
@@ -60,8 +60,7 @@ export default function PathGridDialog({ count, onApply, onClose }: Props) {
         onSubmit={(e) => { e.preventDefault(); submit(); }}
       >
         <div className="win-body">
-          <p className="grid-note">按选中路径的外框切成 {rows || "?"} × {cols || "?"} 块，共 <b className="num">{(Number(rows) || 0) * (Number(cols) || 0)}</b> 块；当前选中 {count} 条路径。</p>
-          <div className="grid-row">
+                    <div className="grid-row">
             <div className="field">
               <label className="field-label" htmlFor="grid-rows">行数</label>
               <input

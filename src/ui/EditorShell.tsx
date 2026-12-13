@@ -172,7 +172,7 @@ import PatternsPanel from "./PatternsPanel";
 import BrushesPanel from "./BrushesPanel";
 import AppearancePanel from "./AppearancePanel";
 import FloatingWindow from "./FloatingWindow";
-import { expandSymbolInstance, symbolById, symbolUsage } from "../core/symbols";
+import { expandSymbolInstance, symbolById } from "../core/symbols";
 import { expandAppearance } from "../core/expandAppearance";
 import { nextScreenMode, screenModeLabel, type ScreenMode } from "../core/screenMode";
 import { patternById } from "../core/patterns";
@@ -3259,16 +3259,10 @@ export default function EditorShell(props: Props) {
               <div className="opt-selection">
                 <span className="faint">已选</span>
                 <span className="num opt-sel-count">{safeSelected.length}</span>
-                {selBox ? (
-                  <span className="opt-size num">{Math.round(selBox.w)} × {Math.round(selBox.h)} px</span>
-                ) : (
-                  <span className="faint">未选中对象</span>
-                )}
+                {selBox && <span className="opt-size num">{Math.round(selBox.w)} × {Math.round(selBox.h)} px</span>}
                 <div className="opt-actions">
                   <button type="button" className="panel-btn" onClick={() => setSelected(doc.root.slice())}>全选</button>
-                  {selNone ? (
-                    <span className="faint opt-tip">在画布拖框可框选</span>
-                  ) : (
+                  {!selNone && (
                     <>
                       <button type="button" className="panel-btn" onClick={() => setSelected([])}>取消选择</button>
                       <button type="button" className="panel-btn" disabled={safeSelected.length < 2 || !canGroup(doc, safeSelected)} onClick={groupSel}>编组</button>
@@ -3430,7 +3424,7 @@ export default function EditorShell(props: Props) {
                 )}
               </div>
             )}
-            <span className="opt-hint">{tool === "direct" && anchorCount > 0 ? `锚点 ${anchorCount} · Shift 多选 · Delete 删点` : zh.hint[tool]}</span>
+  
           </div>
 
           <CanvasView
@@ -3471,7 +3465,7 @@ export default function EditorShell(props: Props) {
             trim={trimView}
             pixelGrid={pixelGridOn}
             overprint={overprint}
-            emptyHint={props.settings.welcomeHints && !props.settings.transparentGrid ? "拖出形状开始；按 P 钢笔，M 矩形，R 旋转，S 缩放，输入文字按 T" : null}
+            emptyHint={null}
             activeBoardId={board.id}
             onRotated={(deg) => setLastXform({ kind: "rotate", deg })}
             onSelect={selectIds}
@@ -3553,7 +3547,7 @@ export default function EditorShell(props: Props) {
         {(screenMode !== "normal") && (
           <span className="status-mode faint">{screenModeLabel(screenMode)}</span>
         )}
-        <span className="status-ver faint">Vexa 1.6.1</span>
+        <span className="status-ver faint">Vexa 1.6.2</span>
       </div>
 
       {(screenMode !== "normal" || chromeHidden) && (
@@ -4324,7 +4318,6 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
         <span className="faint">{mixedTag ? "多个标记" : commonTag ? LAYER_TAGS.find((t) => t.id === commonTag)?.label : "未标记"}</span>
       </div>
       <LayerTagPicker value={commonTag} onPick={applyLayerTag} />
-      <div className="faint layer-tag-hint">只影响图层面板的整理与筛选，不改变画布和导出。</div>
     </section>
   ) : null;
 
@@ -4697,7 +4690,6 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
                   <button className="panel-btn" onClick={() => onArrange("front")}>置于顶层</button>
                 </div>
               </section>
-              <div className="dock-multi-note faint">Ctrl 逐选、Shift 连选；X/Y 平移整组，W/H 以选区左上角缩放。</div>
             </>
           )}
 
@@ -5165,10 +5157,7 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
                     <span>链接符号</span>
                     <em className="faint">{symbolById(doc, single.symbolId)?.name ?? "缺失定义"}</em>
                   </div>
-                  <p className="dock-note">
-                    实例跟随定义同步：修改符号后所有实例一起换图。共 {symbolUsage(doc, single.symbolId)} 个实例。
-                  </p>
-                  <button
+                                    <button
                     className="gs-btn"
                     type="button"
                     disabled={!symbolById(doc, single.symbolId)}
@@ -5454,8 +5443,7 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
                     })}
                     onManage={() => onSwatches()}
                   />
-                  <p className="dock-note">文字描边只沿字形轮廓，不影响区域框与装饰线；叠加多层仍在“外观”页。</p>
-                </section>
+                                  </section>
               )}
 
               {single.kind === "path" && (
@@ -6164,7 +6152,7 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
             <div className="info-row"><span>工程</span><span className="info-val">{doc.name}</span></div>
             <div className="info-row"><span>画板</span><span className="info-val num">{doc.artboards.length} 块 · {Math.round(doc.artboards[boardIndex]?.w ?? 0)} × {Math.round(doc.artboards[boardIndex]?.h ?? 0)}</span></div>
             <div className="info-row"><span>对象</span><span className="info-val num">{doc.root.length} 个 · {doc.unit}</span></div>
-            <div className="info-row"><span>格式</span><span className="info-val">.vex · Vexa 1.6.1</span></div>
+            <div className="info-row"><span>格式</span><span className="info-val">.vex · Vexa 1.6.2</span></div>
           </section>
         </div>
       ) : tab === "layers" ? (
@@ -6297,7 +6285,6 @@ function Dock({ doc, ids, tab, onTab, store, onSelect, onToast, boardIndex, onBo
           {doc.root.length === 0 && (
             <div className="dock-empty">
               <div className="dock-empty-title">{zh.dock.emptyHint}</div>
-              <div className="dock-empty-hint">{zh.dock.emptyHint2}</div>
             </div>
           )}
           {doc.root.length > 0 && layerFilterActive && filteredLayers.count === 0 && (
@@ -6819,7 +6806,6 @@ function BoardProps({ doc, store, index, setIndex, onToast, onSelect, onSwatches
         </div>
         <ColorSwatches value={board.bg} swatches={swatchesOf(doc)} onPick={(color) => setBoard((b) => { b.bg = color; })} onManage={() => onSwatches()} />
       </section>
-      <div className="dock-note">{zh.dock.emptyHint}<br />{zh.dock.emptyHint2}</div>
       {presetOpen && (
         <BoardPresetDialog
           defaultW={Math.round(board.w)}

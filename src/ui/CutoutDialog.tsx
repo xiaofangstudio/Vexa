@@ -101,11 +101,7 @@ export default function CutoutDialog({ initial, count, onApply, onClose }: Props
           <div className="cutout-preview" id="co-preview">
             <canvas ref={canvasRef} width={168} height={112} />
           </div>
-          <p className="cutout-note">
-            边缘简化先把色块交界糊平，再把三个通道各压到指定色阶：色阶越少块面越大越像套色木刻。渐变会变成一圈圈色带。
-            SVG / PDF 是矢量格式，导出保留原图。
-          </p>
-        </div>
+                  </div>
       </div>
     </FloatingWindow>
   );

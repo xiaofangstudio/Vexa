@@ -147,11 +147,7 @@ export default function RadialBlurDialog({ initial, count, onApply, onClose }: P
           <div className="radial-preview" id="rb-preview">
             <canvas ref={canvasRef} width={168} height={112} />
           </div>
-          <p className="radial-note">
-            绕对象包围盒中心：旋转把像素沿圆弧拉出拖影，缩放沿射线往外拖。品质越高采样越密、越慢。
-            SVG / PDF 是矢量格式，导出保留原图。
-          </p>
-        </div>
+                  </div>
       </div>
     </FloatingWindow>
   );

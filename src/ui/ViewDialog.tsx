@@ -65,7 +65,6 @@ export default function ViewDialog({ mode, initial, seq, subtitle, onApply, onCl
           }}
         />
       </label>
-      <p className="view-dlg-note">视图会记住当前缩放、平移和所在画板，之后在「视图」菜单里一键跳回。</p>
-    </FloatingWindow>
+          </FloatingWindow>
   );
 }

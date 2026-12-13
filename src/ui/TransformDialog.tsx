@@ -117,8 +117,7 @@ export function MoveDialog({
           <legend>选项</legend>
           <div className="xform-row">{numField("move-copies", "副本", copies, setCopies, "", 0, 50)}</div>
         </fieldset>
-        <p className="xform-note">副本按同一段位移层层排开，就是等距阵列；锁定对象跳过。</p>
-      </div>
+              </div>
     </FloatingWindow>
   );
 }
@@ -170,15 +169,13 @@ export function RotateDialog({
           <legend>参考点</legend>
           <div className="scale-ref">
             <RefGrid value={ref} onPick={setRef} />
-            <p className="scale-ref-note">对象绕这个点转；九宫格九个位置对应包围盒的角、边中点和中心。</p>
-          </div>
+                      </div>
         </fieldset>
         <fieldset className="xform-group">
           <legend>选项</legend>
           <div className="xform-row">{numField("rot-copies", "副本", copies, setCopies, "", 0, 50)}</div>
         </fieldset>
-        <p className="xform-note">顺时针为正；副本从上一份再转一次，排成一圈扇面。</p>
-      </div>
+              </div>
     </FloatingWindow>
   );
 }
@@ -240,8 +237,7 @@ export function ReflectDialog({
           <legend>参考点</legend>
           <div className="scale-ref">
             <RefGrid value={ref} onPick={setRef} />
-            <p className="scale-ref-note">镜像轴穿过这个点；轴角度在此基础上再转。</p>
-          </div>
+                      </div>
         </fieldset>
       </div>
     </FloatingWindow>

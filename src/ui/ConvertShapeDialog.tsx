@@ -139,13 +139,7 @@ export default function ConvertShapeDialog({ count, kind, initial, box, onApply,
           </div>
         </div>
 
-        <p className="warp-note">
-          {relative
-            ? `沿用对象自身包围盒${box ? `（${Math.round(box.w)} × ${Math.round(box.h)}）` : ""}，只换外形。`
-            : "按输入的宽高重画，绕原包围盒中心缩放；圆角按短边一半截断。"}
-          原路径锚点不改，效果可随时重开调整或清除。
-        </p>
-      </div>
+              </div>
     </FloatingWindow>
   );
 }

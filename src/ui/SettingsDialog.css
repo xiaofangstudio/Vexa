@@ -57,7 +57,7 @@
 
 .settings-body {
   flex: 1;
-  min-height: 300px;
+  min-height: 0;
   max-height: 52vh;
   overflow-y: auto;
   padding: var(--sp-4) var(--sp-5) var(--sp-5);

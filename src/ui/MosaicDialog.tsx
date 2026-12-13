@@ -103,10 +103,7 @@ export default function MosaicDialog({ initial, count, onApply, onClose }: Props
               ))}
             </span>
           </div>
-          <p className="mosaic-note">
-            按单元格网格取平均色再放大成硬边色块；单元格越大越像低分辨率图。SVG / PDF 是矢量格式，导出保留原图。
-          </p>
-        </div>
+                  </div>
       </div>
     </FloatingWindow>
   );

@@ -86,8 +86,7 @@ export default function WarpDialog({ count, onApply, onClose }: Props) {
           
         </label>
 
-        <p className="warp-note">确定后按选区整体包围盒把锚点与手柄写死；文字、位图、符号会被跳过，可用撤销回退。</p>
-      </div>
+              </div>
     </FloatingWindow>
   );
 }

@@ -141,10 +141,7 @@ export default function ScribbleDialog({ initial, count, onApply, onClose }: Pro
           <div className="scribble-preview" id="sc-preview">
             <canvas ref={canvasRef} width={150} height={84} />
           </div>
-          <p className="scribble-note">
-            填充换成手绘乱线：角度转方向、变化放大抖动、宽度定笔粗；路径重叠取负值时线会冒出轮廓。SVG / PDF 导出保留原图。
-          </p>
-        </div>
+                  </div>
       </div>
     </FloatingWindow>
   );

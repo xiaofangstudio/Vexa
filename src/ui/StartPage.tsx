@@ -302,7 +302,7 @@ export default function StartPage(props: Props) {
                 <h2 className="card-title">{zh.start.import}</h2>
                 <span className="card-note">{zh.start.importHint}</span>
               </div>
-              <p className="import-hint">{zh.start.traceHint}</p>
+              {zh.start.traceHint && <p className="import-hint">{zh.start.traceHint}</p>}
               <div className="import-ways">
                 <button className="btn btn-block" onClick={importImage} disabled={busy === "import"}>
                   <svg viewBox="0 0 16 16" width="15" height="15" style={{ marginRight: 6 }}>
@@ -326,7 +326,7 @@ export default function StartPage(props: Props) {
       </main>
 
       <footer className="start-foot">
-        <span className="foot-label">Vexa 1.6.1 · 规格 v1.0</span>
+        <span className="foot-label">Vexa 1.6.2 · 规格 v1.0</span>
         <span className="foot-sep" />
         <span className="foot-keys">
           <code>V</code> 选择 <code>P</code> 钢笔 <code>R</code> 矩形 <code>Ctrl+G</code> 编组

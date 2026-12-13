@@ -89,10 +89,7 @@ export default function TransformEffectDialog({ count, initial, onApply, onClose
           </div>
         </fieldset>
 
-        <p className="xform-note">
-          以对象包围盒中心为轴，按设定缩放与旋转后再整体位移；副本是从上一份再叠一步，所以位移成串、缩放层层内收、旋转成扇面。效果非破坏，原锚点不改。
-        </p>
-      </div>
+              </div>
     </FloatingWindow>
   );
 }

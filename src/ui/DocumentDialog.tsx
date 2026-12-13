@@ -186,8 +186,7 @@ export default function DocumentDialog({ doc, boardIndex, onApply, onClose }: Pr
           </div>
 
           {error && <div className="doc-error" role="alert">{error}</div>}
-          <p className="doc-note">调整画板尺寸只改画板边界，不移动现有对象；超出部分仍保留在画布上。勾选全部画板时只同步尺寸与背景，画板名称仍只改当前画板。</p>
-        </div>
+                  </div>
         <div className="win-foot">
           <button type="button" className="btn btn-ghost" onClick={onClose}>取消</button>
           <button type="submit" className="btn btn-primary">应用更改</button>

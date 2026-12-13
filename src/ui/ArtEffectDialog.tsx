@@ -26,58 +26,45 @@ interface Field {
   step: number;
 }
 
-const TITLES: Record<ArtKind, { title: string; note: string }> = {
+const TITLES: Record<ArtKind, { title: string }> = {
   watercolor: {
     title: "水彩",
-    note: "先按「画笔细节」糊一遍，再提饱和、压色阶、加纸纹；「阴影强度」决定色块交界压得多深。SVG / PDF 是矢量格式，导出保留原图。",
   },
   dryBrush: {
     title: "干画笔",
-    note: "把像素沿同一方向拉成短笔触，「画笔长度」定笔触长度、「纹理」定干颗粒；细节越大笔触越短越利。SVG / PDF 导出保留原图。",
   },
   posterEdges: {
     title: "海报边缘",
-    note: "先把颜色压到「色调分离」对应的几档，再按亮度梯度描一圈深色边；「边缘厚度」加粗、「边缘强度」加深。SVG / PDF 导出保留原图。",
   },
   plasticWrap: {
     title: "塑料包装",
-    note: "沿轮廓与大块噪声的梯度提亮，做出膜的脊线；「高光强度」定亮度、「细节」定碎度、「平滑度」定过渡软硬。SVG / PDF 导出保留原图。",
   },
   filmGrain: {
     title: "胶片颗粒",
-    note: "给整层撒单色颗粒，「颗粒」定大小、「强度」定浓淡；「高光区域」越大，亮部越不吃颗粒。SVG / PDF 导出保留原图。",
   },
   fresco: {
     title: "壁画",
-    note: "按「画笔大小」取错位的块平均色压成短笔触，再撒灰泥颗粒；「细节」定块边抖动、「纹理」定墙面颗粒。SVG / PDF 导出保留原图。",
   },
   roughPastels: {
     title: "粗糙蜡笔",
-    note: "沿斜向把颜色拖成短笔触，再用纸纹咬出蜡笔的干涩边；「笔触长度」定拖多远、「笔触细节」定抖动、「纹理」定纸的粗细。SVG / PDF 导出保留原图。",
   },
   sponge: {
     title: "海绵",
-    note: "用值噪声在整层上咬出海绵孔、孔边压深；「画笔大小」定孔的疏密、「定义」定孔量、「平滑」定孔边圆钝还是碎。SVG / PDF 导出保留原图。",
   },
   coloredPencil: {
     title: "彩色铅笔",
-    note: "斜向排线叠纸纹，颜色往纸白提；「铅笔宽度」定线距、「描边压力」定压得多实、「纸张亮度」定纸白透出多少。SVG / PDF 导出保留原图。",
   },
   texturizer: {
     title: "底纹化",
-    note: "铺一层程序化纹理再按「浮雕」压明暗；纹理可选砖、粗麻、帆布、砂岩，「缩放」定纹理疏密。SVG / PDF 导出保留原图。",
   },
   smudgeStick: {
     title: "涂抹棒",
-    note: "沿斜向反复拖色，笔触被拉长、颜色压脏；「高光区域」越大亮部越不被拖，「强度」定拖得多狠。SVG / PDF 导出保留原图。",
   },
   neonGlow: {
     title: "霓虹灯光",
-    note: "按对象轮廓拉一圈彩色辉光，再把原图压在上面；「发光大小」定扩散、「发光亮度」定浓淡、「色相」定光的颜色。SVG / PDF 导出保留原图。",
   },
   paletteKnife: {
     title: "调色刀",
-    note: "把画面切成斜向刀带，每段整体拖色压平、刀口留一道浅脊光；「描边大小」定刀宽、「描边细节」定刀段抖动、「软化度」定过渡糊不糊。SVG / PDF 导出保留原图。",
   },
 };
 
@@ -347,8 +334,7 @@ export default function ArtEffectDialog({ kind, initial, count, onApply, onClose
           <div className="art-preview" id={`art-${kind}-preview`}>
             <canvas ref={canvasRef} width={168} height={112} />
           </div>
-          <p className="art-note">{TITLES[kind].note}</p>
-        </div>
+                  </div>
       </div>
     </FloatingWindow>
   );

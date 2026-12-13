@@ -4,7 +4,7 @@ import {
   PIXEL_CELL_MAX,
   defaultPixelate,
   normalizePixelCell,
-  pixelateHint,
+
   pixelateName,
   pixelatePreview,
   type PixelateEffect,
@@ -164,10 +164,7 @@ export default function PixelateDialog({ kind, initial, count, onApply, onClose 
               </span>
             )}
           </div>
-          <p className="pixelate-note">
-            {pixelateHint(kind)}SVG / PDF 是矢量格式，导出保留原图。
-          </p>
-        </div>
+                  </div>
       </div>
     </FloatingWindow>
   );
