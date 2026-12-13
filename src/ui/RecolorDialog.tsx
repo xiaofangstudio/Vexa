@@ -221,7 +221,7 @@ export default function RecolorDialog({ doc, ids, onApply, onClose }: Props) {
                 {HARMONY_LABELS.map(([id, label]) => (
                   <button
                     key={id}
-                    className={"chip" + (adjust.harmony === id ? " is-on" : "")}
+                    className={"recolor-chip" + (adjust.harmony === id ? " is-on" : "")}
                     onClick={() => setAdjust((a) => ({ ...a, harmony: id }))}
                     title={id === "none" ? "不对齐，各色按原色相调整" : `以基色为起点按${label}规则吸附色相`}
                   >{label}</button>

@@ -1,3 +1,12 @@
+- 版本：`1.6.3`（第一百六十四批：新建预设卡片被同名类压塌）
+- 文件：`release\Vexa.exe`
+- 大小：`7,925,760 B`
+- SHA256：`3ACB86BCCFDBDFBE66C2CB7B177714920061E10AA6EEB54ED2475B1F951038ED`
+- 构建时间：`2026-12-13 12:29`
+- 命令：`npm run tauri:build` → 复制 `src-tauri\target\release\vexa.exe` 到 `release\Vexa.exe`
+- 安装包：`src-tauri\target\release\bundle\nsis\Vexa_1.6.3_x64-setup.exe`（2,486,422 B，SHA256 `15A2F7989B232892BC580B6D5F1AFF2B7C494C615CA403073E332D06839E9683`）
+- 全量验收：`npx tsc --noEmit` 通过；**129 个冒烟脚本 0 真实失败**（`smoke.scrub164` 7 项守着类名唯一性）。真机 1600×1000（端口 9991，FAILED=0）：起点页每个预设都是整块卡（108px 高、带比例色块与尺寸行），`.chip` 只剩 `StartPage.css` 一家定义。
+- 踩坑：CSS 是全局的，重置对话框的「和谐规则小胶囊」也叫 `.chip`，`height:24px; padding:0 10px` 直接把欢迎页的预设卡压成 24px 一条、图形被 flex 挤成 0 高；改名 `.recolor-chip` 并加静态冒烟守住「一个类名只有一家定义」。
 - 版本：`1.6.2`（第一百六十三批：清掉界面上所有解释性废话）
 - 文件：`release\Vexa.exe`
 - 大小：`7,925,760 B`

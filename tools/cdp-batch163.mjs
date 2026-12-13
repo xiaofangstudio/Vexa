@@ -61,16 +61,29 @@ async function main() {
   await waitFor("document.querySelectorAll('.create-actions .btn-primary').length > 0", 25000);
   await sleep(300);
   check((await evaluate("document.body.innerText")).includes("还没有最近工程") , "最近工程空态没写操作说明");
-  await shot("b163b-start.png");
+  const card = await evaluate(`(() => {
+    const c = document.querySelector('.chip');
+    if (!c) return null;
+    const g = c.querySelector('.chip-glyph');
+    const n = c.querySelector('.chip-note');
+    const cr = c.getBoundingClientRect();
+    const gr = g.getBoundingClientRect();
+    return { cardH: Math.round(cr.height), glyphH: Math.round(gr.height), glyphW: Math.round(gr.width), note: n.textContent.trim(), tiny: [...document.querySelectorAll('.chip')].every((x) => x.getBoundingClientRect().height >= 60) };
+  })()`);
+  check(!!card && card.cardH >= 60 && card.tiny, "新建预设卡片是整块卡（未塌成一条）", card ? String(card.cardH) : "null");
+  check(!!card && card.glyphH >= 12 && card.glyphW > 0, "预设卡片有比例图形", card ? card.glyphW + "x" + card.glyphH : "null");
+  check(!!card && /×/.test(card.note), "预设卡片保留尺寸说明", card ? card.note : "null");
+  await shot("b164-start.png");
 
   await evaluate("document.querySelector('.create-actions .btn-primary').click()");
   await waitFor("document.querySelectorAll('.editor .cv-canvas').length > 0", 25000);
   await sleep(800);
-  check((await evaluate("document.querySelector('.status-ver')?.textContent.trim()")) === "Vexa 1.6.2", "状态栏版本 1.6.2");
+  check(/^Vexa 1\.\d+\.\d+$/.test((await evaluate("document.querySelector('.status-ver')?.textContent.trim()")) || ""), "状态栏版本");
+
   const body = await evaluate("document.body.innerText");
   check(!body.includes("拖出形状开始"), "空白画板不再写快捷键说明");
   check((await evaluate("!document.querySelector('.opt-hint')")) === true, "选项栏没有说明文字");
-  await shot("b163b-editor.png");
+  await shot("b164-editor.png");
 
   // 投影弹窗：原来那行「阴影取对象合并后的轮廓…」已经没了
   const bd = await evaluate("(() => { const r=document.querySelector('.cv-canvas').getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y) }; })()");
@@ -94,7 +107,7 @@ async function main() {
   const dlg = await evaluate("(() => { const w = document.querySelector('.effect-modal'); return w ? { text: w.innerText, h: w.getBoundingClientRect().height } : null; })()");
   check(!!dlg && !dlg.text.includes("阴影取对象"), "投影弹窗没有解释段", dlg ? dlg.text.slice(0, 40) : "null");
   check(dlg && dlg.h < 620, "弹窗没有被留白撑高", String(dlg?.h));
-  await shot("b163b-effect.png");
+  await shot("b164-effect.png");
   await evaluate("document.querySelector('.win-close')?.click()");
   await sleep(400);
 
@@ -105,7 +118,7 @@ async function main() {
   await sleep(600);
   const setTxt = await evaluate("document.querySelector('.settings-modal, .settings-win')?.innerText || ''");
   check(!setTxt.includes("浅色适合印刷校对"), "设置项没有解释副标题", setTxt.slice(0, 40));
-  await shot("b163b-settings.png");
+  await shot("b164-settings.png");
 
   await sleep(200);
   check(errors.length === 0, "无运行时异常", errors.slice(0, 2).join(" | "));

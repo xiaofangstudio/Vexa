@@ -209,7 +209,7 @@
 }
 
 /* 和谐规则小胶囊 */
-.chip {
+.recolor-chip {
   height: 24px;
   padding: 0 10px;
   border-radius: 999px;
@@ -220,11 +220,11 @@
   cursor: pointer;
 }
 
-.chip:hover {
+.recolor-chip:hover {
   background: var(--bg-2);
 }
 
-.chip.is-on {
+.recolor-chip.is-on {
   border-color: var(--accent);
   color: var(--accent);
   background: var(--bg-2);

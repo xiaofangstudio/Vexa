@@ -171,8 +171,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
-  padding: 9px 10px 8px;
+  gap: 6px;
+  padding: 10px 11px 10px;
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--surface-2);
@@ -194,8 +194,8 @@
 .chip-glyph {
   width: auto;
   max-width: 100%;
-  height: 18px;
-  border-radius: 2px;
+  height: 40px;
+  border-radius: 3px;
   background: color-mix(in srgb, var(--text) 9%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 7%, transparent);
 }
